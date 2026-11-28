@@ -23,6 +23,9 @@ interface RepositorioUsuarios {
     /** Lo necesitará el proveedor "auth0": de su `sub` al usuario de la aplicación. */
     fun buscarPorAuth0Sub(auth0Sub: String): Usuario?
 
+    /** Todos los alumnos, por nombre visible. */
+    fun listarAlumnos(): List<Usuario>
+
     /** Crea el usuario. Devuelve false (sin cambiar nada) si el nombre de usuario ya existe. */
     fun crearSiNoExiste(nuevo: NuevoUsuario): Boolean
 }
@@ -52,6 +55,11 @@ class RepositorioUsuariosExposed(private val database: Database) : RepositorioUs
 
     override fun buscarPorAuth0Sub(auth0Sub: String): Usuario? = transaction(database) {
         TablaUsuarios.selectAll().where { TablaUsuarios.auth0Sub eq auth0Sub }.singleOrNull()?.aUsuario()
+    }
+
+    override fun listarAlumnos(): List<Usuario> = transaction(database) {
+        TablaUsuarios.selectAll().where { TablaUsuarios.rol eq Rol.ALUMNO.valor }
+            .map { it.aUsuario() }.sortedBy { it.nombreVisible.lowercase() }
     }
 
     override fun crearSiNoExiste(nuevo: NuevoUsuario): Boolean = transaction(database) {

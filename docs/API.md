@@ -266,7 +266,125 @@ if (r.status === 409) { /* todavía no hay fallos: no hay nada que explicar */ }
 const { pista, nivel } = await r.json();
 ```
 
-## Rutas de profesor
+## Panel del profesor
 
-Las rutas solo para profesores (las de `/api/profesor/…`, cuando existan) devuelven **401** sin token
+Todas las rutas de `/api/profesor/…` son **solo para el rol profesor**: devuelven **401** sin token
 válido y **403** `{"error":"Solo para el rol profesor"}` con el token de un alumno.
+De momento cualquier profesor ve a todos los alumnos (la relación profesor–alumno llegará más adelante).
+
+La IA ayuda al profesor a **decidir**, no decide por él: el estudio da opciones, y el resumen de la
+clase no usa IA. Las fechas van en ISO 8601 UTC. `paso` es el índice del paso, como en la traza (0, 1, 2…).
+
+Con un `{id}` que no es un UUID o que no es de un alumno: **404** `{"error":"Ese alumno no existe"}`.
+
+### `GET /api/profesor/alumnos` — lista de alumnos 🔒
+
+Respuesta **200**, ordenada por nombre:
+```json
+[
+  {
+    "id": "f4405cfa-4ff8-4dc1-bc06-ce80f744f4fa",
+    "usuario": "ana",
+    "nombre": "Ana",
+    "intentos": 2,
+    "fallos": 1,
+    "recetasResueltas": 1,
+    "ultimoIntento": "2026-11-28T16:28:34.165784Z",
+    "instruccion": { "texto": "Frases cortas y ejemplos de la cocina de casa.", "creadoEn": "2026-11-28T17:07:10.993797Z" }
+  },
+  { "id": "e8081f1f-…", "usuario": "luis", "nombre": "Luis", "intentos": 0, "fallos": 0, "recetasResueltas": 0 }
+]
+```
+`ultimoIntento` e `instruccion` no aparecen si el alumno no tiene.
+
+### `GET /api/profesor/alumnos/{id}` — detalle de un alumno 🔒
+
+Respuesta **200**:
+```json
+{
+  "alumno": { "id": "f4405cfa-…", "usuario": "ana", "nombre": "Ana", "rol": "alumno" },
+  "instruccion": { "texto": "…", "creadoEn": "…" },
+  "intentos": [
+    { "id": "2545…", "recetaId": "verter_200ml", "exito": true, "creadoEn": "…",
+      "programa": { "instrucciones": [ "…" ] }, "traza": { "pasos": [ "…" ], "objetivoCumplido": true, "…": "…" } }
+  ],
+  "fallos": [
+    { "intentoId": "276c…", "recetaId": "verter_200ml", "tipo": "vaso_derramado", "paso": 3,
+      "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "concepto": "secuencia", "creadoEn": "…" }
+  ],
+  "pistas": [
+    { "recetaId": "verter_200ml", "intentoId": "276c…", "nivel": 1, "pista": "¿Dónde tiene que estar el vaso…?",
+      "concepto": "secuencia", "origen": "predefinida", "creadoEn": "…" }
+  ],
+  "estudios": [ { "…": "como en POST …/estudio" } ],
+  "resumen": { "intentos": 2, "fallos": 1, "porTipoDeError": [ { "clave": "vaso_derramado", "veces": 1 } ], "…": "…" }
+}
+```
+- `intentos`: los **50 más recientes**, del más nuevo al más antiguo, con `programa` y `traza` en el mismo
+  formato que `ejecutarJson`: la web puede **repetir la animación** sin volver a ejecutar nada.
+- `fallos`, `pistas` y `estudios`: del más nuevo al más antiguo.
+- `resumen`: los mismos datos agregados que recibe Gemini para el estudio (ver abajo).
+
+### `PUT /api/profesor/alumnos/{id}/instrucciones` — instrucción para Gemini sobre un alumno 🔒
+
+Petición:
+```json
+{ "texto": "Le cuesta leer: frases muy cortas y ejemplos de la cocina de casa." }
+```
+Guarda una instrucción nueva: **desde ese momento**, las pistas de ese alumno la tienen en cuenta
+(vale la más reciente; las anteriores se quedan como historial). Gemini sigue sin poder dar la solución
+aunque la instrucción se lo pida.
+
+Respuesta **200**: `{ "texto": "…", "creadoEn": "2026-11-28T17:07:10.993796700Z" }`.
+Errores: **400** si `texto` está vacío o pasa de 1000 caracteres.
+
+### `POST /api/profesor/alumnos/{id}/estudio` — estudio del alumno con IA 🔒
+
+Sin cuerpo. Gemini recibe **solo datos agregados** del alumno (intentos y fallos por receta, por tipo de
+error, por paso y por concepto, las pistas por nivel y la instrucción actual del profesor). Nunca recibe
+trazas, programas ni el nombre del alumno. El estudio se guarda en la tabla `estudios`.
+
+Respuesta **200** (ejemplo real de la prueba con `gemini-3.1-flash-lite`):
+```json
+{
+  "id": "7c531074-450e-44c6-9c65-9409b7b93c01",
+  "origen": "gemini",
+  "resumen": "El alumno ha completado con éxito la receta de verter agua tras dos intentos. …",
+  "dificultades": ["Se produjo un error de vaso derramado durante el cuarto paso de la secuencia.", "…"],
+  "fortalezas": ["Logró resolver la receta en su segundo intento.", "…"],
+  "recomendaciones": ["Una opción es repasar el concepto de secuencia lógica mediante ejemplos cotidianos…", "…"],
+  "creadoEn": "2026-11-28T17:07:19.249872Z"
+}
+```
+- `recomendaciones` son **opciones** para el profesor («Podrías…», «Una opción es…»), no órdenes.
+- `origen`: `"gemini"`, o `"datos"` si Gemini falla, tarda más de 10 s o responde algo que no vale (resumen
+  vacío, sin recomendaciones, textos demasiado largos). Entonces el estudio se calcula **sin IA**, solo con los
+  datos, p. ej. `"resumen": "Ha hecho 3 intentos en 1 receta(s) y ha resuelto 1. Tiene 2 fallos."`.
+
+Errores: **409** `{"error":"Este alumno aún no tiene intentos: no hay datos para hacer un estudio."}`.
+
+### `GET /api/profesor/clase` — resumen de la clase, sin IA 🔒
+
+Por cada receta: cuántos alumnos la han intentado y resuelto, y los **5 fallos más repetidos** (tipo y paso),
+ordenados por cuántos alumnos distintos los tienen. Es lo que permite ver «8 alumnos fallan en el mismo paso».
+
+Respuesta **200**:
+```json
+{
+  "alumnos": 3,
+  "recetas": [
+    {
+      "recetaId": "verter_200ml",
+      "titulo": "Echa 200 ml de agua en la cazuela",
+      "alumnosQueLaIntentan": 3,
+      "alumnosQueLaResuelven": 1,
+      "fallosMasRepetidos": [
+        { "tipo": "vaso_derramado", "paso": 3,
+          "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "alumnos": 3, "veces": 4 },
+        { "tipo": "vaso_roto", "paso": 3, "mensaje": "Has abierto la mano con el vaso levantado: …", "alumnos": 1, "veces": 1 }
+      ]
+    }
+  ]
+}
+```
+`alumnos` (en cada fallo) son alumnos distintos; `veces`, el total. `mensaje` es el más frecuente de ese fallo.

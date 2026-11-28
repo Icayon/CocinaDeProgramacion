@@ -9,11 +9,15 @@ import cocina.server.plugins.configurarCors
 import cocina.server.plugins.configurarSerializacion
 import cocina.server.recetas.CatalogoRecetas
 import cocina.server.recetas.ErrorDeReceta
+import cocina.server.profesor.GeneradorEstudios
+import cocina.server.profesor.RepositorioProfesorExposed
 import cocina.server.routes.DependenciasAuth
+import cocina.server.routes.DependenciasProfesor
 import cocina.server.routes.DependenciasTutor
 import cocina.server.routes.rutasDeAuth
 import cocina.server.routes.rutasDeIntentos
 import cocina.server.routes.rutasDePistas
+import cocina.server.routes.rutasDeProfesor
 import cocina.server.routes.rutasDeRecetas
 import cocina.server.routes.rutasDeSalud
 import cocina.server.tutor.ClienteGeminiGoogle
@@ -35,6 +39,7 @@ import org.slf4j.LoggerFactory
 import java.io.File
 import java.net.BindException
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.seconds
 
 private val log = LoggerFactory.getLogger("cocina.server")
 
@@ -75,8 +80,16 @@ fun main() {
     }
 
     // El tutor: pistas con Gemini (GEMINI_API_KEY y GEMINI_MODEL); si no responde en 10 s, predefinidas.
-    val gemini = ClienteGeminiGoogle(config.geminiApiKey, config.geminiModel)
+    // El cliente admite hasta 25 s porque el estudio del profesor es más largo (en la prueba real tardó
+    // 8,3 s); cada uso pone su propio límite: 10 s las pistas (el alumno espera) y 25 s los estudios.
+    val gemini = ClienteGeminiGoogle(config.geminiApiKey, config.geminiModel, tiempoMaximoMs = 25_000)
     val tutor = DependenciasTutor(Tutor(gemini), RepositorioTutorExposed(baseDeDatos.database))
+    // Panel del profesor: estudios con Gemini (si falla o tarda más de 25 s, calculados solo con los datos).
+    val profesor = DependenciasProfesor(
+        auth.usuarios,
+        RepositorioProfesorExposed(baseDeDatos.database),
+        GeneradorEstudios(gemini, tiempoMaximo = 25.seconds),
+    )
 
     val servidor = embeddedServer(Netty, port = config.puerto, host = "0.0.0.0") {
         modulo(
@@ -85,6 +98,7 @@ fun main() {
             recetas,
             RepositorioIntentosExposed(baseDeDatos.database),
             tutor,
+            profesor,
             comprobarBaseDeDatos = baseDeDatos::comprobar,
         )
     }
@@ -132,6 +146,7 @@ fun Application.modulo(
     recetas: CatalogoRecetas,
     intentos: RepositorioIntentos,
     tutor: DependenciasTutor,
+    profesor: DependenciasProfesor,
     comprobarBaseDeDatos: () -> Unit,
 ) {
     configurarSerializacion()
@@ -157,5 +172,6 @@ fun Application.modulo(
         rutasDeRecetas(recetas)
         rutasDeIntentos(recetas, intentos)
         rutasDePistas(recetas, intentos, tutor)
+        rutasDeProfesor(recetas, profesor)
     }
 }

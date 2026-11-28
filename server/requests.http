@@ -229,3 +229,75 @@ Content-Type: application/json
         client.assert(response.status === 403, "status " + response.status);
     });
 %}
+
+### ═══════════════ Panel del profesor (haz antes el login del profesor: {{token_profe}}) ═══════════════
+
+### Lista de alumnos (guarda el id de ana en {{id_ana}})
+GET {{host}}/api/profesor/alumnos
+Authorization: Bearer {{token_profe}}
+
+> {%
+    client.test("lista de alumnos", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.every(a => typeof a.intentos === "number"), JSON.stringify(response.body));
+    });
+    const ana = response.body.find(a => a.usuario === "ana");
+    if (ana) client.global.set("id_ana", ana.id);
+%}
+
+### Detalle de ana: intentos (con programa y traza), fallos, pistas, estudios y datos agregados
+GET {{host}}/api/profesor/alumnos/{{id_ana}}
+Authorization: Bearer {{token_profe}}
+
+> {%
+    client.test("detalle", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.alumno.usuario === "ana", JSON.stringify(response.body.alumno));
+    });
+%}
+
+### Instrucción para Gemini sobre ana: desde ahora sus pistas la tienen en cuenta
+PUT {{host}}/api/profesor/alumnos/{{id_ana}}/instrucciones
+Authorization: Bearer {{token_profe}}
+Content-Type: application/json
+
+{ "texto": "Le cuesta leer: frases muy cortas y ejemplos de la cocina de casa." }
+
+> {%
+    client.test("guardada", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+    });
+%}
+
+### Estudio de ana con Gemini (origen "datos" si Gemini falla)
+POST {{host}}/api/profesor/alumnos/{{id_ana}}/estudio
+Authorization: Bearer {{token_profe}}
+
+> {%
+    client.test("estudio", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(["gemini", "datos"].includes(response.body.origen), "origen " + response.body.origen);
+        client.assert(response.body.recomendaciones.length > 0, JSON.stringify(response.body));
+    });
+%}
+
+### Resumen de la clase, sin IA: por receta, quién la intenta, quién la resuelve y los fallos más repetidos
+GET {{host}}/api/profesor/clase
+Authorization: Bearer {{token_profe}}
+
+> {%
+    client.test("clase", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(Array.isArray(response.body.recetas), JSON.stringify(response.body));
+    });
+%}
+
+### Una alumna en una ruta de profesor → 403
+GET {{host}}/api/profesor/alumnos
+Authorization: Bearer {{token_alumno}}
+
+> {%
+    client.test("403", () => {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}
