@@ -3,6 +3,25 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Eidur + Claude Code — rama `feat/prototipo-cocina-palabras`
+
+### Añadido
+- **Prototipo `prototipos/cocina-palabras/`** ("La Cocina que Escucha"): juego independiente en un
+  solo HTML con Three.js donde el alumno escribe órdenes en español y un cocinero 3D hace una tortilla
+  de patatas. Sirve para probar la analogía receta = programa antes de llevarla a `web/`; no toca
+  `web/`, `shared/` ni `server/`.
+  - 5 niveles, uno por concepto: secuencia, programa (varias órdenes en un mensaje), bucles
+    («remueve 3 veces», «espera hasta que…»), condiciones («si … , …») y funciones («aprende nombre: …»).
+  - `acciones.json`: acciones, vocabulario, condiciones y estructuras con formato de *function
+    declarations*, para que más adelante Gemini traduzca el texto del alumno a esas mismas llamadas.
+  - `niveles.json`: pasos, reto y explicación de cada nivel y textos del chef.
+  - Chef Bigotes (una rata) en el chat: explica cada concepto, da pistas y avisa de lo bloqueado.
+  - Ticket de comanda que se imprime y se rompe, carteles de logros y chat flotante.
+  - `cuarto.html`: la primera prueba (mover un personaje por una habitación con palabras).
+  - `HISTORIAL.md`: cada pedido y lo que se hizo, versión a versión.
+- Los dos commits que se hicieron mientras se creaba el prototipo se conservan en la rama, con su
+  fecha original.
+
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/fase1-simulador`
 
 ### Añadido

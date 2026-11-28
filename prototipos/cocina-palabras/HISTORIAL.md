@@ -1,0 +1,18 @@
+# Historial del prototipo
+
+Qué se ha pedido y qué se ha hecho en cada vuelta, en orden. Las entradas nuevas van al final.
+Hecho por Eidur con Claude Code (Opus 5.5) en la app de escritorio, el 2026-11-28.
+
+Al principio el prototipo se hizo en una carpeta temporal sin git; por eso las versiones 1 a 4 no
+tienen commit propio y solo existen dentro del commit «Backup». A partir de ahí cada cambio lleva
+su commit.
+
+| # | Pedido | Qué se hizo | Commit |
+|---|---|---|---|
+| 1 | Un juego básico con Three.js donde, con palabras, se mueva un personaje 3D por una habitación pequeña vista de lado, mezclando 2D y 3D | `cuarto.html`: habitación en vista lateral con cámara ortográfica, personaje de bloques animado, decorados 2D dibujados en canvas (ventana, póster, planta), bocadillo HTML sobre la cabeza. Órdenes en español encadenables («derecha 3», «salta», «coge la llave», «abre la puerta», «sal»…) y objetivo: subir a las cajas, coger la llave y salir | dentro de «Backup» |
+| 2 | Lo mismo pero para seguir una receta de cocina | `cocina.html`: cocina con nevera, despensa, encimera, fogón con sartén, fregadero y mesa. Receta de tortilla de patatas en 8 pasos con tiempos de cocción, vapor, barra de progreso y el personaje que va solo a cada sitio | dentro de «Backup» |
+| 3 | Cocina a pantalla completa, interfaz encima semitranslúcida, ticket de restaurante arriba con los pasos (opaco, retráctil y movible en horizontal) y chat en ventana flotante | Ticket de comanda en papel térmico colgado de una barra, chat flotante translúcido que se puede mover y minimizar, posiciones guardadas en el navegador | dentro de «Backup» |
+| 4 | Todo escrito; chat el doble de grande y en dos partes con un apartado de comentarios desactivado; ticket más simple, centrado, fijo, que se imprima al abrir y se rompa al cerrar; fondo sin marcos; logros en carteles de madera con cadenas | Sin botones de sugerencia; chat en dos columnas (la segunda, «Comentarios de comandos», desactivada); impresora de comandas arriba al centro; suelo y pared que llenan toda la pantalla y cámara que sigue al cocinero; 16 logros que bajan colgados de cadenas. Arreglo: el ticket no perdía los dientes del borde al imprimirse y se rompe al tocarlo | dentro de «Backup» |
+| 5 | Guardar copia con git | Repositorio git local con todo lo anterior | `Backup: juego de la habitación y cocina v3 …` |
+| 6 | Objetivo: que alguien sin idea de programar entienda los fundamentos con la analogía de la receta; acciones definidas en un `.json` porque el chat se conectará a Gemini; progresión básica; un chef rata que ayude en el segundo panel | `acciones.json` (acciones con formato de *function declarations*, vocabulario, condiciones y estructuras), `niveles.json` (5 niveles: secuencia, programa, bucles, condiciones, funciones), intérprete que convierte el texto en nodos `accion/repetir/hasta/si/aprender/llamar`, pasos de niveles posteriores bloqueados, Chef Bigotes (rata) que explica y da pistas. Probado jugando los 5 niveles | `Niveles de programación con la receta, acciones en JSON y Chef Bigotes` |
+| 7 | Subirlo al repositorio del equipo (`Icayon/CocinaDeProgramacion`) con los commits hechos y documentarlo | Rama `feat/prototipo-cocina-palabras` desde `main`. Los dos commits se rehacen dentro de `prototipos/cocina-palabras/` con su mensaje, autor y fecha originales; las páginas pasan de fragmento a HTML completo (`cocina.html` → `index.html`). Se añaden este historial, `README.md`, la entrada de `CHANGELOG.md` y la fila de `docs/AGENTES.md`. Se sube con `scripts/publicar.ps1` y se abre pull request para que lo revise otro compañero | `Documenta el prototipo …` |
