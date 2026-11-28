@@ -1,0 +1,183 @@
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+
+Summary:
+1. **Primary Request and Intent**
+
+   El usuario va construyendo la demo «CocinaDeProgramacion» por fases. Cada fase llega como instrucciones pegadas.
+
+   Reglas que se repiten en todas las fases:
+   - «Primero dime el plan en 10-15 líneas y espera mi "ok".»
+   - «Nombres en español.»
+   - «No abras ni muestres el .env» (en la fase 3: «el servidor ya lee la clave de Gemini; tú no la necesitas ver»).
+   - Al terminar: todos los tests en verde, prueba UNA vez contra Gemini y Tiger arrancando el servidor (servicio DEV), CHANGELOG.md y fila en docs/AGENTES.md.
+   - «No hagas commit: lo hago yo.»
+
+   Fases:
+   - **Fase 2** (hecha): recetas en levels/, GET /api/recetas, V3 intentos/fallos como hypertables, POST /api/intentos.
+   - **Fase 3** (hecha): tutor con Gemini. V4 instrucciones_profesor y pistas, POST /api/pistas, filtro anti-solución y pistas predefinidas. Instrucción del usuario: «si en la prueba real Gemini dice que el modelo de GEMINI_MODEL no existe o no está disponible, no lo cambies tú: dímelo y lo cambio yo en el .env.»
+   - **Fase 4** (actual): PANEL DEL PROFESOR. Todo solo para el rol profesor, con soloProfesor. «La IA ayuda al profesor a DECIDIR, no decide por él. Sencillo antes que completo.» Pedido:
+     1. GET /api/profesor/alumnos: lista con nº de intentos, nº de fallos, recetas resueltas, último intento e instrucción actual.
+     2. GET /api/profesor/alumnos/{id}: intentos con programa y traza, fallos, pistas y estudios anteriores.
+     3. PUT /api/profesor/alumnos/{id}/instrucciones {texto}.
+     4. POST /api/profesor/alumnos/{id}/estudio: Gemini con datos AGREGADOS, devuelve {resumen, dificultades, fortalezas, recomendaciones}; las recomendaciones son opciones; se guarda en la tabla estudios (V5); si Gemini falla, estudio con origen "datos".
+     5. GET /api/profesor/clase: resumen sin IA.
+     6. Tests sin Gemini real.
+     7. requests.http y API.md con el token del profe.
+     - Además: «Usa GEMINI_MODEL de la configuración (ahora es gemini-3.1-flash-lite); si el modelo falla en la prueba real, dímelo y no lo cambies.»
+   - El usuario aprobó el plan de la fase 4 (incluido el avance rápido de la rama) con «ok».
+
+2. **Key Technical Concepts**
+   - **Servidor:** Kotlin + Ktor 3.6.2, kotlinx.serialization y Exposed 1.6.1 (paquetes v1: exposed-json para jsonb, exposed-java-time para timestampWithTimeZone).
+   - **Base de datos:** Flyway; Tiger Data (TimescaleDB 2.32, servicio `nq0una6wch` «cocina-de-programacion», DEV). Hypertables con by_range('creado_en') y una PK que incluye creado_en.
+   - **Gemini:** SDK com.google.genai:google-genai 2.6.0 con responseSchema, responseMimeType application/json y HttpOptions.timeout 10 s.
+   - **Simulador:** Kotlin Multiplatform en shared/ (`ejecutar`, `ejecutarJson`, `Traza`, `TipoError`, `jsonCocina`).
+   - **Autenticación:** JWT con `conUsuario`, `soloProfesor` y `soloAlumno`.
+   - **Diseño para tests:** repositorios como interfaces con versión en memoria, `GeminiFalso` que guarda los prompts y `moduloDePrueba(...)`.
+   - **Llamadas a Gemini:** `withTimeoutOrNull` + `runInterruptible` y respuesta de respaldo.
+   - **Agregados:** se calculan en Kotlin a partir de lecturas sencillas (suficiente para la demo).
+   - **Privacidad:** Gemini nunca recibe trazas, programas ni el nombre del alumno.
+
+3. **Files and Code Sections (fase 4; las fases 2 y 3 ya están en los commits 6919f15 y 95ac80b)**
+
+   **`server/src/main/kotlin/cocina/server/tutor/ClienteGemini.kt`** (reescrito)
+   - Añade `enum class FormatoRespuesta { PISTA, ESTUDIO }` y `fun interface ClienteGemini { fun generar(instruccionSistema: String, prompt: String, formato: FormatoRespuesta): String }`.
+   - Nueva función compartida `suspend fun ClienteGemini.generarConTiempoMaximo(instruccionSistema, prompt, formato, tiempoMaximo: Duration, log: Logger): String?`. Devuelve null si Gemini falla o se pasa de tiempo, y relanza CancellationException.
+   - `ClienteGeminiGoogle` tiene un mapa de esquemas:
+     - PISTA {pista, concepto};
+     - ESTUDIO {resumen: string, dificultades/fortalezas/recomendaciones: array de string}, construido con `Type.Known.ARRAY` e `items(Schema.builder().type(STRING))`.
+   - Todos los campos son obligatorios y la temperatura es 0.4.
+
+   **`tutor/Tutor.kt`**
+   - Ahora usa `gemini.generarConTiempoMaximo(instruccionDeSistema(nivel.conceptos), prompt, FormatoRespuesta.PISTA, tiempoMaximo, log)`.
+   - Se quitó su `llamarAGemini` privado y los imports que ya no hacían falta.
+
+   **`tutor/RepositorioTutor.kt`**
+   - `TablaInstruccionesProfesor` ahora tiene `id`, `alumnoId`, `profesorId`, `texto` y `creadoEn = timestampWithTimeZone("creado_en")`. Ya no es databaseGenerated: se fija en Kotlin.
+   - `TablaPistas` gana `creadoEn` con databaseGenerated.
+
+   **`usuarios/RepositorioUsuarios.kt`**
+   - Añadido `fun listarAlumnos(): List<Usuario>`: filtra por rol alumno y ordena por nombreVisible en minúsculas. Implementado en Exposed y en la versión en memoria.
+
+   **`server/src/main/resources/db/migration/V5__estudios.sql`** (nuevo)
+   - Tabla normal `estudios`:
+     - `id` uuid PK;
+     - `alumno_id` y `profesor_id` → usuarios;
+     - `origen` con CHECK in ('gemini','datos');
+     - `resumen` text;
+     - `dificultades`, `fortalezas` y `recomendaciones` jsonb;
+     - `datos` jsonb;
+     - `creado_en`.
+   - Índice `estudios_alumno (alumno_id, creado_en DESC)`.
+
+   **`profesor/RepositorioProfesor.kt`** (nuevo)
+   - Clases de datos: `FilaIntento`, `FilaFallo`, `IntentoCompleto`, `FilaPista`, `InstruccionProfesor(alumnoId, profesorId, texto, creadoEn: Instant)`, `@Serializable enum OrigenEstudio(valor) {GEMINI "gemini", DATOS "datos"}` y `Estudio(id, alumnoId, profesorId, origen, resumen, dificultades, fortalezas, recomendaciones, creadoEn)`.
+   - Interfaz `RepositorioProfesor`: `intentos(alumnoId: UUID? = null)`, `fallos(alumnoId?)`, `intentosCompletos(alumnoId, limite)`, `pistas(alumnoId)`, `instruccionesActuales(): Map<UUID, InstruccionProfesor>`, `guardarInstruccion`, `estudios(alumnoId)` y `guardarEstudio(estudio, datosJson)`.
+   - `TablaEstudios` y `RepositorioProfesorExposed`. Las listas se pasan a y desde jsonb con `Json.encodeToString` / `decodeFromString`.
+
+   **`profesor/Agregados.kt`** (nuevo)
+   - Tipos: `Cuenta(clave, veces)`, `CuentaPaso(recetaId, numeroDePaso: Int? (empieza en 1), tipoError, veces)`, `DatosRecetaAlumno(recetaId, titulo, intentos, fallos, resuelta, intentosHastaResolver)` y `AgregadosAlumno(intentos, fallos, recetasIntentadas, recetasResueltas, porReceta, porTipoDeError, porPaso, porConcepto, pistasRecibidas, pistasPorNivel, instruccionDelProfesor)`.
+   - `agregarAlumno(intentos, fallos, pistas, instruccion, recetas)`.
+   - Resumen de la clase: `FalloRepetido(tipo, paso (índice desde 0), mensaje más frecuente, alumnos, veces)`, `ResumenRecetaClase(recetaId, titulo, alumnosQueLaIntentan, alumnosQueLaResuelven, fallosMasRepetidos)` y `ResumenClase(alumnos, recetas)`.
+   - `resumirClase(alumnos: Set<UUID>, intentos, fallos, recetas)`: ordena por alumnos distintos y luego por veces, con un top de `MAX_FALLOS_REPETIDOS = 5`.
+
+   **`profesor/Estudios.kt`** (nuevo)
+   - `ContenidoEstudio` (serializable, con valores por defecto) y `EstudioGenerado(contenido, origen)`.
+   - `GeneradorEstudios(gemini, tiempoMaximo = 10.seconds).estudiar(datos)`:
+     - prompt: «DATOS AGREGADOS DEL ALUMNO:\n» seguido del JSON con formato legible;
+     - `INSTRUCCION_DE_SISTEMA`: basarse solo en los datos, recomendaciones como OPCIONES («Podrías...»), sin etiquetas, pasos contados desde 1 y el significado de cada tipo de error;
+     - `motivoParaDescartar`: resumen vacío o de más de 600 caracteres, sin recomendaciones, más de 6 elementos en una lista o un elemento de más de 300 caracteres. Antes de validar se limpian las entradas en blanco.
+   - `estudioDeDatos(datos)` (respaldo con plantillas):
+     - resumen «Ha hecho N intentos en R receta(s) y ha resuelto X. Tiene F fallos[ y ha recibido P pistas].»;
+     - dificultades: los 3 primeros de porPaso, p. ej. «Derrama el agua 2 veces en el paso 4 de «…».»;
+     - fortalezas: «Ha resuelto «…» en N intento(s).» o «Ha practicado: lleva …»;
+     - recomendaciones: según el concepto («Podrías…»), «Podrías repetir juntos la animación de su último intento fallido, paso a paso.» y, opcionalmente, «Una opción es darle una instrucción para el tutor…».
+
+   **`routes/ProfesorRoutes.kt`** (nuevo)
+   - DTOs: `DatosInstruccion(texto, creadoEn)`, `ResumenAlumno`, `DatosIntento(id, recetaId, exito, creadoEn, programa: JsonElement, traza: JsonElement)`, `DatosFallo`, `DatosPista`, `DatosEstudio`, `DetalleAlumno(alumno: DatosUsuario, instruccion?, intentos, fallos, pistas, estudios, resumen: AgregadosAlumno)` y `PeticionInstruccion`.
+   - Constantes: `MAX_INTENTOS_DETALLE = 50`, `MAX_LONGITUD_INSTRUCCION = 1000`, `MENSAJE_ALUMNO_NO_EXISTE` y `MENSAJE_SIN_INTENTOS`.
+   - `class DependenciasProfesor(usuarios, repositorio, estudios: GeneradorEstudios)`.
+   - `fun Route.rutasDeProfesor(recetas, d)` dentro de `soloProfesor { route("/api/profesor") { … } }`:
+     - lista, detalle;
+     - PUT: 400 si el texto está vacío o pasa de 1000 caracteres; guarda con `Instant.now()`;
+     - estudio: 409 si no hay intentos; guarda con los datos agregados;
+     - clase.
+   - `alumnoDeLaRuta` responde 404 si el id no es un UUID, no existe o no es alumno.
+
+   **`Application.kt`**
+   - Crea `DependenciasProfesor(auth.usuarios, RepositorioProfesorExposed(db), GeneradorEstudios(gemini))`.
+   - `modulo(clientUrl, auth, recetas, intentos, tutor, profesor, comprobarBaseDeDatos)` y `rutasDeProfesor(recetas, profesor)`.
+
+   **Tests**
+   - `server/src/test/kotlin/cocina/server/Fixtures.kt`:
+     - `RepositorioIntentosEnMemoria.fechas` y `RepositorioTutorEnMemoria.fechasPistas`, rellenados con `ahoraDePrueba()`, un reloj atómico que avanza 1 s en cada llamada;
+     - `GeminiFalso.formatos`;
+     - `RepositorioProfesorEnMemoria(intentos, tutor)` con `historialInstrucciones` y `estudiosGuardados`. `guardarInstruccion` también escribe en `tutor.instrucciones`, así que la pista ve la instrucción. `instruccionesActuales` usa reversed + sortedByDescending para que en un empate gane la última;
+     - `profesorDePrueba(usuarios, intentos, tutor, gemini = GeminiFalso())`;
+     - `moduloDePrueba(..., profesor = profesorDePrueba(auth.usuarios, intentos, tutor.repositorio), ...)`.
+   - `ProfesorRoutesTest.kt` (12 tests): permisos 403 y 401, lista, detalle, 404, instrucción que llega al prompt de la pista, 400 de instrucción, estudio con Gemini con solo agregados (sin «mundoFinal», «instrucciones» ni «Ana»), respaldo cuando Gemini falla, estudio malformado → datos, 409 sin intentos, resumen de clase con 3 alumnos en el mismo paso, y clase vacía.
+
+   **Documentación**
+   - `server/requests.http`: sección del panel del profesor. La lista guarda `{{id_ana}}`; luego detalle, PUT, estudio, clase y 403 para la alumna.
+   - `docs/API.md`: la sección «## Rutas de profesor» se sustituyó por «## Panel del profesor», con los 5 endpoints y ejemplos reales.
+   - `docs/ARQUITECTURA.md`: tabla estudios (V5), la parte del estudio y del resumen de clase en la sección Gemini, y la tabla de endpoints con ✅ (incluido /api/profesor/clase).
+   - CHANGELOG.md: entrada de `feat/fase4-profesor` añadida arriba.
+   - docs/AGENTES.md: fila añadida.
+
+4. **Errors and fixes**
+   - **Fase 2:** no hay Python en el equipo, así que se editó con Edit y perl. Al usar perl, los `\n` se convirtieron en saltos de línea reales dentro de una cadena Kotlin; se arregló con Edit.
+   - **Fase 3:**
+     - Una pista predefinida de nivel 1 («sueltas») nombraba una instrucción y la detectó un test; se reescribió.
+     - Gemini respondió 404 con gemini-2.5-flash; se informó al usuario y no se cambió, como pidió.
+   - **Fase 4:** un `perl` con el delimitador `|` y `\|` dentro del patrón metió 5 filas de la tabla de endpoints al principio de docs/ARQUITECTURA.md. Se borraron con sed (`1,4d` y limpieza de la línea 1), se comprobó con git diff y la tabla se rehízo con Edit. Queda anotado en la fila de AGENTES.
+   - **Ramas:** en las fases 3 y 4, la rama nueva salía de `main` sin las fases anteriores. Se resolvió con `git merge --ff-only`, aprobado por el usuario.
+
+5. **Problem Solving**
+   - **Prueba real de la fase 4:** V5 aplicada («esquema en la versión 5»), modelo gemini-3.1-flash-lite.
+     - Alumna en /clase → 403.
+     - La lista devuelve ana (2 intentos, 1 fallo, 1 resuelta), luis y sara.
+     - PUT de instrucción → 200.
+     - Estudio → 200 en 8,3 s, origen gemini, guardado en estudios con `datos` (fallos=1, porPaso).
+     - El detalle devuelve intentos con programa y traza, fallos, pistas y estudios.
+     - La clase devuelve vaso_derramado en el paso 3 (1 alumno).
+   - Servidor parado y puerto 8081 libre.
+   - Ejecución final de tests: sin fallos («tests: 1» es el código de salida de grep al no encontrar FAILED).
+
+6. **All user messages**
+   - **Instrucciones de la fase 2** (pegadas): leer los documentos; receta verter_200ml con programaInicial con error y solución (la solución nunca se envía a la web), test, NIVELES_DIR, endpoints de recetas, V3 hypertables, POST /api/intentos validado en el servidor, tests en memoria, requests.http y la nota en API.md («usa ejecutarJson para animar al instante y POST /api/intentos para guardar y validar»). Reglas: plan y esperar «ok», nombres en español, «No abras ni muestres el .env», tests en verde, prueba contra Tiger (servicio DEV), CHANGELOG y AGENTES, «No hagas commit: lo hago yo».
+   - «ok adelante».
+   - **Instrucciones de la fase 3** (pegadas): tutor con V4, cliente con google-genai detrás de una interfaz y unos 10 s de tiempo máximo, POST /api/pistas con niveles, prompt anti-solución, filtro de 3 o más instrucciones, predefinidas, guardar pistas, tests con cliente falso y docs. Reglas iguales, más «No abras ni muestres el .env (el servidor ya lee la clave de Gemini; tú no la necesitas ver)» y «prueba UNA vez contra Gemini y Tiger».
+   - «Ok, adelante con todo, incluido el punto 1 (fusionaré la fase 2 en main después). Una cosa: si en la prueba real Gemini dice que el modelo de GEMINI_MODEL no existe o no está disponible, no lo cambies tú: dímelo y lo cambio yo en el .env.»
+   - **Instrucciones de la fase 4** (pegadas, el panel del profesor tal como se describe en el punto 1), con las reglas: plan y esperar «ok», nombres en español, «No abras ni muestres el .env», «Usa GEMINI_MODEL de la configuración (ahora es gemini-3.1-flash-lite); si el modelo falla en la prueba real, dímelo y no lo cambies», tests en verde, prueba UNA vez contra Gemini y Tiger (aplica la V5, servicio DEV), CHANGELOG y AGENTES, «No hagas commit: lo hago yo».
+   - «ok».
+
+7. **Pending Tasks**
+   - Solo queda el informe final de la fase 4 al usuario. No hay que hacer commit.
+
+8. **Current Work**
+   - La fase 4 está terminada: código, tests (104 en verde), prueba real, requests.http, API.md, ARQUITECTURA.md, CHANGELOG.md y AGENTES.md.
+   - Lo último fue añadir la fila de AGENTES, volver a pasar los tests (sin fallos), comprobar que el 8081 está libre y ver `git status`:
+     - modificados: CHANGELOG, AGENTES, API, ARQUITECTURA, requests.http, Application.kt, ClienteGemini.kt, RepositorioTutor.kt, Tutor.kt, RepositorioUsuarios.kt y Fixtures.kt;
+     - nuevos: profesor/, ProfesorRoutes.kt, V5__estudios.sql y ProfesorRoutesTest.kt.
+
+9. **Optional Next Step**
+   Dar al usuario el informe final de la fase 4, en español, sin hacer commit. Debe incluir:
+   - **Tests:** 104 en verde (92 del servidor, 12 de ellos nuevos, y 25+25 del simulador).
+   - **Rama:** avance rápido a 95ac80b, sin commits nuevos.
+   - **Prueba real:** V5 aplicada; gemini-3.1-flash-lite funcionó (no hubo fallo de modelo); el estudio tardó 8,3 s, cerca del límite de 10 s.
+   - **Datos que la prueba dejó en DEV:** una instrucción real para ana («Prueba del panel: frases cortas y ejemplos de la cocina de casa.»), que ya afecta a sus pistas, y un estudio.
+   - **Calidad del estudio de Gemini:** una recomendación habla de «precisión con el vaso», cuando el problema es el orden, y una fortaleza dice «tras recibir pistas», lo que es dudoso.
+   - **Decisiones:**
+     - agregados en Kotlin;
+     - Gemini sin trazas, programas ni nombre;
+     - 50 intentos como mucho en el detalle;
+     - `instruccion` como objeto `{texto, creadoEn}`;
+     - cualquier profesor ve a todos los alumnos;
+     - `paso` empieza en 0 en la API y `numeroDePaso` en 1 para Gemini;
+     - `FormatoRespuesta` añadido a `ClienteGemini`.
+   - **Incidente del perl en ARQUITECTURA.md:** ya está corregido.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: C:\Users\kaosd\.claude\projects\C--Hack-CocinaDeProgramacion\f383ba60-5a21-4fc0-85b4-8b510b41346c.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.
