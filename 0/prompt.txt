@@ -1,0 +1,54 @@
+<pasted_content id="953e">
+Lee README.md, docs/ARQUITECTURA.md, docs/API.md y el código de server/ y
+levels/ antes de empezar.
+
+CONTEXTO: última fase del backend para la primera versión de la demo. Ya
+funcionan simulador, recetas, intentos, tutor Gemini y panel del profesor.
+Ahora hay que dejar la demo LISTA PARA ENSEÑAR. Sencillo antes que completo.
+
+QUÉ NECESITO:
+1. Segunda receta en levels/: "medir_200ml", con un error más sutil: el
+   programa inicial espera 5 segundos en vez de 4, así que la cazuela acaba
+   con 250 ml y falla el objetivo. Conceptos: ["secuencia", "medir"]. Con
+   su test (la solución cumple y el inicial falla).
+2. Datos de demo al arrancar, solo si LOGIN_PRUEBA_ACTIVO=true y la variable
+   nueva DATOS_DEMO=true (por defecto false):
+   - si ya hay datos de demo, no hace nada (idempotente);
+   - intentos y fallos de ejemplo de ana, luis y sara, repartidos en los
+     últimos días, que cuenten una historia: ana falla mucho en
+     "precondiciones" y acaba resolviendo; luis va bien; sara se atasca en
+     la segunda receta. Varios fallan en el MISMO paso, para que el resumen
+     de clase lo muestre;
+   - algunas pistas de ejemplo;
+   - SIN llamar a Gemini (todo predefinido) y SIN estudios (el estudio se
+     pide en directo durante la demo).
+3. Un comando para limpiar y volver a cargar los datos de demo antes de
+   presentar (por ejemplo una tarea de Gradle o un endpoint solo de
+   desarrollo, propón tú lo más sencillo). Debe borrar también la
+   instrucción de prueba de ana y las filas de prueba de fases anteriores,
+   pero NUNCA los usuarios.
+4. docs/DEMO.md: guion de la demo paso a paso (qué hace el alumno, qué ve
+   el profesor, qué decir en cada momento), con los usuarios de prueba y
+   cómo preparar los datos antes de presentar.
+5. Tests de que la carga es idempotente y de que la limpieza no borra
+   usuarios.
+
+REGLAS:
+- Primero dime el plan en 10-15 líneas y espera mi "ok".
+- Nombres en español. No abras ni muestres el .env: dime al final qué
+  tengo que añadir yo.
+- Al terminar: todos los tests en verde, prueba contra Tiger (servicio DEV)
+  cargando los datos y mirando GET /api/profesor/clase, CHANGELOG.md y fila
+  en docs/AGENTES.md.
+- No hagas commit: lo hago yo.
+</pasted_content id="953e">
+
+---
+
+ok
+
+---
+
+Ya está: he fusionado feat/fase4-profesor en feat/fase5-datos-demo (commit
+61a834f), el contenido es idéntico a la fase 4. No hagas reset. Sigue con el
+plan de la fase 5.
