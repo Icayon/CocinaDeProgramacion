@@ -3,6 +3,7 @@ package cocina.server
 import cocina.server.auth.TokensLocales
 import cocina.server.auth.soloProfesor
 import cocina.server.plugins.jsonApi
+import cocina.server.routes.ConfigRegistro
 import cocina.server.routes.DatosUsuario
 import cocina.server.routes.DependenciasAuth
 import cocina.server.routes.RespuestaLogin
@@ -119,8 +120,18 @@ class AuthRoutesTest {
     }
 
     @Test
-    fun conElLoginDePruebaDesactivadoLaRutaNoExiste() = conServidor(authDePrueba(loginPruebaActivo = false)) {
+    fun sinLoginDePruebaNiRegistroLaRutaNoExiste() = conServidor(
+        authDePrueba(loginPruebaActivo = false, registro = ConfigRegistro(activo = false)),
+    ) {
         assertEquals(HttpStatusCode.NotFound, client.login("profe", "Cocina-Profe-2026").status)
+    }
+
+    @Test
+    fun conElRegistroActivoElLoginSigueExistiendoSinLosUsuariosDePrueba() = conServidor(
+        authDePrueba(usuarios = RepositorioUsuariosEnMemoria(), loginPruebaActivo = false),
+    ) {
+        // Sin usuarios de prueba, profe no existe: 401 (no 404), para que los registrados puedan volver a entrar.
+        assertEquals(HttpStatusCode.Unauthorized, client.login("profe", "Cocina-Profe-2026").status)
     }
 
     @Test

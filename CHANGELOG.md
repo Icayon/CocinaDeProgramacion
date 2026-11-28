@@ -3,6 +3,27 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — registro de alumnos y profesores (solo para la demo)
+
+### Añadido
+- `POST /api/auth/registro {usuario, nombre, contrasena, rol}`: crea un alumno o un profesor (sin código) y
+  devuelve lo mismo que el login (201), para entrar directamente. Validación en `usuarios/ValidarRegistro.kt`
+  (usuario 3–30 `[a-z0-9_]` en minúsculas, nombre 1–40, contraseña 8–72 bytes, rol); el 400 dice el `campo`.
+  409 si el usuario ya existe (con cualquier mayúscula), 403 con el registro de profesores cerrado, 503 sin base de datos.
+- Límite por IP en memoria (`auth/LimiteDeIntentos.kt`): 10 registros cada 15 minutos, 429 con `Retry-After`.
+- Interruptores `REGISTRO_ACTIVO`, `REGISTRO_PROFESOR_ACTIVO` y `REGISTRO_LIMITE_POR_IP` en `Config` y
+  `.env.example`; WARN al arrancar si el registro de profesores está abierto.
+- Tests: `RegistroRoutesTest` (15) y la configuración del registro en `ConfigTest`.
+- Docs: ruta y nota para la web en `docs/API.md` (y los códigos 409 y 429), `docs/USUARIOS_PRUEBA.md`,
+  `server/requests.http` (sección "Registro") y decisión D15 en `docs/DECISIONES.md`.
+
+### Cambiado
+- `POST /api/auth/login` existe si `LOGIN_PRUEBA_ACTIVO` **o** `REGISTRO_ACTIVO` es `true` (antes, solo con el
+  primero), para que los registrados puedan volver a entrar.
+- Las 5 misiones de la tortilla copian la `explicacion` nueva del chef de `niveles.json` v2 (rama de Eidur), y el
+  test que lo comprueba empareja por concepto: el prototipo tiene ahora una misión de variables que el servidor
+  aún no tiene. Ese test fallaba desde la fusión con `main`.
+
 
 ## 2026-11-28 · Eidur + Claude Code — rama `feat/prototipo-zonas-y-guia`
 

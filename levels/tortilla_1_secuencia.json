@@ -7,7 +7,7 @@
     "concepto": "Secuencia",
     "conceptos": ["secuencia"],
     "chef": {
-      "explicacion": "Un programa es una lista de instrucciones que se siguen una detrás de otra, en orden. Y el cocinero es como un ordenador: muy literal. Solo hace lo que le dices y donde está; no va solo a ningún sitio. Para coger los huevos primero hay que decirle «ve a la nevera», luego «abre la nevera» y luego «coge los huevos». Si se te olvida un paso, te lo dirá.",
+      "explicacion": "Un programa es una lista de instrucciones que se siguen una detrás de otra, en orden. Y el cocinero es como un ordenador: muy literal. Solo hace lo que le dices, donde está y con el detalle que le das. No va solo a ningún sitio, y si dices «bate los huevos» sin decir «en el cuenco», los casca donde pille.",
       "analogia": "Receta = programa · Paso = instrucción",
       "fin": "¡Muy bien! Has dado instrucciones una a una, en orden y sin saltarte ninguna, ni siquiera ir de un sitio a otro. Eso es una secuencia, la base de todo programa."
     },

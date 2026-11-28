@@ -1,5 +1,6 @@
 package cocina.server
 
+import cocina.server.routes.ConfigRegistro
 import io.github.cdimascio.dotenv.dotenv
 import java.io.File
 import java.net.URI
@@ -40,10 +41,12 @@ class Config(
      * si aún no están (`demo/DatosDemo.kt`). Por defecto false.
      */
     val datosDemo: Boolean = false,
+    /** Registro abierto de la demo (D15): REGISTRO_ACTIVO, REGISTRO_PROFESOR_ACTIVO y REGISTRO_LIMITE_POR_IP. */
+    val registro: ConfigRegistro = ConfigRegistro(),
 ) {
     override fun toString() =
         "Config(baseDeDatos=${baseDeDatos.destino}, geminiModel=$geminiModel, puerto=$puerto, clientUrl=$clientUrl, " +
-            "loginPruebaActivo=$loginPruebaActivo, nivelesDir=$nivelesDir, datosDemo=$datosDemo)"
+            "loginPruebaActivo=$loginPruebaActivo, nivelesDir=$nivelesDir, datosDemo=$datosDemo, registro=$registro)"
 
     companion object {
         private val OBLIGATORIAS = listOf("GEMINI_API_KEY", "DATABASE_URL", "JWT_SECRET")
@@ -102,6 +105,17 @@ class Config(
             }
             val loginPruebaActivo = booleano("LOGIN_PRUEBA_ACTIVO", porDefecto = true)
 
+            val limiteTexto = valor("REGISTRO_LIMITE_POR_IP") ?: "10"
+            val limitePorIp = limiteTexto.toIntOrNull()?.takeIf { it >= 0 }
+                ?: throw ConfigException(
+                    "REGISTRO_LIMITE_POR_IP debe ser un número entero, 0 para desactivarlo (ahora vale \"$limiteTexto\").",
+                )
+            val registro = ConfigRegistro(
+                activo = booleano("REGISTRO_ACTIVO", porDefecto = true),
+                profesorActivo = booleano("REGISTRO_PROFESOR_ACTIVO", porDefecto = true),
+                limitePorIp = limitePorIp,
+            )
+
             return Config(
                 geminiApiKey = valor("GEMINI_API_KEY")!!,
                 baseDeDatos = convertirDatabaseUrl(valor("DATABASE_URL")!!),
@@ -112,6 +126,7 @@ class Config(
                 loginPruebaActivo = loginPruebaActivo,
                 nivelesDir = valor("NIVELES_DIR") ?: "levels",
                 datosDemo = booleano("DATOS_DEMO", porDefecto = false),
+                registro = registro,
             )
         }
 

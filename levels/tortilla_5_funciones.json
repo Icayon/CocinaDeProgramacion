@@ -7,7 +7,7 @@
     "concepto": "Funciones",
     "conceptos": ["funcion", "secuencia"],
     "chef": {
-      "explicacion": "Hay dos comensales, Ana y Luis, y hay que servirles lo mismo. Cuando sirvas a Ana, pulsa «Guardar» junto a esa orden y ponle un nombre: acabas de crear una función, un grupo de instrucciones con nombre. Para Luis no hace falta escribirlo todo otra vez: pulsa tu receta en «Mis recetas» o escribe su nombre.",
+      "explicacion": "Hay dos comensales, Ana y Luis, y hay que servirles lo mismo. Cuando sirvas a Ana, pulsa «Guardar» junto a esa orden (ya no tiene candado) y ponle un nombre: acabas de crear una función, un grupo de instrucciones con nombre. Para Luis no hace falta escribirlo todo otra vez: pulsa tu receta en «Mis recetas» o escribe su nombre.",
       "analogia": "Receta guardada con nombre = función",
       "fin": "¡Has creado y usado tu primera función! Escribiste las instrucciones una vez, les pusiste nombre y las repetiste con un clic. Los programadores hacen lo mismo para no repetirse."
     },

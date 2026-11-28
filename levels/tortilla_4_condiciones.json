@@ -7,7 +7,7 @@
     "concepto": "Condiciones",
     "conceptos": ["condicion", "bucle", "secuencia"],
     "chef": {
-      "explicacion": "Una condición hace que una instrucción solo ocurra si algo es verdad. «si la tortilla está cuajada, dale la vuelta»: si es verdad la voltea; si no, no hace nada y sigue.",
+      "explicacion": "Una condición hace que una instrucción solo ocurra si algo es verdad. «si la tortilla está cuajada, dale la vuelta a la tortilla»: si es verdad la voltea; si no, no hace nada y sigue. Ojo: «dale la vuelta» a secas y el cocinero se gira él.",
       "analogia": "«Si está dorado, sácalo» = condición (if)",
       "fin": "¡Perfecto! Con las condiciones el programa decide qué hacer según lo que está pasando. Todos los programas toman decisiones así."
     },

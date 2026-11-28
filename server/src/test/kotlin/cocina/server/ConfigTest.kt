@@ -114,4 +114,31 @@ class ConfigTest {
         val error = assertFailsWith<ConfigException> { Config.desde((minimas + ("DATOS_DEMO" to "1"))::get) }
         assertTrue("DATOS_DEMO" in error.message!!)
     }
+
+    @Test
+    fun elRegistroEstaAbiertoPorDefectoYSePuedeCerrar() {
+        val porDefecto = Config.desde(minimas::get).registro
+        assertTrue(porDefecto.activo)
+        assertTrue(porDefecto.profesorActivo)
+        assertEquals(10, porDefecto.limitePorIp)
+
+        val cerrado = Config.desde(
+            (minimas + mapOf(
+                "REGISTRO_ACTIVO" to "false",
+                "REGISTRO_PROFESOR_ACTIVO" to "false",
+                "REGISTRO_LIMITE_POR_IP" to "0",
+            ))::get,
+        ).registro
+        assertFalse(cerrado.activo)
+        assertFalse(cerrado.profesorActivo)
+        assertEquals(0, cerrado.limitePorIp)
+
+        for (malo in listOf("-1", "diez")) {
+            val error = assertFailsWith<ConfigException> {
+                Config.desde((minimas + ("REGISTRO_LIMITE_POR_IP" to malo))::get)
+            }
+            assertTrue("REGISTRO_LIMITE_POR_IP" in error.message!!)
+        }
+        assertFailsWith<ConfigException> { Config.desde((minimas + ("REGISTRO_ACTIVO" to "no"))::get) }
+    }
 }

@@ -125,20 +125,23 @@ class RecetasTest {
         assertEquals("funcion", conceptoDe(sinFuncion!!, funciones.conceptos))
     }
 
-    /** Título y textos del chef, copiados de `prototipos/cocina-palabras/niveles.json`. */
+    /**
+     * Título y textos del chef, copiados de `prototipos/cocina-palabras/niveles.json`. Se emparejan por
+     * concepto, no por posición: el prototipo puede tener misiones que el servidor aún no tiene (variables).
+     */
     @Test
     fun lasMisionesTienenElTituloYLosTextosDeNivelesJson() {
         val archivo = carpetaNiveles.resolve("../prototipos/cocina-palabras/niveles.json")
         val niveles = cocina.shared.jsonCocina.parseToJsonElement(archivo.readText()).let {
             (it as kotlinx.serialization.json.JsonObject)["niveles"] as kotlinx.serialization.json.JsonArray
-        }
-        misiones.forEachIndexed { i, id ->
-            val esperado = niveles[i] as kotlinx.serialization.json.JsonObject
+        }.map { it as kotlinx.serialization.json.JsonObject }
+        fun texto(o: kotlinx.serialization.json.JsonObject, campo: String) =
+            (o[campo] as kotlinx.serialization.json.JsonPrimitive).content
+        for (id in misiones) {
             val receta = mision(id).recetaJson
-            fun texto(o: kotlinx.serialization.json.JsonObject, campo: String) =
-                (o[campo] as kotlinx.serialization.json.JsonPrimitive).content
+            val esperado = niveles.singleOrNull { texto(it, "concepto") == texto(receta, "concepto") }
+            assertNotNull(esperado, "$id: su concepto no está en niveles.json")
             assertEquals(texto(esperado, "titulo"), texto(receta, "titulo"), id)
-            assertEquals(texto(esperado, "concepto"), texto(receta, "concepto"), id)
             val chef = receta["chef"] as kotlinx.serialization.json.JsonObject
             for (campo in listOf("explicacion", "analogia", "fin")) assertEquals(texto(esperado, campo), texto(chef, campo), "$id $campo")
         }
