@@ -33,10 +33,12 @@ class Config(
     val jwtSecret: String,
     /** Si es false, POST /api/auth/login no existe y no se crean los usuarios de prueba. */
     val loginPruebaActivo: Boolean,
+    /** Carpeta con las recetas (`*.json`). Relativa a la carpeta desde la que arranca el servidor. */
+    val nivelesDir: String,
 ) {
     override fun toString() =
         "Config(baseDeDatos=${baseDeDatos.destino}, geminiModel=$geminiModel, puerto=$puerto, clientUrl=$clientUrl, " +
-            "loginPruebaActivo=$loginPruebaActivo)"
+            "loginPruebaActivo=$loginPruebaActivo, nivelesDir=$nivelesDir)"
 
     companion object {
         private val OBLIGATORIAS = listOf("GEMINI_API_KEY", "DATABASE_URL", "JWT_SECRET")
@@ -102,6 +104,7 @@ class Config(
                 clientUrl = (valor("CLIENT_URL") ?: "http://localhost:5173").trimEnd('/'),
                 jwtSecret = jwtSecret,
                 loginPruebaActivo = loginPruebaActivo,
+                nivelesDir = valor("NIVELES_DIR") ?: "levels",
             )
         }
 

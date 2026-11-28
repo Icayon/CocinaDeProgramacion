@@ -8,7 +8,7 @@ Navegador (web/: Vite + TypeScript)
  ├─ shared/Simulador ───► traza de ejecución (Kotlin compilado a JS)
  └─ Cocina (Three.js) ──► anima la traza paso a paso en 3D
           │
-          │ POST /api/intentos  (programa + traza)
+          │ POST /api/intentos  (recetaId + programa)
           ▼
 Servidor Ktor
  ├─ shared/Simulador ───► vuelve a ejecutar y VALIDA (fuente de verdad)
@@ -88,7 +88,12 @@ la traza como texto JSON. Nunca lanza excepciones: si el JSON no se entiende, de
 pasos con un error `instruccion_desconocida`. Todos los valores de enumeraciones van en minúsculas y en español.
 Los campos opcionales que no tienen valor no se escriben (no aparecen como `null`).
 
-### Receta (`levels/*.json`)
+### Receta
+
+Cada archivo `levels/<id>.json` tiene tres partes: `{ "receta": {…}, "programaInicial": {…}, "solucion": {…} }`.
+`programaInicial` es el programa con el que empieza el alumno (con un error a propósito) y `solucion`
+el correcto, que **nunca se envía a la web**. Un test del servidor comprueba que en cada receta la
+solución cumple el objetivo y el programa inicial falla. La receta tiene esta forma:
 
 ```json
 {
@@ -167,13 +172,22 @@ cazuela, mesa) y `segundos` (entero mayor que 0) solo lo usa `esperar`.
 ```sql
 usuarios(id uuid, nombre_usuario, nombre_visible, rol, hash_contrasena, auth0_sub, creado_en)  -- V2
 teacher_instructions(student_id, text, created_at)
-attempts(time, student_id, level_id, program jsonb, trace jsonb, success)   -- hypertable
-mistakes(time, student_id, level_id, error_type, concept,
-         ai_explanation, embedding vector(768))                             -- hypertable
+intentos(id, alumno_id, receta_id, programa jsonb, traza jsonb, exito, creado_en)   -- V3, hypertable
+fallos(intento_id, alumno_id, receta_id, tipo_error, paso, mensaje, concepto,
+       creado_en)                                                         -- V3, hypertable
 hints(time, student_id, level_id, hint_level, text)                         -- hypertable
 ```
 
 Las migraciones viven en `server/src/main/resources/db/migration` (Flyway).
+
+- `intentos` y `fallos` son hypertables de TimescaleDB sobre `creado_en`; su clave primaria incluye
+  `creado_en` (`(id, creado_en)` y `(intento_id, creado_en)`). Un intento fallido tiene un fallo, guardado
+  en la misma transacción y con el mismo `creado_en`. `fallos` no tiene clave foránea a `intentos`
+  (TimescaleDB no las admite bien entre hypertables).
+- `receta_id` es el id de `levels/<id>.json`: las recetas viven en archivos, no en la base de datos.
+- `concepto` del fallo: `precondicion_no_cumplida` y `vaso_roto` → precondiciones; `vaso_derramado`,
+  `objetivo_no_cumplido` e `instruccion_desconocida` → secuencia (solo si la receta tiene ese concepto).
+- Más adelante: `ai_explanation` y `embedding vector(768)` en `fallos`, y la tabla `pistas`.
 
 **Nombres en español** para tablas y columnas (`usuarios`, `intentos`, `fallos`, `pistas`…).
 Las tablas de arriba que aún están en inglés se renombrarán al crearlas. `usuarios` sustituye a
@@ -206,8 +220,9 @@ Lo ya hecho, con el detalle de qué enviar y qué devuelve, está en [`API.md`](
 |---|---|---|
 | POST | `/api/auth/login` | Inicio de sesión con usuario y contraseña ✅ |
 | GET | `/api/auth/yo` | Datos del usuario del token ✅ |
-| GET | `/api/recetas` | Lista de recetas |
-| POST | `/api/intentos` | Guarda un intento y devuelve la validación |
+| GET | `/api/recetas` | Lista de recetas ✅ |
+| GET | `/api/recetas/{id}` | Receta y programa inicial (sin solución) ✅ |
+| POST | `/api/intentos` | Guarda un intento y devuelve la validación ✅ |
 | POST | `/api/pistas` | Pide una pista para el último error |
 | GET | `/api/profesor/alumnos` | Lista con semáforo por concepto |
 | GET | `/api/profesor/alumnos/{id}/intentos` | Línea de tiempo y trazas |

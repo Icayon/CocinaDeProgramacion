@@ -1,0 +1,45 @@
+{
+  "receta": {
+    "id": "verter_200ml",
+    "titulo": "Echa 200 ml de agua en la cazuela",
+    "mundoInicial": {
+      "mano": { "posicion": "reposo", "abierta": true, "sujeta": "nada", "levantada": false, "inclinada": false },
+      "vaso": { "posicion": "mesa", "ml": 250 },
+      "cazuela": { "ml": 0 }
+    },
+    "objetivo": { "cazuelaMl": 200, "vasoPosicion": "mesa", "manoPosicion": "reposo" },
+    "instruccionesDisponibles": ["moverMano", "abrirMano", "cerrarMano", "levantarMano",
+                                 "bajarMano", "inclinarMano", "enderezarMano", "esperar"],
+    "conceptos": ["secuencia", "precondiciones"]
+  },
+  "programaInicial": {
+    "instrucciones": [
+      { "nombre": "moverMano", "destino": "vaso" },
+      { "nombre": "cerrarMano" },
+      { "nombre": "levantarMano" },
+      { "nombre": "inclinarMano" },
+      { "nombre": "moverMano", "destino": "cazuela" },
+      { "nombre": "esperar", "segundos": 4 },
+      { "nombre": "enderezarMano" },
+      { "nombre": "moverMano", "destino": "mesa" },
+      { "nombre": "bajarMano" },
+      { "nombre": "abrirMano" },
+      { "nombre": "moverMano", "destino": "reposo" }
+    ]
+  },
+  "solucion": {
+    "instrucciones": [
+      { "nombre": "moverMano", "destino": "vaso" },
+      { "nombre": "cerrarMano" },
+      { "nombre": "levantarMano" },
+      { "nombre": "moverMano", "destino": "cazuela" },
+      { "nombre": "inclinarMano" },
+      { "nombre": "esperar", "segundos": 4 },
+      { "nombre": "enderezarMano" },
+      { "nombre": "moverMano", "destino": "mesa" },
+      { "nombre": "bajarMano" },
+      { "nombre": "abrirMano" },
+      { "nombre": "moverMano", "destino": "reposo" }
+    ]
+  }
+}

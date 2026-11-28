@@ -29,6 +29,7 @@ dependencies {
 
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
+    implementation(libs.exposed.json) // columnas jsonb (programa y traza de los intentos)
     implementation(libs.hikari)
     implementation(libs.postgresql)
     implementation(libs.flyway.core)
@@ -43,6 +44,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Los tests comprueban las recetas reales de levels/.
+    systemProperty("cocina.nivelesDir", rootDir.resolve("levels").absolutePath)
+    inputs.dir(rootDir.resolve("levels"))
 }
 
 // El .env vive en la raíz del repositorio: el servidor se ejecuta desde ahí.

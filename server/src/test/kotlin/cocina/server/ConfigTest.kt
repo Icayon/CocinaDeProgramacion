@@ -22,6 +22,8 @@ class ConfigTest {
         assertEquals("gemini-2.5-flash", config.geminiModel)
         assertEquals("http://localhost:5173", config.clientUrl)
         assertTrue(config.loginPruebaActivo)
+        assertEquals("levels", config.nivelesDir)
+        assertEquals("otra/carpeta", Config.desde((minimas + ("NIVELES_DIR" to "otra/carpeta"))::get).nivelesDir)
     }
 
     @Test

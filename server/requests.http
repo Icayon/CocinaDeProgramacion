@@ -103,3 +103,97 @@ Authorization: Bearer esto.no.vale
         client.assert(response.status === 401, "status " + response.status);
     });
 %}
+
+### ═══════════════ Recetas e intentos (haz antes el login de ana: {{token_alumno}}) ═══════════════
+
+### Lista de recetas
+GET {{host}}/api/recetas
+Authorization: Bearer {{token_alumno}}
+
+> {%
+    client.test("lista con verter_200ml", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.some(r => r.id === "verter_200ml"), JSON.stringify(response.body));
+    });
+%}
+
+### Una receta: la receta y el programa inicial (nunca la solución)
+GET {{host}}/api/recetas/verter_200ml
+Authorization: Bearer {{token_alumno}}
+
+> {%
+    client.test("receta sin solución", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.receta.id === "verter_200ml", JSON.stringify(response.body));
+        client.assert(response.body.solucion === undefined, "¡se ha enviado la solución!");
+    });
+%}
+
+### Intento que falla: inclina el vaso antes de llevarlo a la cazuela → vaso_derramado
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{
+  "recetaId": "verter_200ml",
+  "programa": { "instrucciones": [
+    { "nombre": "moverMano", "destino": "vaso" },
+    { "nombre": "cerrarMano" },
+    { "nombre": "levantarMano" },
+    { "nombre": "inclinarMano" },
+    { "nombre": "moverMano", "destino": "cazuela" },
+    { "nombre": "esperar", "segundos": 4 }
+  ] }
+}
+
+> {%
+    client.test("falla con vaso_derramado", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.exito === false, "exito " + response.body.exito);
+        client.assert(response.body.traza.error.tipo === "vaso_derramado", JSON.stringify(response.body.traza.error));
+        client.assert(response.body.fallosEnEstaReceta >= 1, "fallos " + response.body.fallosEnEstaReceta);
+    });
+%}
+
+### Intento correcto: 200 ml en la cazuela, vaso en la mesa y mano en reposo
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{
+  "recetaId": "verter_200ml",
+  "programa": { "instrucciones": [
+    { "nombre": "moverMano", "destino": "vaso" },
+    { "nombre": "cerrarMano" },
+    { "nombre": "levantarMano" },
+    { "nombre": "moverMano", "destino": "cazuela" },
+    { "nombre": "inclinarMano" },
+    { "nombre": "esperar", "segundos": 4 },
+    { "nombre": "enderezarMano" },
+    { "nombre": "moverMano", "destino": "mesa" },
+    { "nombre": "bajarMano" },
+    { "nombre": "abrirMano" },
+    { "nombre": "moverMano", "destino": "reposo" }
+  ] }
+}
+
+> {%
+    client.test("cumple el objetivo", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.exito === true, JSON.stringify(response.body.traza.error));
+        client.assert(response.body.traza.mundoFinal.cazuela.ml === 200, "ml " + response.body.traza.mundoFinal.cazuela.ml);
+    });
+%}
+
+### Un profesor no envía intentos → 403 (haz antes el login del profesor)
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_profe}}
+Content-Type: application/json
+
+{ "recetaId": "verter_200ml", "programa": { "instrucciones": [] } }
+
+> {%
+    client.test("403", () => {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}

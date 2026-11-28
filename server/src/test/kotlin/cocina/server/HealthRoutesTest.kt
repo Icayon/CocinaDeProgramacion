@@ -16,7 +16,7 @@ class HealthRoutesTest {
 
     @Test
     fun healthDevuelveOk() = testApplication {
-        application { modulo(web, authDePrueba()) { } }
+        application { moduloDePrueba() }
         val respuesta = client.get("/api/health")
         assertEquals(HttpStatusCode.OK, respuesta.status)
         assertEquals("""{"status":"ok"}""", respuesta.bodyAsText())
@@ -24,7 +24,7 @@ class HealthRoutesTest {
 
     @Test
     fun healthDbDevuelveUpSiLaBaseDeDatosResponde() = testApplication {
-        application { modulo(web, authDePrueba()) { } }
+        application { moduloDePrueba() }
         val respuesta = client.get("/api/health/db")
         assertEquals(HttpStatusCode.OK, respuesta.status)
         assertEquals("""{"status":"ok","db":"up"}""", respuesta.bodyAsText())
@@ -32,7 +32,7 @@ class HealthRoutesTest {
 
     @Test
     fun healthDbDevuelve503SiLaBaseDeDatosNoResponde() = testApplication {
-        application { modulo(web, authDePrueba()) { error("sin conexión") } }
+        application { moduloDePrueba(comprobarBaseDeDatos = { error("sin conexión") }) }
         val respuesta = client.get("/api/health/db")
         assertEquals(HttpStatusCode.ServiceUnavailable, respuesta.status)
         assertTrue(""""db":"down"""" in respuesta.bodyAsText())
@@ -40,14 +40,14 @@ class HealthRoutesTest {
 
     @Test
     fun corsPermiteLaWeb() = testApplication {
-        application { modulo(web, authDePrueba()) { } }
+        application { moduloDePrueba() }
         val respuesta = client.get("/api/health") { header(HttpHeaders.Origin, web) }
         assertEquals(web, respuesta.headers[HttpHeaders.AccessControlAllowOrigin])
     }
 
     @Test
     fun corsRechazaOtrosOrigenes() = testApplication {
-        application { modulo(web, authDePrueba()) { } }
+        application { moduloDePrueba() }
         val respuesta = client.get("/api/health") { header(HttpHeaders.Origin, "http://malo.example") }
         assertNull(respuesta.headers[HttpHeaders.AccessControlAllowOrigin])
     }

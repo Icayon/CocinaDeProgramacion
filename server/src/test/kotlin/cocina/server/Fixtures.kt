@@ -2,13 +2,19 @@ package cocina.server
 
 import cocina.server.auth.Contrasenas
 import cocina.server.auth.TokensLocales
+import cocina.server.intentos.NuevoIntento
+import cocina.server.intentos.RepositorioIntentos
+import cocina.server.recetas.CatalogoRecetas
 import cocina.server.routes.DependenciasAuth
 import cocina.server.usuarios.NuevoUsuario
 import cocina.server.usuarios.RepositorioUsuarios
 import cocina.server.usuarios.Usuario
 import cocina.server.usuarios.UsuariosDePrueba
+import io.ktor.server.application.Application
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 // Valores de mentira: nunca claves reales en los tests.
 const val SECRETO_DE_PRUEBA = "secreto-de-prueba-de-al-menos-32-caracteres"
@@ -51,3 +57,29 @@ fun authDePrueba(
     usuarios: RepositorioUsuarios = repositorioConUsuariosDePrueba(),
     loginPruebaActivo: Boolean = true,
 ) = DependenciasAuth(usuarios, contrasenasDePrueba, TokensLocales(SECRETO_DE_PRUEBA), loginPruebaActivo)
+
+/** Repositorio de intentos en memoria para no necesitar Tiger en los tests. */
+class RepositorioIntentosEnMemoria : RepositorioIntentos {
+    val intentos = CopyOnWriteArrayList<NuevoIntento>()
+
+    override fun guardar(intento: NuevoIntento) {
+        intentos += intento
+    }
+
+    override fun contarFallos(alumnoId: UUID, recetaId: String) =
+        intentos.count { it.alumnoId == alumnoId && it.recetaId == recetaId && it.fallo != null }
+}
+
+/** Carpeta levels/ del repositorio (la pasa Gradle en server/build.gradle.kts). */
+val carpetaNiveles = File(System.getProperty("cocina.nivelesDir") ?: "../levels")
+
+/** Las recetas reales de levels/. */
+fun catalogoDePrueba() = CatalogoRecetas.cargar(carpetaNiveles)
+
+/** El módulo con dependencias de prueba: usuarios e intentos en memoria y las recetas de levels/. */
+fun Application.moduloDePrueba(
+    auth: DependenciasAuth = authDePrueba(),
+    recetas: CatalogoRecetas = catalogoDePrueba(),
+    intentos: RepositorioIntentos = RepositorioIntentosEnMemoria(),
+    comprobarBaseDeDatos: () -> Unit = {},
+) = modulo("http://localhost:5173", auth, recetas, intentos, comprobarBaseDeDatos)

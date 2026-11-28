@@ -45,7 +45,7 @@ class AuthRoutesTest {
         prueba: suspend ApplicationTestBuilder.() -> Unit,
     ) = testApplication {
         application {
-            modulo(web, auth) { }
+            moduloDePrueba(auth)
             routing {
                 soloProfesor { get(rutaProfesor) { call.respondText("hola, profe") } }
             }
