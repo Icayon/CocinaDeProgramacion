@@ -10,10 +10,15 @@ import cocina.server.plugins.configurarSerializacion
 import cocina.server.recetas.CatalogoRecetas
 import cocina.server.recetas.ErrorDeReceta
 import cocina.server.routes.DependenciasAuth
+import cocina.server.routes.DependenciasTutor
 import cocina.server.routes.rutasDeAuth
 import cocina.server.routes.rutasDeIntentos
+import cocina.server.routes.rutasDePistas
 import cocina.server.routes.rutasDeRecetas
 import cocina.server.routes.rutasDeSalud
+import cocina.server.tutor.ClienteGeminiGoogle
+import cocina.server.tutor.RepositorioTutorExposed
+import cocina.server.tutor.Tutor
 import cocina.server.usuarios.RepositorioUsuariosExposed
 import cocina.server.usuarios.UsuariosDePrueba
 import io.ktor.http.HttpStatusCode
@@ -69,16 +74,26 @@ fun main() {
         crearUsuariosDePrueba(auth, migrado)
     }
 
+    // El tutor: pistas con Gemini (GEMINI_API_KEY y GEMINI_MODEL); si no responde en 10 s, predefinidas.
+    val gemini = ClienteGeminiGoogle(config.geminiApiKey, config.geminiModel)
+    val tutor = DependenciasTutor(Tutor(gemini), RepositorioTutorExposed(baseDeDatos.database))
+
     val servidor = embeddedServer(Netty, port = config.puerto, host = "0.0.0.0") {
         modulo(
             config.clientUrl,
             auth,
             recetas,
             RepositorioIntentosExposed(baseDeDatos.database),
+            tutor,
             comprobarBaseDeDatos = baseDeDatos::comprobar,
         )
     }
-    Runtime.getRuntime().addShutdownHook(Thread { baseDeDatos.close() })
+    Runtime.getRuntime().addShutdownHook(
+        Thread {
+            gemini.close()
+            baseDeDatos.close()
+        },
+    )
     try {
         servidor.start(wait = false)
     } catch (e: BindException) {
@@ -116,6 +131,7 @@ fun Application.modulo(
     auth: DependenciasAuth,
     recetas: CatalogoRecetas,
     intentos: RepositorioIntentos,
+    tutor: DependenciasTutor,
     comprobarBaseDeDatos: () -> Unit,
 ) {
     configurarSerializacion()
@@ -140,5 +156,6 @@ fun Application.modulo(
         rutasDeAuth(auth)
         rutasDeRecetas(recetas)
         rutasDeIntentos(recetas, intentos)
+        rutasDePistas(recetas, intentos, tutor)
     }
 }

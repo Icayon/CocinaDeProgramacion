@@ -197,3 +197,35 @@ Content-Type: application/json
         client.assert(response.status === 403, "status " + response.status);
     });
 %}
+
+### ═══════════════ Tutor: pistas (haz antes el login de ana y un intento que falle) ═══════════════
+
+### Pista sobre el último intento fallido de ana en verter_200ml
+### Nivel: 1–2 fallos → 1, 3–4 → 2, 5 o más → 3. "origen": gemini o predefinida (si Gemini falla o tarda).
+POST {{host}}/api/pistas
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{ "recetaId": "verter_200ml" }
+
+> {%
+    client.test("devuelve una pista", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.pista.length > 0, JSON.stringify(response.body));
+        client.assert([1, 2, 3].includes(response.body.nivel), "nivel " + response.body.nivel);
+        client.assert(["gemini", "predefinida"].includes(response.body.origen), "origen " + response.body.origen);
+    });
+%}
+
+### Un profesor no pide pistas → 403 (haz antes el login del profesor)
+POST {{host}}/api/pistas
+Authorization: Bearer {{token_profe}}
+Content-Type: application/json
+
+{ "recetaId": "verter_200ml" }
+
+> {%
+    client.test("403", () => {
+        client.assert(response.status === 403, "status " + response.status);
+    });
+%}

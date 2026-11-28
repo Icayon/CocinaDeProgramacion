@@ -25,11 +25,13 @@ dependencies {
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.auth.jwt)
     implementation(libs.bcrypt)
+    implementation(libs.google.genai) // tutor: pistas con Gemini
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
     implementation(libs.exposed.json) // columnas jsonb (programa y traza de los intentos)
+    implementation(libs.exposed.java.time) // columnas creado_en (último intento fallido)
     implementation(libs.hikari)
     implementation(libs.postgresql)
     implementation(libs.flyway.core)
