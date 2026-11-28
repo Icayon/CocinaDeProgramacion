@@ -2,7 +2,7 @@
   "cli_version": "0.13.5",
   "checkpoint_id": "01M8J0P838QCMSC8325WBSB26G",
   "strategy": "manual-commit",
-  "checkpoints_count": 6,
+  "checkpoints_count": 7,
   "files_touched": [
     "CHANGELOG.md",
     "docs/AGENTES.md",
@@ -60,6 +60,13 @@
       "compact_transcript": "/2/transcript.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "compact_transcript": "/3/transcript.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
@@ -70,15 +77,15 @@
     "api_call_count": 114
   },
   "redaction": {
-    "replacements": 237,
+    "replacements": 327,
     "layers": {
-      "betterleaks": 83,
+      "betterleaks": 97,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 48,
-      "credentialed_uri": 71,
-      "custom": 17,
-      "entropy": 44,
+      "credential_value": 78,
+      "credentialed_uri": 93,
+      "custom": 31,
+      "entropy": 66,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
