@@ -51,6 +51,9 @@ Formato: fecha · autor · qué cambió y por qué.
 - **Estética JetBrains** en alumno y profesor: fondo #19191C, paneles #27282C, bordes #393B40, azul #3574F0, verde y rojo solo de estado; la marca va en JetBrains Mono.
 - **La rata solo ayuda si se le pide** («Pedir pista» o «pista»); se quitan las pistas por inactividad y las que salían tras un error.
 - **Sin versión móvil**: el juego es solo para PC; se quita todo el diseño adaptable a móvil.
+- **Little JetMouse en un círculo** fijo arriba a la derecha, separado del chat: se ve su cabeza y el gorro asoma por arriba. **No habla sola**: tras dos órdenes con fallos ofrece una pista en un bocadillo (también se pide pulsándola o escribiendo «pista»). La presentación del nivel y las felicitaciones pasan a la conversación. El chat queda solo con la conversación, más ancho (760 px) y más bajo. Los carteles de logros cuelgan arriba a la izquierda.
+- **Sin pizarra de variables**: se quita la pizarra 3D de la pared. Las variables funcionan igual y se ven en la conversación («Apuntado: pizcas = 2»); los textos del nivel 3, la acción, la prueba de nivel y los logros ya no hablan de pizarra.
+- **`docs/FRONTEND.md` rehecha para unir con el backend**: estado con el registro de la fase 7, estructura de carpetas de `web/` propuesta, lista completa de cada función del prototipo con su destino (§11), mapa función → llamada al servidor y orden de llamadas al jugar una orden (§12), correspondencia de los 6 niveles con las 5 misiones, diferencia nueva de las pistas (la rata a los dos fallos ↔ `fallosEnEstaReceta` y `POST /api/pistas`) y orden de trabajo en 10 pasos con quién hace cada uno.
 - README raíz: estructura con `prototipos/`, tabla «Estado actual» y enlace a `docs/FRONTEND.md`.
 
 ### Corregido

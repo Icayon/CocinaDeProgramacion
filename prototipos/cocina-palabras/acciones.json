@@ -107,7 +107,7 @@
     {
       "nombre": "variable",
       "concepto": "variable",
-      "descripcion": "Apunta en la pizarra un nombre con un número (crear o cambiar una variable). Después el nombre se puede usar donde iría el número: «echa pizcas de sal en la sartén», «remueve las patatas vueltas veces», «espera tiempo». Desde el nivel de variables.",
+      "descripcion": "Apunta un nombre con un número (crear o cambiar una variable). Después el nombre se puede usar donde iría el número: «echa pizcas de sal en la sartén», «remueve las patatas vueltas veces», «espera tiempo». Desde el nivel de variables.",
       "parametros": {
         "type": "object",
         "properties": { "nombre": { "type": "string" }, "valor": { "type": "integer" } },

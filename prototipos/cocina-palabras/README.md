@@ -40,7 +40,7 @@ Seis niveles, uno por concepto, siguiendo la receta (`niveles.json`):
 |---|---|---|---|
 | 1 | Secuencia | cortar patatas, batir huevos y cerrar la nevera | dar las órdenes en orden |
 | 2 | Programa | encender el fuego y echar aceite | 3 órdenes en un solo mensaje |
-| 3 | Variables | apuntar «pizcas = 2» en la pizarra y echar la sal | crear una variable y usarla: «echa pizcas de sal en la sartén» |
+| 3 | Variables | apuntar «pizcas = 2» y echar la sal | crear una variable y usarla: «echa pizcas de sal en la sartén» |
 | 4 | Bucles | freír las patatas | «remueve las patatas 3 veces» o «espera hasta que estén doradas» |
 | 5 | Condiciones | añadir el huevo y darle la vuelta | «si la tortilla está cuajada, dale la vuelta a la tortilla» |
 | 6 | Funciones | apagar el fuego y servir una ración a Ana y otra a Luis | pulsar «Guardar» en la orden de Ana y reutilizarla para Luis |
@@ -52,12 +52,12 @@ cocinero) y avisa si se intenta algo de un nivel posterior.
 La comanda baja desde arriba; la badge roja «ROMPER» (o tocarla) la arranca y queda un trocito con
 «IMPRIMIR COMANDA» para volver a sacarla.
 
-### Variables: la pizarra
+### Variables
 
-Desde el nivel 3 se pueden apuntar variables en la pizarra de la pared: «pizcas = 2», «crea la
+Desde el nivel 3 se pueden apuntar variables (ya no hay pizarra en la pared; se ven en la conversación): «pizcas = 2», «crea la
 variable vueltas con 3» o «guarda 5 en tiempo». Luego el nombre sirve donde iría el número:
 «echa pizcas de sal en la sartén», «remueve las patatas vueltas veces», «espera tiempo». Antes del
-nivel 3 el cocinero dice que no sabe usar la pizarra.
+nivel 3 el cocinero dice que todavía no sabe apuntar datos con nombre.
 
 ### Desastres
 
