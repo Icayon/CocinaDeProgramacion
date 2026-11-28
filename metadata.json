@@ -1,0 +1,68 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8HFZXJNT04ZJXW7GYSZE7AN",
+  "strategy": "manual-commit",
+  "branch": "feat/fase2-recetas-intentos",
+  "checkpoints_count": 2,
+  "files_touched": [
+    ".env.example",
+    "CHANGELOG.md",
+    "docs/AGENTES.md",
+    "docs/API.md",
+    "docs/ARQUITECTURA.md",
+    "gradle/libs.versions.toml",
+    "levels/.gitkeep",
+    "levels/verter_200ml.json",
+    "server/build.gradle.kts",
+    "server/requests.http",
+    "server/src/main/kotlin/cocina/server/Application.kt",
+    "server/src/main/kotlin/cocina/server/Config.kt",
+    "server/src/main/kotlin/cocina/server/auth/Autenticacion.kt",
+    "server/src/main/kotlin/cocina/server/intentos/Conceptos.kt",
+    "server/src/main/kotlin/cocina/server/intentos/RepositorioIntentos.kt",
+    "server/src/main/kotlin/cocina/server/recetas/CatalogoRecetas.kt",
+    "server/src/main/kotlin/cocina/server/routes/AuthRoutes.kt",
+    "server/src/main/kotlin/cocina/server/routes/Consultar.kt",
+    "server/src/main/kotlin/cocina/server/routes/IntentosRoutes.kt",
+    "server/src/main/kotlin/cocina/server/routes/RecetasRoutes.kt",
+    "server/src/main/resources/db/migration/V3__intentos_y_fallos.sql",
+    "server/src/test/kotlin/cocina/server/AuthRoutesTest.kt",
+    "server/src/test/kotlin/cocina/server/ConfigTest.kt",
+    "server/src/test/kotlin/cocina/server/Fixtures.kt",
+    "server/src/test/kotlin/cocina/server/HealthRoutesTest.kt",
+    "server/src/test/kotlin/cocina/server/RecetasEIntentosRoutesTest.kt",
+    "server/src/test/kotlin/cocina/server/RecetasTest.kt"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 96,
+    "cache_creation_tokens": 130266,
+    "cache_read_tokens": 5583419,
+    "output_tokens": 41821,
+    "api_call_count": 45
+  },
+  "redaction": {
+    "replacements": 50,
+    "layers": {
+      "betterleaks": 18,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 15,
+      "credentialed_uri": 10,
+      "custom": 1,
+      "entropy": 10,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    },
+    "custom_rules_active": 1
+  }
+}

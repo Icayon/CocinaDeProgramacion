@@ -1,0 +1,51 @@
+<pasted_content id="560b">
+Lee README.md, docs/ARQUITECTURA.md, docs/API.md y el código de shared/ y
+server/ antes de empezar.
+
+CONTEXTO: primera versión de la demo. El simulador ya está en shared/
+(fase 1). Esta fase conecta el simulador con el servidor: recetas y
+guardado de intentos en Tiger Data. Sencillo antes que completo.
+
+QUÉ NECESITO:
+1. Receta "verter_200ml" en levels/verter_200ml.json, con:
+   - la receta (formato de shared/), con objetivo 200 ml en la cazuela, vaso
+     en la mesa y mano en reposo, y "conceptos": ["secuencia", "precondiciones"];
+   - "programaInicial": un programa CON UN ERROR que el alumno debe arreglar
+     (por ejemplo, inclina el vaso antes de llevarlo a la cazuela);
+   - "solucion": el programa correcto. La solución NUNCA se envía a la web.
+   Un test que compruebe que la solución cumple el objetivo y que el
+   programa inicial falla.
+2. El servidor carga las recetas de levels/ al arrancar (carpeta configurable
+   con NIVELES_DIR, por defecto "levels").
+3. GET /api/recetas (con token): lista {id, titulo, conceptos}.
+   GET /api/recetas/{id} (con token): receta y programaInicial, sin solución.
+4. Migración V3 en Tiger Data:
+   - intentos: id, alumno (usuario), receta, programa (jsonb), traza (jsonb),
+     exito, creado_en.
+   - fallos: alumno, receta, intento, tipo de error, paso, mensaje,
+     concepto, creado_en.
+   - Las dos como hypertables de TimescaleDB sobre creado_en (recuerda que
+     la clave primaria debe incluir creado_en).
+5. POST /api/intentos (solo alumno) {recetaId, programa}:
+   - el servidor vuelve a ejecutar el programa con el simulador (la web no
+     decide si está bien);
+   - guarda el intento y, si falla, el fallo;
+   - devuelve {intentoId, traza, exito, fallosEnEstaReceta}.
+6. Tests sin Tiger (repositorios en memoria, como en la fase del login).
+7. server/requests.http: listar recetas, ver una, enviar un intento que falla
+   y uno correcto (con el token del login de ana).
+8. docs/API.md: recetas e intentos con ejemplos, y una nota para la web:
+   "usa ejecutarJson para animar al instante y POST /api/intentos para
+   guardar y validar".
+
+REGLAS:
+- Primero dime el plan en 10-15 líneas y espera mi "ok".
+- Nombres en español. No abras ni muestres el .env.
+- Al terminar: todos los tests en verde, prueba contra Tiger (aplica la V3,
+  es un servicio DEV), CHANGELOG.md y fila en docs/AGENTES.md.
+- No hagas commit: lo hago yo.
+</pasted_content id="560b">
+
+---
+
+ok adelante
