@@ -19,9 +19,11 @@ class ConfigTest {
     fun usaValoresPorDefectoParaLasOpcionales() {
         val config = Config.desde(minimas::get)
         assertEquals(8081, config.puerto)
-        assertEquals("gemini-2.5-flash", config.geminiModel)
+        assertEquals("gemini-3.1-flash-lite", config.geminiModel)
         assertEquals("http://localhost:5173", config.clientUrl)
         assertTrue(config.loginPruebaActivo)
+        assertEquals("levels", config.nivelesDir)
+        assertEquals("otra/carpeta", Config.desde((minimas + ("NIVELES_DIR" to "otra/carpeta"))::get).nivelesDir)
     }
 
     @Test
@@ -103,5 +105,13 @@ class ConfigTest {
         assertFalse(Config.desde((minimas + ("LOGIN_PRUEBA_ACTIVO" to "false"))::get).loginPruebaActivo)
         assertTrue(Config.desde((minimas + ("LOGIN_PRUEBA_ACTIVO" to "TRUE"))::get).loginPruebaActivo)
         assertFailsWith<ConfigException> { Config.desde((minimas + ("LOGIN_PRUEBA_ACTIVO" to "si"))::get) }
+    }
+
+    @Test
+    fun datosDemoEstaDesactivadoPorDefecto() {
+        assertFalse(Config.desde(minimas::get).datosDemo)
+        assertTrue(Config.desde((minimas + ("DATOS_DEMO" to "true"))::get).datosDemo)
+        val error = assertFailsWith<ConfigException> { Config.desde((minimas + ("DATOS_DEMO" to "1"))::get) }
+        assertTrue("DATOS_DEMO" in error.message!!)
     }
 }

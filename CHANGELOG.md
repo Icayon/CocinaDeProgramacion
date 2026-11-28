@@ -61,6 +61,151 @@ Formato: fecha · autor · qué cambió y por qué.
 - El chef se llama **Little JetMouse**: gorro con el degradado de JetBrains y «JB_» discreto en la
   cinta, en lugar del logo pegado en la barriga.
 
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase5-datos-demo`
+
+La rama incluye la fase 4 (`feat/fase4-profesor` fusionada por Ivan en `61a834f`), que aún no está en `main`.
+
+### Añadido
+- **Receta `levels/medir_200ml.json`**: vaso de 300 ml y objetivo 200 ml. El programa inicial espera 5 s en vez
+  de 4 y la cazuela acaba con 250 ml (`objetivo_no_cumplido`). Conceptos `["secuencia", "medir"]`.
+- **Datos de demo** (`server/.../demo/`), solo con `LOGIN_PRUEBA_ACTIVO=true` y la variable nueva
+  `DATOS_DEMO=true` (por defecto `false`): 19 intentos, 15 fallos y 6 pistas de ana, luis y sara repartidos en
+  los últimos 4 días. Los tres fallan en el mismo paso de `verter_200ml` (paso 3, `vaso_derramado`); ana falla
+  mucho por precondiciones y acaba resolviendo; luis va bien; sara se atasca en `medir_200ml`. Los programas
+  pasan por el simulador (las trazas se pueden repetir); pistas predefinidas; sin Gemini ni estudios.
+  - Idempotente: ids fijos (`UUID.nameUUIDFromBytes`); si el primer intento de la demo existe, no se carga.
+  - El servidor la carga al arrancar si falta.
+- **`./gradlew :server:recargarDemo`**: borra `pistas`, `fallos`, `intentos`, `estudios` e
+  `instrucciones_profesor` (también las filas de pruebas de fases anteriores, como la instrucción de ana) y
+  vuelve a cargar la demo con fechas de hoy. **Nunca borra usuarios.** Exige las dos variables a `true`.
+- `docs/DEMO.md`: guion de la demo paso a paso, usuarios y cómo preparar los datos.
+- `server/requests.http`: bloque «Demo en directo» con los pasos de sara en `medir_200ml`.
+- 10 tests nuevos (`DatosDemoTest`): la historia, ids estables, carga idempotente, sin usuarios no carga, la
+  limpieza borra pruebas anteriores pero no usuarios, y `/api/profesor/clase` con la demo (3 alumnos en el mismo
+  paso). Más un test de `medir_200ml` en `RecetasTest` y de `DATOS_DEMO` en `ConfigTest`.
+- Probado contra Tiger (DEV): la recarga borró las filas de prueba anteriores (2 intentos, 1 fallo, 3 pistas,
+  1 estudio, 1 instrucción), cargó la demo y los 4 usuarios siguen igual (mismos ids y hashes). El servidor arrancó
+  con «ya estaban cargados» y `GET /api/profesor/clase` muestra `vaso_derramado` en el paso 3 con 3 alumnos.
+
+### Cambiado
+- `conceptoDe`: en una receta con el concepto `medir`, `objetivo_no_cumplido` cuenta como `medir`.
+- `Config`: `DATOS_DEMO` (y lectura común de las variables true/false).
+- `ProfesorRoutesTest.unaClaseSinIntentosTieneLasRecetasACero`: ahora hay dos recetas.
+- `.env.example`, `docs/ARQUITECTURA.md`, `docs/API.md`, `docs/USUARIOS_PRUEBA.md` y `README.md`.
+
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase4-profesor`
+
+La rama parte de `feat/fase3-tutor-gemini` (avance rápido a `95ac80b`), porque necesita las fases 2 y 3.
+
+### Cambiado (revisión)
+- Tiempo máximo de Gemini para el **estudio del profesor: 25 s** (antes 10 s). En la prueba real tardó
+  8,3 s, demasiado cerca del límite. Las pistas del alumno siguen con 10 s. El cliente HTTP de Gemini
+  admite hasta 25 s y cada uso pone su propio límite (`Application.kt`).
+
+### Añadido
+- **Panel del profesor** (solo rol profesor, con `soloProfesor`). La IA ayuda al profesor a decidir, no decide por él:
+  - `GET /api/profesor/alumnos`: alumnos con nº de intentos, fallos, recetas resueltas, último intento e instrucción actual.
+  - `GET /api/profesor/alumnos/{id}`: los 50 intentos más recientes con programa y traza (para repetir la
+    animación), fallos, pistas, estudios y los datos agregados.
+  - `PUT /api/profesor/alumnos/{id}/instrucciones`: guarda una instrucción para Gemini; desde ese momento las
+    pistas del alumno la tienen en cuenta (vale la más reciente).
+  - `POST /api/profesor/alumnos/{id}/estudio`: Gemini analiza solo datos agregados (por tipo de error, paso,
+    concepto y receta; sin trazas ni el nombre del alumno) y devuelve `{resumen, dificultades, fortalezas,
+    recomendaciones}`, con las recomendaciones como opciones. Si Gemini falla, tarda o responde mal, se calcula
+    un estudio sin IA (`origen: "datos"`). 409 si el alumno no tiene intentos.
+  - `GET /api/profesor/clase`: resumen sin IA; por receta, alumnos que la intentan y resuelven, y los 5 fallos
+    (tipo y paso) con más alumnos distintos.
+- **Migración V5** (`V5__estudios.sql`): tabla `estudios` (alumno, profesor, origen `gemini`/`datos`, resumen,
+  dificultades, fortalezas y recomendaciones en jsonb, los datos usados y creado_en). Aplicada en Tiger (DEV).
+- `profesor/RepositorioProfesor.kt` (Exposed), `profesor/Agregados.kt` (agregados por alumno y por clase, en
+  Kotlin) y `profesor/Estudios.kt` (estudio con Gemini y estudio de respaldo con plantillas).
+- `RepositorioUsuarios.listarAlumnos()`.
+- 12 tests nuevos (`ProfesorRoutesTest`) con un Gemini falso y repositorios en memoria que comparten datos:
+  permisos (alumno → 403, sin token → 401), lista, detalle con programa y traza, instrucción que llega al prompt
+  de la pista, estudio con Gemini (solo agregados), estudio de respaldo si Gemini falla o responde mal, 409, 404
+  y resumen de clase («3 alumnos fallan en el mismo paso»).
+- `server/requests.http` y `docs/API.md`: los cinco endpoints con ejemplos (con `{{token_profe}}`).
+
+### Cambiado
+- `ClienteGemini.generar` recibe un `FormatoRespuesta` (`PISTA` o `ESTUDIO`), que elige el esquema JSON del SDK.
+  La llamada con tiempo máximo y respaldo pasa a `generarConTiempoMaximo`, compartida por el tutor y los estudios.
+- `Application.modulo` recibe también las dependencias del profesor (`DependenciasProfesor`).
+- Tablas de Exposed: `instrucciones_profesor` con `id`, `profesor_id` y `creado_en`; `pistas` con `creado_en`.
+- `docs/ARQUITECTURA.md`: tabla `estudios`, el estudio y el resumen de la clase, y los endpoints hechos.
+
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase3-tutor-gemini`
+
+La rama parte de `feat/fase2-recetas-intentos` (avance rápido a `6919f15`), porque necesita las recetas y los intentos.
+
+### Añadido
+- **Migración V4** (`V4__tutor.sql`): `instrucciones_profesor` (alumno, profesor, texto, creado_en; vale la más
+  reciente y en esta fase solo se lee) y `pistas` (alumno, receta, intento, nivel 1–3, texto, concepto,
+  origen `gemini`/`predefinida`, creado_en), hypertable sobre `creado_en`. Aplicada en Tiger (DEV).
+- **Cliente de Gemini** (`tutor/ClienteGemini.kt`) con el SDK oficial `com.google.genai:google-genai` 2.6.0,
+  detrás de la interfaz `ClienteGemini`: `GEMINI_API_KEY` y `GEMINI_MODEL`, respuesta JSON con `responseSchema`
+  `{pista, concepto}` y 10 s de tiempo máximo.
+- **Tutor** (`tutor/Tutor.kt`): nivel según los fallos (1–2 → 1, 3–4 → 2, 5+ → 3); prompt con título y objetivo,
+  programa numerado, paso y mensaje del error, nivel e instrucciones del profesor; instrucción de sistema que
+  prohíbe dar el programa corregido o la secuencia correcta (como mucho una instrucción en el nivel 3).
+- **Filtro anti-solución** (`tutor/Filtro.kt`): descarta la pista si nombra 3 o más instrucciones (por nombre o
+  por verbo en español), si está vacía o si pasa de 400 caracteres.
+- **Pistas predefinidas** (`tutor/Predefinidas.kt`): 15 textos (5 tipos de error × 3 niveles) para cuando Gemini
+  falla, tarda o su pista se descarta. La demo no se queda colgada.
+- **`POST /api/pistas`** (solo alumnos): usa el último intento fallido del alumno en la receta (409 si no hay),
+  guarda la pista y devuelve `{pista, nivel, concepto, origen}`.
+- `RepositorioIntentos.ultimoFallido` y `RepositorioTutor` (instrucciones del profesor y pistas), con sus
+  versiones en memoria para los tests.
+- 23 tests nuevos (`TutorTest`, `PistasRoutesTest`) con un Gemini falso: niveles 1, 2 y 3, prompt con las
+  instrucciones del profesor, pista con la solución descartada, Gemini que falla o tarda, respuestas que no son
+  JSON, predefinidas que pasan el filtro, 409 sin fallos, 403 para el profesor, 404 y 400.
+- `server/requests.http` y `docs/API.md`: `POST /api/pistas` con ejemplos.
+
+### Cambiado
+- `Application.modulo` recibe también las dependencias del tutor (`DependenciasTutor`).
+- Dependencias nuevas: `google-genai` 2.6.0 y `exposed-java-time` (para ordenar por `creado_en`).
+- `docs/ARQUITECTURA.md`: tablas `instrucciones_profesor` y `pistas`, y cómo funciona el tutor.
+
+### Modelo de Gemini
+- En la prueba real Gemini respondió **404 NOT_FOUND**: `gemini-2.5-flash` ya no está disponible para usuarios
+  nuevos (Google sugiere `gemini-3.8-flash`). Se dio la pista predefinida, como estaba previsto.
+- Probados a mano: `gemini-3.8-flash` y `gemini-3.7-flash` no respondían en 20 s y `gemini-3.5-flash` y
+  `gemini-flash-latest` daban 503 por alta demanda; `gemini-3.1-flash-lite` respondía en ~1 s.
+- Se cambia a **`gemini-3.1-flash-lite`** en el `.env`, `.env.example`, `docs/STACK.md`, el valor por
+  defecto de `Config.kt` y su test. Prueba real: `POST /api/pistas` con ana → `"origen":"gemini"` en 2,6 s,
+  con una pista de nivel 1 en forma de pregunta y sin la solución.
+
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase2-recetas-intentos`
+
+### Añadido
+- **Receta `levels/verter_200ml.json`**: la receta (200 ml en la cazuela, vaso en la mesa, mano en
+  reposo; conceptos `secuencia` y `precondiciones`), un `programaInicial` con un error (inclina el vaso
+  antes de llevarlo a la cazuela → `vaso_derramado` en el paso 3) y la `solucion`, que nunca se envía a la web.
+- **Catálogo de recetas** (`server/.../recetas/CatalogoRecetas.kt`): el servidor lee `levels/*.json` al
+  arrancar (`NIVELES_DIR`, por defecto `levels`). No arranca si un archivo está mal o hay ids repetidos;
+  avisa en el log si una solución no cumple su objetivo.
+- **`GET /api/recetas`** y **`GET /api/recetas/{id}`** (con token): lista `{id, titulo, conceptos}` y
+  receta + programa inicial, sin solución.
+- **`POST /api/intentos`** (solo alumnos, nuevo `soloAlumno`): el servidor vuelve a ejecutar el programa con
+  el simulador, guarda el intento y, si falla, el fallo con su concepto; devuelve
+  `{intentoId, traza, exito, fallosEnEstaReceta}`. 400 si el programa no se entiende o pasa de 200 instrucciones.
+- **Migración V3** (`V3__intentos_y_fallos.sql`): tablas `intentos` y `fallos`, hypertables de TimescaleDB
+  sobre `creado_en` (clave primaria con `creado_en`) e índices por alumno y receta. Aplicada en Tiger (DEV).
+- `RepositorioIntentos` (Exposed + `exposed-json` para `jsonb`) y su versión en memoria para los tests.
+- 22 tests nuevos (`RecetasTest`, `RecetasEIntentosRoutesTest`): cada receta de `levels/` tiene una solución
+  que cumple y un programa inicial que falla, carga del catálogo, rutas, roles, 400/404/503 y conteo de fallos.
+- `server/requests.http`: listar recetas, ver una, intento que falla, intento correcto y 403 del profesor.
+- `docs/API.md`: recetas e intentos con ejemplos y nota para la web (`ejecutarJson` para animar,
+  `POST /api/intentos` para guardar y validar).
+
+### Cambiado
+- `Application.modulo` recibe también el catálogo de recetas y el repositorio de intentos; los tests usan
+  `moduloDePrueba(...)`. `consultar { }` pasa a `routes/Consultar.kt` para usarlo en todas las rutas.
+- `Config`: nueva opción `NIVELES_DIR` (también en `.env.example`).
+- `docs/ARQUITECTURA.md`: tablas `intentos` y `fallos`, formato de `levels/*.json` y endpoints hechos.
+
+### Quitado
+- `levels/.gitkeep` (la carpeta ya tiene contenido).
+
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/fase1-simulador`
 
 ### Añadido
