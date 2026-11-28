@@ -1,0 +1,66 @@
+<pasted_content id="0ac7">
+Lee README.md, docs/ARQUITECTURA.md, docs/DECISIONES.md y el código de shared/
+antes de empezar.
+
+CONTEXTO: estamos haciendo la primera versión de una demo. Un robot cocinero
+sigue recetas al pie de la letra y solo entiende instrucciones básicas. El
+alumno NO escribe desde cero: recibe una receta que falla y la arregla.
+Un simulador determinista decide si funciona (Gemini nunca decide).
+Esta fase es SOLO el simulador, en shared/ (Kotlin Multiplatform, sin
+dependencias salvo kotlinx.serialization). Sencillo antes que completo.
+
+QUÉ NECESITO:
+1. Estado del mundo:
+   - mano: posición (reposo, vaso, cazuela, mesa), abierta o cerrada,
+     qué sujeta (nada o vaso), levantada, inclinada.
+   - vaso: posición, ml.
+   - cazuela: ml.
+2. Instrucciones básicas: moverMano(destino), abrirMano, cerrarMano,
+   levantarMano, bajarMano, inclinarMano, enderezarMano, esperar(segundos).
+   Si el vaso está inclinado sobre la cazuela, caen 50 ml por cada segundo
+   de espera (sin pasar de lo que tenga el vaso).
+3. Precondiciones y fallos:
+   - Cerrar la mano en el vaso solo si la mano está en el vaso y abierta.
+   - Inclinar solo si sujeta el vaso.
+   - Si inclina el vaso fuera de la cazuela: el agua se derrama.
+   - Si abre la mano con el vaso levantado: el vaso cae y se rompe.
+   - Al romperse o derramarse el vaso, la ejecución se para.
+4. ejecutar(receta, programa) devuelve una TRAZA: por cada paso, la
+   instrucción, el estado antes, el estado después y el error si lo hay;
+   y al final si se ha cumplido el objetivo de la receta.
+5. Tipos de error: instruccion_desconocida, precondicion_no_cumplida,
+   vaso_derramado, vaso_roto, objetivo_no_cumplido. Cada error con un
+   mensaje corto en español para el alumno.
+6. Receta: id, título, estado inicial, objetivo (por ejemplo cazuela.ml = 200,
+   vaso en la mesa, mano en reposo) e instrucciones permitidas.
+7. Todo serializable a JSON con kotlinx.serialization y nombres en español.
+8. Una función exportada a JavaScript (@JsExport) que recibe la receta y el
+   programa como JSON en texto y devuelve la traza como JSON en texto, para
+   que la web anime sin llamar al servidor. Borra el ejemplo Saludo.kt.
+9. Tests de cada regla y de un programa correcto completo para verter 200 ml.
+
+REGLAS:
+- Primero dime el plan en 10-15 líneas y espera mi "ok".
+- Nombres en español.
+- No abras ni muestres el .env.
+- Al terminar: tests en verde (también los de JS), CHANGELOG.md, fila en
+  docs/AGENTES.md y explica en docs/ARQUITECTURA.md el formato JSON de la
+  receta, el programa y la traza (lo necesita la web).
+- No hagas commit: lo hago yo.
+</pasted_content id="0ac7">
+
+---
+
+<pasted_content id="0ac7">
+Ok, apruebo el plan con dos ajustes:
+
+1. Añade la regla de levantar: si la mano sujeta el vaso y hace moverMano
+   sin haberlo levantado antes, es precondicion_no_cumplida con un mensaje
+   tipo "Estás arrastrando el vaso por la mesa: levántalo antes de moverlo".
+   Así levantarMano tiene sentido. Actualiza el programa correcto de 200 ml
+   y su test.
+2. En shared/build.gradle.kts añade nodejs() para los tests, pero MANTÉN
+   browser() y binaries.library(): la web usa la versión de navegador.
+
+Lo de que la cazuela rebose déjalo fuera por ahora. Adelante.
+</pasted_content id="0ac7">
