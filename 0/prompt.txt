@@ -1,0 +1,36 @@
+<pasted_content id="7ea9">
+Lee docs/ARQUITECTURA.md y el código de server/ antes de empezar.
+
+Tarea: inicio de sesión con usuarios de prueba (usuario + contraseña). Más
+adelante añadiremos Auth0, así que el diseño debe permitir que convivan los dos.
+NO escribas código todavía: enséñame el plan y espera a que lo apruebe.
+
+Lo que necesito:
+1. Migración V2 con una tabla de usuarios: id, nombre de usuario (único),
+   nombre visible, rol (alumno o profesor), hash de la contraseña (puede ser
+   nulo, para los futuros usuarios de Auth0), auth0_sub (único, nulo por ahora)
+   y fecha de creación.
+2. Usuarios de prueba: 1 profesor y 3 alumnos, con las contraseñas guardadas
+   con bcrypt (nunca en texto plano en la base de datos). Propón cómo crearlos
+   (migración o al arrancar en desarrollo) y documenta usuarios y contraseñas
+   de prueba en docs/USUARIOS_PRUEBA.md.
+3. POST /api/auth/login {usuario, contrasena} → devuelve un token JWT firmado
+   por el servidor (caduca en 8 horas) y los datos del usuario (id, nombre, rol).
+   Si las credenciales son incorrectas, 401 con un mensaje genérico.
+4. GET /api/auth/yo → datos del usuario del token.
+5. Plugin Authentication de Ktor con un proveedor JWT "local". Prepáralo para
+   añadir después un segundo proveedor "auth0" sin cambiar las rutas.
+   Una forma sencilla de exigir rol profesor en una ruta.
+6. Variables nuevas en .env.example: JWT_SECRET (obligatoria) y
+   LOGIN_PRUEBA_ACTIVO (true por defecto; si es false, /api/auth/login no existe).
+   No abras el .env: dime al final qué tengo que añadir yo y cómo generar
+   un JWT_SECRET seguro.
+7. Tests de login correcto, contraseña incorrecta, token inválido y ruta de
+   profesor con token de alumno.
+8. Ejemplos en server/requests.http.
+9. Crea docs/API.md: el contrato de la API para el compañero que hace la web
+   (endpoints, qué enviar, qué devuelve y cómo mandar el token). Lo iremos
+   ampliando en cada tarea.
+
+Al terminar: CHANGELOG.md, fila en docs/AGENTES.md y no hagas commit.
+</pasted_content id="7ea9">
