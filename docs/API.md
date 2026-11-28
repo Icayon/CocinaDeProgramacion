@@ -20,12 +20,14 @@ actualiza también este documento.
 | 401 | Falta el token, no es válido o ha caducado → volver a la pantalla de inicio de sesión |
 | 403 | El token es válido pero el rol no tiene permiso (p. ej. un alumno en una ruta de profesor) |
 | 404 | La ruta no existe |
+| 409 | Conflicto con lo que ya hay (p. ej. ese nombre de usuario ya existe) |
+| 429 | Demasiadas peticiones: esperar los segundos de la cabecera `Retry-After` |
 | 503 | La base de datos no responde: reintentar en unos segundos |
 | 500 | Error inesperado del servidor |
 
 ## Autenticación
 
-1. La web llama a `POST /api/auth/login` y recibe un **token** (JWT).
+1. La web llama a `POST /api/auth/login` (o a `POST /api/auth/registro`, que crea la cuenta) y recibe un **token** (JWT).
 2. En cada petición protegida lo manda en la cabecera:
    ```
    Authorization: Bearer <token>
@@ -68,8 +70,9 @@ solo cambiará de dónde sale el token.
 
 ### `POST /api/auth/login` — iniciar sesión con usuario y contraseña
 
-Solo existe si el servidor tiene `LOGIN_PRUEBA_ACTIVO=true` (si no, 404). Usuarios en
-[`USUARIOS_PRUEBA.md`](USUARIOS_PRUEBA.md).
+Existe si el servidor tiene `LOGIN_PRUEBA_ACTIVO=true` o `REGISTRO_ACTIVO=true` (si los dos son
+`false`, 404). Sirve para los usuarios de prueba ([`USUARIOS_PRUEBA.md`](USUARIOS_PRUEBA.md)) y para
+los que se han registrado.
 
 Petición:
 ```json
@@ -91,6 +94,62 @@ Errores:
 - **401** `{"error":"Usuario o contraseña incorrectos"}`: el mismo mensaje si el usuario no existe
   o si la contraseña es incorrecta.
 - **400** si falta `usuario` o `contrasena`.
+
+### `POST /api/auth/registro` — crear una cuenta (solo para la demo)
+
+Registro **abierto**: cualquiera puede crearse una cuenta de alumno o de profesor, sin código.
+Es solo para hacer pruebas en la demo y desaparecerá cuando llegue Auth0 (decisión D15).
+Solo existe si el servidor tiene `REGISTRO_ACTIVO=true` (valor por defecto; si no, 404).
+
+Petición:
+```json
+{ "usuario": "nuria_g", "nombre": "Nuria", "contrasena": "una-contrasena-larga", "rol": "alumno" }
+```
+
+| Campo | Regla |
+|---|---|
+| `usuario` | 3–30 caracteres: letras sin acentos, números y `_`. Se guarda **en minúsculas** (`Nuria_G` = `nuria_g`) y no puede existir ya |
+| `nombre` | Nombre visible, 1–40 caracteres (se quitan los espacios de los lados) |
+| `contrasena` | 8–72 **bytes** en UTF-8 (límite de bcrypt; una letra con acento o la ñ ocupa 2). Se guarda solo su hash bcrypt |
+| `rol` | `"alumno"` o `"profesor"` |
+
+Respuesta **201**: lo mismo que el login, `{token, caducaEn, usuario}`. La web guarda el token y el
+usuario entra directamente, sin volver a pedir la contraseña.
+
+Errores (en este orden):
+- **429** `{"error":"Demasiados registros desde esta dirección. Espera unos minutos."}`, con la cabecera
+  `Retry-After` (segundos). Límite: `REGISTRO_LIMITE_POR_IP` registros (10 por defecto) por dirección IP cada
+  15 minutos. Cuentan todas las peticiones a esta ruta, también las que fallan.
+- **400** con el campo que hay que corregir, para marcarlo en el formulario:
+  ```json
+  { "error": "La contraseña debe tener de 8 a 72 bytes (las letras con acento o la ñ ocupan 2)", "campo": "contrasena" }
+  ```
+  `campo` es `usuario`, `nombre`, `contrasena` o `rol`; si el cuerpo no es JSON, no viene `campo`.
+- **403** `{"error":"El registro de profesores está cerrado: solo se pueden registrar alumnos"}`: rol
+  `profesor` con `REGISTRO_PROFESOR_ACTIVO=false`.
+- **409** `{"error":"Ese nombre de usuario ya existe"}`.
+- **503** si la base de datos no responde.
+
+**Nota para la web:** pantalla de login con una pestaña **Registrarse** y elección de rol (alumno /
+profesor). Campos: usuario, nombre visible, contraseña (mínimo 8) y rol. Con 201 se entra directamente;
+con 400 se marca el campo de `campo` y se muestra `error`; con 403 se deja elegir solo «alumno».
+Con 404 el registro está cerrado: se oculta la pestaña.
+
+```ts
+const r = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/registro`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ usuario, nombre, contrasena, rol }),
+});
+if (r.status === 404) { ocultarPestanaRegistro(); return; }   // registro cerrado: sin cuerpo JSON
+const cuerpo = await r.json();
+if (r.status === 201) { guardarSesion(cuerpo.token, cuerpo.usuario); }
+else if (r.status === 400) { marcarCampo(cuerpo.campo, cuerpo.error); }
+else { mostrarError(cuerpo.error); }   // 403, 409, 429, 503
+```
+
+Un usuario recién registrado aparece en el panel del profesor con todo a cero; el estudio con IA
+devuelve 409 hasta que tenga algún intento.
 
 ### `GET /api/auth/yo` — quién soy 🔒
 
@@ -149,7 +208,7 @@ Cualquier rol. Respuesta **200**, ordenada por `id`:
 `tortilla_1_secuencia` … `tortilla_5_funciones`). La web elige la escena según este campo.
 
 Las recetas de la tortilla traen además, en `GET /api/recetas/{id}`, `nivel` (1–5), `concepto` (como lo ve el
-alumno: «Bucles») y `chef` con `explicacion`, `analogia` y `fin` (los textos del Chef Bigotes de `niveles.json`).
+alumno: «Bucles») y `chef` con `explicacion`, `analogia` y `fin` (los textos del chef (Little JetMouse) de `niveles.json`).
 Su formato, los bloques con estructura y la ruta de la traza están en
 [`ARQUITECTURA.md`](ARQUITECTURA.md#mundo-de-la-tortilla).
 

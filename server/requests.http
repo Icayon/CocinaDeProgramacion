@@ -104,6 +104,101 @@ Authorization: Bearer esto.no.vale
     });
 %}
 
+### ═══════════════ Registro (solo para la demo: REGISTRO_ACTIVO=true; docs/USUARIOS_PRUEBA.md) ═══════════════
+### Cada ejecución crea usuarios DE VERDAD en la base de datos (nombre aleatorio). Para borrarlos:
+###   DELETE FROM usuarios WHERE nombre_usuario LIKE 'prueba\_%';   (antes, sus intentos si los hay)
+
+### Registro de un alumno → 201 con token: entra directamente (guarda el token en {{token_nuevo}})
+POST {{host}}/api/auth/registro
+Content-Type: application/json
+
+{
+  "usuario": "prueba_{{$randomInt}}",
+  "nombre": "Alumna de prueba",
+  "contrasena": "una-contrasena-larga",
+  "rol": "alumno"
+}
+
+> {%
+    client.test("alumno registrado", () => {
+        client.assert(response.status === 201, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.usuario.rol === "alumno", "rol " + response.body.usuario.rol);
+        client.assert(typeof response.body.token === "string", "sin token");
+    });
+    client.global.set("token_nuevo", response.body.token);
+    client.global.set("usuario_nuevo", response.body.usuario.usuario);
+%}
+
+### ¿Quién soy? con el token recién registrado
+GET {{host}}/api/auth/yo
+Authorization: Bearer {{token_nuevo}}
+
+> {%
+    client.test("el token del registro sirve", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.usuario === client.global.get("usuario_nuevo"), JSON.stringify(response.body));
+    });
+%}
+
+### Un alumno recién registrado no entra en el panel del profesor → 403
+GET {{host}}/api/profesor/alumnos
+Authorization: Bearer {{token_nuevo}}
+
+> {%
+    client.test("403", () => client.assert(response.status === 403, "status " + response.status));
+%}
+
+### El mismo usuario otra vez → 409 (con otras mayúsculas también: "Ana" = "ana")
+POST {{host}}/api/auth/registro
+Content-Type: application/json
+
+{
+  "usuario": "{{usuario_nuevo}}",
+  "nombre": "Otra persona",
+  "contrasena": "otra-contrasena-larga",
+  "rol": "alumno"
+}
+
+> {%
+    client.test("409", () => client.assert(response.status === 409, "status " + response.status));
+%}
+
+### Registro de un profesor → 201 (403 si REGISTRO_PROFESOR_ACTIVO=false)
+POST {{host}}/api/auth/registro
+Content-Type: application/json
+
+{
+  "usuario": "prueba_profe_{{$randomInt}}",
+  "nombre": "Profe de prueba",
+  "contrasena": "una-contrasena-larga",
+  "rol": "profesor"
+}
+
+> {%
+    client.test("profesor registrado", () => {
+        client.assert(response.status === 201, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.usuario.rol === "profesor", "rol " + response.body.usuario.rol);
+    });
+%}
+
+### Datos no válidos → 400 con el campo que falla ("contrasena": menos de 8 bytes)
+POST {{host}}/api/auth/registro
+Content-Type: application/json
+
+{
+  "usuario": "prueba_corta",
+  "nombre": "Corta",
+  "contrasena": "1234",
+  "rol": "alumno"
+}
+
+> {%
+    client.test("400 contrasena", () => {
+        client.assert(response.status === 400, "status " + response.status);
+        client.assert(response.body.campo === "contrasena", JSON.stringify(response.body));
+    });
+%}
+
 ### ═══════════════ Recetas e intentos (haz antes el login de ana: {{token_alumno}}) ═══════════════
 
 ### Lista de recetas

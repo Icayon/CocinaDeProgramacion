@@ -1,11 +1,13 @@
 package cocina.server
 
 import cocina.server.auth.Contrasenas
+import cocina.server.auth.LimiteDeIntentos
 import cocina.server.auth.TokensLocales
 import cocina.server.intentos.IntentoFallido
 import cocina.server.intentos.NuevoIntento
 import cocina.server.intentos.RepositorioIntentos
 import cocina.server.recetas.CatalogoRecetas
+import cocina.server.routes.ConfigRegistro
 import cocina.server.routes.DependenciasAuth
 import cocina.server.profesor.Estudio
 import cocina.server.profesor.FilaFallo
@@ -76,10 +78,15 @@ fun repositorioConUsuariosDePrueba() = RepositorioUsuariosEnMemoria().also {
     UsuariosDePrueba.crear(it, contrasenasDePrueba)
 }
 
+/** El límite por IP va desactivado salvo en el test que lo prueba (los tests registran muchos usuarios). */
 fun authDePrueba(
     usuarios: RepositorioUsuarios = repositorioConUsuariosDePrueba(),
     loginPruebaActivo: Boolean = true,
-) = DependenciasAuth(usuarios, contrasenasDePrueba, TokensLocales(SECRETO_DE_PRUEBA), loginPruebaActivo)
+    registro: ConfigRegistro = ConfigRegistro(limitePorIp = 0),
+    limiteRegistro: LimiteDeIntentos = LimiteDeIntentos(registro.limitePorIp),
+) = DependenciasAuth(
+    usuarios, contrasenasDePrueba, TokensLocales(SECRETO_DE_PRUEBA), loginPruebaActivo, registro, limiteRegistro,
+)
 
 /** Repositorio de intentos en memoria para no necesitar Tiger en los tests. */
 class RepositorioIntentosEnMemoria : RepositorioIntentos {
