@@ -1,0 +1,83 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8J0P838QCMSC8325WBSB26G",
+  "session_id": "13be6af6-f476-4778-8e9e-2334d1c5d8a2",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-28T21:23:59.8916527Z",
+  "branch": "feat/fase6-misiones-tortilla",
+  "checkpoints_count": 4,
+  "save_step_count": 3,
+  "files_touched": [
+    "CHANGELOG.md",
+    "docs/AGENTES.md",
+    "docs/API.md",
+    "docs/ARQUITECTURA.md",
+    "docs/DEMO.md",
+    "server/requests.http",
+    "server/src/main/kotlin/cocina/server/demo/DatosDemo.kt",
+    "server/src/main/kotlin/cocina/server/demo/RepositorioDemo.kt",
+    "server/src/main/kotlin/cocina/server/intentos/Conceptos.kt",
+    "server/src/main/kotlin/cocina/server/intentos/RepositorioIntentos.kt",
+    "server/src/main/kotlin/cocina/server/profesor/Agregados.kt",
+    "server/src/main/kotlin/cocina/server/profesor/Estudios.kt",
+    "server/src/main/kotlin/cocina/server/profesor/RepositorioProfesor.kt",
+    "server/src/main/kotlin/cocina/server/recetas/CatalogoRecetas.kt",
+    "server/src/main/kotlin/cocina/server/routes/IntentosRoutes.kt",
+    "server/src/main/kotlin/cocina/server/routes/RecetasRoutes.kt",
+    "server/src/main/kotlin/cocina/server/tutor/Filtro.kt",
+    "server/src/main/kotlin/cocina/server/tutor/Predefinidas.kt",
+    "server/src/main/kotlin/cocina/server/tutor/Tutor.kt",
+    "server/src/test/kotlin/cocina/server/DatosDemoTest.kt",
+    "server/src/test/kotlin/cocina/server/Fixtures.kt",
+    "server/src/test/kotlin/cocina/server/ProfesorRoutesTest.kt",
+    "server/src/test/kotlin/cocina/server/RecetasEIntentosRoutesTest.kt",
+    "server/src/test/kotlin/cocina/server/RecetasTest.kt",
+    "server/src/test/kotlin/cocina/server/TutorTest.kt",
+    "shared/src/commonMain/kotlin/cocina/shared/Bloques.kt",
+    "shared/src/commonMain/kotlin/cocina/shared/Cocina.kt",
+    "shared/src/commonMain/kotlin/cocina/shared/Exportado.kt",
+    "shared/src/commonMain/kotlin/cocina/shared/Programa.kt",
+    "shared/src/commonMain/kotlin/cocina/shared/RecetaTortilla.kt",
+    "shared/src/commonMain/kotlin/cocina/shared/Simulador.kt",
+    "shared/src/commonMain/kotlin/cocina/shared/SimuladorTortilla.kt",
+    "shared/src/commonMain/kotlin/cocina/shared/Traza.kt",
+    "shared/src/commonTest/kotlin/cocina/shared/SimuladorTortillaTest.kt"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "e4d495d89e7b",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 240,
+    "cache_creation_tokens": 785363,
+    "cache_read_tokens": 34107496,
+    "output_tokens": 205277,
+    "api_call_count": 114
+  },
+  "session_token_usage": {
+    "input_tokens": 240,
+    "cache_creation_tokens": 785363,
+    "cache_read_tokens": 34107496,
+    "output_tokens": 205277,
+    "api_call_count": 114
+  },
+  "redaction": {
+    "replacements": 21,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "custom": 0,
+      "entropy": 21,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    },
+    "custom_rules_active": 1
+  },
+  "session_metrics": {
+    "turn_count": 4
+  }
+}

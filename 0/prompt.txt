@@ -1,0 +1,124 @@
+Lee docs/ARQUITECTURA.md, docs/API.md, el código de shared/ y server/, y el
+prototipo de la web en prototipos/cocina-palabras/ (acciones.json,
+niveles.json y las reglas del cocinero en index.html).
+
+CONTEXTO: la web reutilizará la cocina 3D del prototipo (tortilla de
+patatas). Hay que llevar sus 5 misiones al backend para que el simulador
+decida si funcionan, el tutor dé pistas y el profesor vea los fallos.
+El alumno NO escribe desde cero: cada misión trae un programa con un
+error que el alumno arregla (reordenar, quitar, añadir o cambiar bloques
+de los disponibles). Sencillo antes que completo. Se mantiene todo lo
+actual, incluidas las recetas del vaso.
+
+PARTE A — shared/ (para aquí y enséñamela antes de la parte B)
+1. Segundo mundo "tortilla" en el simulador, con los MISMOS nombres que
+   acciones.json para que la web anime sin traducir nada:
+   - lugares: nevera, despensa, encimera, fogon, armario, mesa;
+   - objetos: patatas (enteras o cortadas), huevos, cuenco (vacío o
+     batido), aceite, plato, plato2; qué lleva en las manos; nevera
+     abierta o cerrada; fuego; sartén (aceite, patatas y su cocción,
+     huevo y su cuajado, tortilla dada la vuelta); charcos; raciones
+     servidas;
+   - acciones: ir_a, coger, dejar, cortar, batir, encender_fuego,
+     apagar_fuego, echar, remover, esperar, dar_la_vuelta, emplatar,
+     servir, abrir, cerrar, limpiar. Las reglas, como el "cocinero
+     literal" del prototipo: cada acción ocurre donde está el cocinero
+     (echar fuera del fogón cae al suelo, coger necesita las manos
+     libres y estar junto al objeto...);
+   - cocción con tiempo: las patatas se doran tras varios "tics" con
+     fuego y aceite; si se pasan, se queman (error). La tortilla cuaja
+     tras unos tics; darle la vuelta antes la rompe (error);
+   - condiciones de acciones.json: manos_vacias, patatas_doradas,
+     tortilla_cuajada, tortilla_lista, fuego_encendido, fuego_apagado,
+     tengo_objeto.
+2. Bloques con estructura: repetir(veces, cuerpo), repetir_hasta
+   (condicion, negada, cuerpo; máximo de vueltas para evitar bucles
+   infinitos, que es un error), si(condicion, negada, cuerpo),
+   aprender(nombre, cuerpo) y usar_receta(nombre).
+3. Traza igual que ahora, pero cada paso lleva la RUTA del bloque en el
+   programa (por ejemplo [2, 0] = primer bloque dentro del tercero) y, en
+   los bucles, la vuelta. Así la web resalta el bloque exacto.
+4. Tipos de error nuevos (con mensaje corto en español para el alumno):
+   por ejemplo lugar_equivocado, manos_ocupadas, objeto_no_disponible,
+   comida_quemada, tortilla_rota, bucle_sin_fin. Los actuales se mantienen.
+5. ejecutarJson decide el mundo según la receta, sin cambiar su firma.
+6. Tests de cada regla, de cada estructura y de los bucles sin fin.
+
+PARTE B — recetas y servidor
+7. Cinco recetas en levels/, una por nivel de niveles.json, cada una con
+   su programaInicial CON UN ERROR del concepto y su solución:
+   - secuencia: pasos en mal orden (por ejemplo bate antes de coger
+     los huevos);
+   - programa: una acción en el sitio equivocado (echa el aceite sin ir
+     al fogón y cae al suelo);
+   - bucles: remueve un número fijo de veces y las patatas se queman
+     o quedan crudas; se arregla con repetir_hasta patatas_doradas;
+   - condiciones: da la vuelta sin comprobar y la tortilla se rompe; se
+     arregla con si / repetir_hasta tortilla_cuajada;
+   - funciones: dos raciones repetidas a mano con un fallo en la
+     segunda; se arregla con aprender + usar_receta.
+   Cada una con conceptos, título y textos del chef de niveles.json.
+8. Tutor: pistas predefinidas para los errores nuevos y el concepto de
+   cada error (bucle, condicion, funcion...). El filtro anti-solución
+   tiene que reconocer también las acciones nuevas.
+9. Datos de demo: algunos intentos y fallos en las misiones nuevas, para
+   que el panel del profesor muestre un atasco común (por ejemplo varios
+   alumnos que queman las patatas en la misión de bucles).
+10. docs/API.md y docs/ARQUITECTURA.md: el formato de los bloques con
+    estructura, la ruta en la traza y la tabla de acciones del mundo
+    tortilla con lo que debe animar la web en cada una.
+
+REGLAS:
+- Primero dime el plan de la PARTE A en 10-15 líneas y espera mi "ok".
+- Nombres como en acciones.json. No abras ni muestres el .env.
+- Al terminar cada parte: todos los tests en verde, CHANGELOG.md y fila
+  en docs/AGENTES.md. Al final, prueba contra Tiger (DEV) y recarga la demo.
+- No hagas commit: lo hago yo.
+
+---
+
+<pasted_content id="6774">
+Ok, adelante. Las dos decisiones me valen (lugar_equivocado con el charco
+en el estado, y el paso extra con "resultado" al comprobar condiciones).
+
+Dos cosas más:
+1. Límites para que nada se cuelgue: repetir_hasta con un máximo de 20
+   vueltas (bucle_sin_fin), repetir con veces entre 1 y 10, y un límite de
+   profundidad para usar_receta (una receta que se llama a sí misma, directa
+   o indirectamente, debe dar bucle_sin_fin, no colgarse). Y un máximo total
+   de pasos en la traza.
+2. Comprueba que cada misión de la parte B se puede resolver con pocos
+   bloques con esos tiempos (patatas doradas a los 6 tics, cuajado a los 4).
+   Si algún tiempo obliga a programas muy largos, ajústalo y dímelo.
+</pasted_content id="6774">
+
+---
+
+<pasted_content id="6774">
+Muy bien la parte A. Sigue con la parte B, con un añadido:
+
+- Que cada misión exija la estructura que enseña: añade al objetivo de la
+  receta un campo opcional "estructurasObligatorias" (por ejemplo
+  ["repetir_hasta"] en bucles, ["si"] o ["repetir_hasta"] en condiciones,
+  ["aprender", "usar_receta"] en funciones). Si el programa cumple la
+  receta pero no usa esa estructura, objetivo_no_cumplido con un mensaje
+  tipo «La tortilla está bien, pero esta misión es para practicar los
+  bucles: usa "repetir hasta"». Con su test (por ejemplo, repetir 3
+  { remover } ya no vale en la misión de bucles).
+- Las pistas predefinidas de ese caso deben explicar el concepto, no
+  dar la solución.
+</pasted_content id="6774">
+
+---
+
+<task-notification>
+<task-id>b48n5agew</task-id>
+<tool-use-id>toolu_01Bwq3DRT7vAnJKVjX1PWkJV</tool-use-id>
+<output-file>C:\Users\kaosd\AppData\Local\Temp\claude\6880dc03cde8581b\13be6af6-f476-4778-8e9e-2334d1c5d8a2\tasks\b48n5agew.output</output-file>
+<status>failed</status>
+<summary>Background command "Start server against Tiger DEV in background" failed with exit code 1</summary>
+</task-notification>
+
+---
+
+sigue
