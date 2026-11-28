@@ -177,7 +177,7 @@ class RepositorioProfesorEnMemoria(
         .filter { (alumnoId == null || it.alumnoId == alumnoId) && it.fallo != null }
         .map {
             val f = it.fallo!!
-            FilaFallo(it.id, it.alumnoId, it.recetaId, f.tipo, f.paso, f.mensaje, f.concepto, intentos.fechas.getValue(it.id))
+            FilaFallo(it.id, it.alumnoId, it.recetaId, f.tipo, f.paso, f.mensaje, f.concepto, intentos.fechas.getValue(it.id), f.bloque)
         }
 
     override fun intentosCompletos(alumnoId: UUID, limite: Int) = intentos.intentos

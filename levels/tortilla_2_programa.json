@@ -1,0 +1,42 @@
+{
+  "receta": {
+    "id": "tortilla_2_programa",
+    "titulo": "Todo de una vez",
+    "mundo": "tortilla",
+    "nivel": 2,
+    "concepto": "Programa",
+    "conceptos": ["programa", "secuencia"],
+    "chef": {
+      "explicacion": "Puedes escribir varias instrucciones en un solo mensaje, separadas por comas, «y» o «luego». El cocinero las ejecuta de izquierda a derecha, igual que un ordenador ejecuta un programa de arriba abajo.",
+      "analogia": "Mensaje con varias órdenes = programa completo",
+      "fin": "¡Eso es un programa! Varias instrucciones escritas juntas que se ejecutan en orden, sin que tengas que esperar entre una y otra."
+    },
+    "mundoInicial": {
+      "cocinero": { "lugar": "encimera" },
+      "patatas": { "posicion": "encimera", "cortadas": true },
+      "huevos": { "posicion": "usado" },
+      "cuenco": { "posicion": "encimera", "batido": true }
+    },
+    "objetivo": { "fuegoEncendido": true, "aceiteEnSarten": true, "sinCharcos": true },
+    "instruccionesDisponibles": ["ir_a", "coger", "dejar", "encender_fuego", "apagar_fuego", "echar", "limpiar"]
+  },
+  "programaInicial": {
+    "instrucciones": [
+      { "nombre": "ir_a", "lugar": "fogon" },
+      { "nombre": "encender_fuego" },
+      { "nombre": "ir_a", "lugar": "despensa" },
+      { "nombre": "coger", "objeto": "aceite" },
+      { "nombre": "echar", "objeto": "aceite" }
+    ]
+  },
+  "solucion": {
+    "instrucciones": [
+      { "nombre": "ir_a", "lugar": "fogon" },
+      { "nombre": "encender_fuego" },
+      { "nombre": "ir_a", "lugar": "despensa" },
+      { "nombre": "coger", "objeto": "aceite" },
+      { "nombre": "ir_a", "lugar": "fogon" },
+      { "nombre": "echar", "objeto": "aceite" }
+    ]
+  }
+}

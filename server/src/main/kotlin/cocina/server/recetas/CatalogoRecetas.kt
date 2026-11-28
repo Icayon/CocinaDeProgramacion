@@ -1,9 +1,14 @@
 package cocina.server.recetas
 
+import cocina.shared.MUNDO_TORTILLA
+import cocina.shared.MUNDO_VASO
 import cocina.shared.Programa
 import cocina.shared.Receta
-import cocina.shared.ejecutar
+import cocina.shared.RecetaTortilla
+import cocina.shared.Simulacion
 import cocina.shared.jsonCocina
+import cocina.shared.mundoDe
+import cocina.shared.simular
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,19 +18,31 @@ import org.slf4j.LoggerFactory
 import java.io.File
 
 /**
- * Una receta tal como está en `levels/<id>.json`.
+ * Una receta tal como está en `levels/<id>.json`, del mundo del vaso o de la tortilla.
  * - [recetaJson]: la receta tal cual viene en el archivo (con `conceptos`), para enviarla a la web
  *   sin cambios: la web se la pasa directamente a `ejecutarJson`.
  * - [solucion]: el programa correcto. NUNCA se envía a la web.
+ * - [vaso] o [tortilla]: la receta ya leída, según su [mundo].
  */
 class Nivel(
-    val receta: Receta,
     val recetaJson: JsonObject,
     val conceptos: List<String>,
     val programaInicial: Programa,
     val solucion: Programa,
+    val vaso: Receta? = null,
+    val tortilla: RecetaTortilla? = null,
 ) {
-    val id get() = receta.id
+    init {
+        require((vaso == null) != (tortilla == null)) { "Un nivel es del vaso o de la tortilla" }
+    }
+
+    val id: String get() = vaso?.id ?: tortilla!!.id
+    val titulo: String get() = vaso?.titulo ?: tortilla!!.titulo
+    val mundo: String get() = if (vaso != null) MUNDO_VASO else MUNDO_TORTILLA
+
+    /** Ejecuta un programa con el simulador del mundo de la receta. */
+    fun simular(programa: Programa): Simulacion = simular(recetaJson, programa)
+
     override fun toString() = "Nivel(id=$id)"
 }
 
@@ -61,7 +78,7 @@ class CatalogoRecetas(niveles: List<Nivel>) {
                 throw ErrorDeReceta("Hay dos recetas con el id \"$it\" en ${carpeta.path}.")
             }
             for (nivel in niveles) {
-                if (!ejecutar(nivel.receta, nivel.solucion).objetivoCumplido) {
+                if (!nivel.simular(nivel.solucion).objetivoCumplido) {
                     log.warn("La solución de la receta {} no cumple su objetivo: revisa el archivo.", nivel.id)
                 }
             }
@@ -84,9 +101,12 @@ class CatalogoRecetas(niveles: List<Nivel>) {
                 ?: throw ErrorDeReceta("falta el objeto \"$campo\".")
 
             val recetaJson = objeto("receta")
+            val mundo = mundoDe(recetaJson)
+                ?: throw ErrorDeReceta("el campo \"mundo\" tiene que ser \"$MUNDO_VASO\" o \"$MUNDO_TORTILLA\".")
             return try {
                 Nivel(
-                    receta = jsonCocina.decodeFromJsonElement<Receta>(recetaJson),
+                    vaso = if (mundo == MUNDO_VASO) jsonCocina.decodeFromJsonElement<Receta>(recetaJson) else null,
+                    tortilla = if (mundo == MUNDO_TORTILLA) jsonCocina.decodeFromJsonElement<RecetaTortilla>(recetaJson) else null,
                     recetaJson = recetaJson,
                     conceptos = (recetaJson["conceptos"] as? JsonArray).orEmpty()
                         .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content },

@@ -230,6 +230,99 @@ Content-Type: application/json
     });
 %}
 
+### ═══════════════ Cocina de la tortilla: misión de bucles (haz antes el login de ana) ═══════════════
+
+### La misión de bucles: receta del mundo "tortilla" (con los textos del chef) y su programa inicial
+GET {{host}}/api/recetas/tortilla_3_bucles
+Authorization: Bearer {{token_alumno}}
+
+> {%
+    client.test("receta de la tortilla sin solución", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.receta.mundo === "tortilla", "mundo " + response.body.receta.mundo);
+        client.assert(response.body.solucion === undefined, "¡se ha enviado la solución!");
+    });
+%}
+
+### Programa inicial: remueve 6 veces → comida_quemada en el bloque 6.1 (ruta [5, 0]), vuelta 6
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{ "recetaId": "tortilla_3_bucles", "programa": { "instrucciones": [
+  { "nombre": "dejar" },
+  { "nombre": "ir_a", "lugar": "encimera" },
+  { "nombre": "coger", "objeto": "patatas" },
+  { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "echar", "objeto": "patatas" },
+  { "nombre": "repetir", "veces": 6, "cuerpo": [ { "nombre": "remover" } ] }
+] } }
+
+> {%
+    client.test("se queman en el bloque 6.1", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        const e = response.body.traza.error;
+        client.assert(e.tipo === "comida_quemada", "tipo " + e.tipo);
+        client.assert(JSON.stringify(e.ruta) === "[5,0]", "ruta " + JSON.stringify(e.ruta));
+    });
+%}
+
+### Remueve 3 veces: salen doradas, pero la misión pide «repetir hasta» → objetivo_no_cumplido
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{ "recetaId": "tortilla_3_bucles", "programa": { "instrucciones": [
+  { "nombre": "dejar" },
+  { "nombre": "ir_a", "lugar": "encimera" },
+  { "nombre": "coger", "objeto": "patatas" },
+  { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "echar", "objeto": "patatas" },
+  { "nombre": "repetir", "veces": 3, "cuerpo": [ { "nombre": "remover" } ] }
+] } }
+
+> {%
+    client.test("falta la estructura", () => {
+        const e = response.body.traza.error;
+        client.assert(e.tipo === "objetivo_no_cumplido", "tipo " + e.tipo);
+        client.assert(JSON.stringify(e.estructurasQueFaltan) === '["repetir_hasta"]', JSON.stringify(e));
+    });
+%}
+
+### Pista sobre ese intento: explica qué es un bucle con condición, sin dar la solución
+POST {{host}}/api/pistas
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{ "recetaId": "tortilla_3_bucles" }
+
+> {%
+    client.test("pista del concepto bucle", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.concepto === "bucle", "concepto " + response.body.concepto);
+    });
+%}
+
+### Solución: repetir hasta que las patatas estén doradas
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{ "recetaId": "tortilla_3_bucles", "programa": { "instrucciones": [
+  { "nombre": "dejar" },
+  { "nombre": "ir_a", "lugar": "encimera" },
+  { "nombre": "coger", "objeto": "patatas" },
+  { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "echar", "objeto": "patatas" },
+  { "nombre": "repetir_hasta", "condicion": "patatas_doradas", "cuerpo": [ { "nombre": "remover" } ] }
+] } }
+
+> {%
+    client.test("resuelta", () => {
+        client.assert(response.body.exito === true, JSON.stringify(response.body.traza.error));
+    });
+%}
+
 ### ═══════════════ Panel del profesor (haz antes el login del profesor: {{token_profe}}) ═══════════════
 
 ### Lista de alumnos (guarda el id de ana en {{id_ana}})

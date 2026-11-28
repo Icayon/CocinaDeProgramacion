@@ -138,10 +138,20 @@ Las recetas se leen de `levels/*.json` al arrancar el servidor (carpeta configur
 Cualquier rol. Respuesta **200**, ordenada por `id`:
 ```json
 [
-  { "id": "medir_200ml", "titulo": "Mide justo 200 ml con un vaso de 300 ml", "conceptos": ["secuencia", "medir"] },
-  { "id": "verter_200ml", "titulo": "Echa 200 ml de agua en la cazuela", "conceptos": ["secuencia", "precondiciones"] }
+  { "id": "medir_200ml", "titulo": "Mide justo 200 ml con un vaso de 300 ml", "conceptos": ["secuencia", "medir"], "mundo": "vaso" },
+  { "id": "tortilla_1_secuencia", "titulo": "Paso a paso", "conceptos": ["secuencia"], "mundo": "tortilla" },
+  { "id": "tortilla_3_bucles", "titulo": "Repetir sin repetirse", "conceptos": ["bucle", "secuencia"], "mundo": "tortilla" },
+  "…",
+  { "id": "verter_200ml", "titulo": "Echa 200 ml de agua en la cazuela", "conceptos": ["secuencia", "precondiciones"], "mundo": "vaso" }
 ]
 ```
+`mundo`: `"vaso"` (el robot del vaso) o `"tortilla"` (la cocina 3D del prototipo, con las 5 misiones
+`tortilla_1_secuencia` … `tortilla_5_funciones`). La web elige la escena según este campo.
+
+Las recetas de la tortilla traen además, en `GET /api/recetas/{id}`, `nivel` (1–5), `concepto` (como lo ve el
+alumno: «Bucles») y `chef` con `explicacion`, `analogia` y `fin` (los textos del Chef Bigotes de `niveles.json`).
+Su formato, los bloques con estructura y la ruta de la traza están en
+[`ARQUITECTURA.md`](ARQUITECTURA.md#mundo-de-la-tortilla).
 
 ### `GET /api/recetas/{id}` — una receta 🔒
 
@@ -195,7 +205,7 @@ el fallo en `fallos`. Respuesta **200** (también cuando el programa falla: un f
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `intentoId` | string (UUID) | Id del intento guardado |
-| `traza` | Traza | La traza calculada por el servidor (misma forma que la de `ejecutarJson`) |
+| `traza` | Traza | La traza calculada por el servidor (misma forma que la de `ejecutarJson`, del mundo de la receta: en la tortilla los pasos llevan `ruta`, `vuelta`, `resultado`…) |
 | `exito` | boolean | `true` si cumple el objetivo (igual que `traza.objetivoCumplido`) |
 | `fallosEnEstaReceta` | number | Intentos fallidos del alumno en esta receta, contando este |
 
@@ -203,7 +213,12 @@ Una instrucción que no existe no es un 400: es un intento fallido con `instrucc
 
 Errores:
 - **400** si falta `recetaId` o `programa`, si el programa no tiene la forma `{"instrucciones": [...]}`
-  o si tiene más de 200 instrucciones.
+  o si tiene más de 200 bloques, contando los que van dentro de bucles, condiciones y recetas guardadas.
+
+Un programa de la tortilla que cumple la receta pero no usa la estructura de la misión (por ejemplo
+`repetir 3 { remover }` en `tortilla_3_bucles`, que pide `repetir_hasta`) es un intento fallido con
+`objetivo_no_cumplido`, `"estructurasQueFaltan": ["repetir_hasta"]` en el error y el mensaje
+«La receta sale bien, pero esta misión es para practicar los bucles: usa «repetir hasta».».
 - **401** sin token válido; **403** `{"error":"Solo para el rol alumno"}` con el token de un profesor.
 - **404** `{"error":"Esa receta no existe"}`.
 - **503** si Tiger no responde (el intento no se ha guardado: se puede reintentar).
@@ -214,6 +229,9 @@ Errores:
 
 Da una pista sobre el **último intento fallido** del alumno en la receta. La escribe Gemini, que nunca
 decide si el programa está bien (eso ya lo ha hecho el simulador) y nunca da la solución.
+En la tortilla la pista de nivel 3 dice qué **bloque** revisar («Revisa el bloque 6.1: …»). Si el programa
+cumple la receta pero no usa la estructura de la misión, la pista explica ese concepto (qué es un bucle, una
+condición o una función) sin decir dónde ponerla.
 Cuantos más fallos lleva el alumno en esa receta, más directa es la pista:
 
 | Fallos del alumno en la receta | `nivel` | Cómo es la pista |
@@ -245,7 +263,7 @@ Respuesta **200**:
 |---|---|---|
 | `pista` | string | Texto para mostrar al alumno, en español |
 | `nivel` | 1 \| 2 \| 3 | Lo directa que es la pista |
-| `concepto` | string \| ausente | Concepto de la receta con el que tiene que ver el error (`secuencia`, `precondiciones`…) |
+| `concepto` | string \| ausente | Concepto de la receta con el que tiene que ver el error (`secuencia`, `precondiciones`, `medir`, `programa`, `bucle`, `condicion`, `funcion`) |
 | `origen` | `"gemini"` \| `"predefinida"` | Quién la ha escrito |
 
 Errores:
@@ -323,7 +341,8 @@ Respuesta **200**:
 ```
 - `intentos`: los **50 más recientes**, del más nuevo al más antiguo, con `programa` y `traza` en el mismo
   formato que `ejecutarJson`: la web puede **repetir la animación** sin volver a ejecutar nada.
-- `fallos`, `pistas` y `estudios`: del más nuevo al más antiguo.
+- `fallos`, `pistas` y `estudios`: del más nuevo al más antiguo. En la tortilla cada fallo lleva además
+  `"bloque": "6.1"` (dónde falla, como lo ve el alumno).
 - `resumen`: los mismos datos agregados que recibe Gemini para el estudio (ver abajo).
 
 ### `PUT /api/profesor/alumnos/{id}/instrucciones` — instrucción para Gemini sobre un alumno 🔒
@@ -389,3 +408,13 @@ Respuesta **200**:
 }
 ```
 `alumnos` (en cada fallo) son alumnos distintos; `veces`, el total. `mensaje` es el más frecuente de ese fallo.
+
+En la tortilla los fallos se agrupan por **bloque** en vez de por paso (con bucles, el número de paso cambia según
+las vueltas que dé cada alumno; el bloque no). Entonces el fallo lleva `bloque` y `paso` es el más frecuente.
+Con los datos de demo:
+```json
+{ "recetaId": "tortilla_3_bucles", "titulo": "Repetir sin repetirse", "alumnosQueLaIntentan": 3, "alumnosQueLaResuelven": 2,
+  "fallosMasRepetidos": [
+    { "tipo": "comida_quemada", "paso": 10, "bloque": "6.1",
+      "mensaje": "Las patatas han estado demasiado tiempo al fuego y se han quemado.", "alumnos": 3, "veces": 5 } ] }
+```
