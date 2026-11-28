@@ -3,6 +3,36 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase1-simulador`
+
+### Añadido
+- **Simulador determinista** en `shared/` (Kotlin Multiplatform, solo depende de kotlinx.serialization):
+  - `Mundo.kt`: estado de la mano (posición, abierta, qué sujeta, levantada, inclinada), el vaso
+    (posición, ml) y la cazuela (ml).
+  - `Programa.kt`: las 8 instrucciones básicas (`moverMano(destino)`, `abrirMano`, `cerrarMano`,
+    `levantarMano`, `bajarMano`, `inclinarMano`, `enderezarMano`, `esperar(segundos)`).
+  - `Receta.kt`: receta con id, título, mundo inicial, objetivo e instrucciones disponibles.
+  - `Simulador.kt`: `ejecutar(receta, programa)` devuelve la traza con el estado antes y después de
+    cada paso. Reglas: coger el vaso solo con la mano abierta en el vaso, inclinar solo con el vaso,
+    no arrastrar el vaso sin levantarlo, se derrama si se inclina fuera de la cazuela, se rompe si se
+    suelta levantado, 50 ml por segundo de espera. La ejecución se para en el primer error.
+  - `Traza.kt`: tipos de error `instruccion_desconocida`, `precondicion_no_cumplida`, `vaso_derramado`,
+    `vaso_roto` y `objetivo_no_cumplido`, cada uno con un mensaje corto en español.
+  - `Exportado.kt`: `ejecutarJson(recetaJson, programaJson)` exportado a JavaScript (`@JsExport`) para
+    que la web anime sin llamar al servidor. No lanza excepciones con JSON mal formado.
+- 25 tests (`SimuladorTest.kt`) de cada regla, del programa correcto de 200 ml (11 pasos) y del JSON.
+  Pasan en JVM y en JS (Node).
+- `docs/ARQUITECTURA.md`: reglas del simulador y formato JSON de la receta, el programa y la traza.
+
+### Cambiado
+- `shared/build.gradle.kts`: plugin de serialización, `kotlinx-serialization-json` como `api`
+  (el servidor también usa los tipos) y `nodejs()` para los tests de JS. Se mantienen `browser()` y
+  `binaries.library()` para la web; los tests de navegador se desactivan para no necesitar Chrome.
+- `kotlin-js-store/yarn.lock`: actualizado por las dependencias de los tests en Node (mocha).
+
+### Quitado
+- El ejemplo `Saludo.kt` y su test.
+
 ## 2026-11-28 · Ivan + Claude Code — rama `chore/puerto-8081`
 
 ### Cambiado

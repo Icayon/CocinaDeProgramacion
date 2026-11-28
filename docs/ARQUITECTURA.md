@@ -39,37 +39,128 @@ ejecutan exactamente el mismo código. Gemini solo recibe el error ya detectado 
 ## Cómo llega el simulador a la web
 
 1. `shared/` declara un objetivo `js { browser(); binaries.library() }` y marca con `@JsExport`
-   la función de entrada (p. ej. `ejecutar(recetaJson, programaJson): String`).
+   la función de entrada `ejecutarJson(recetaJson, programaJson): String`.
+   `nodejs()` está solo para pasar los tests de JS en Node; la web usa la versión de navegador
+   (`./gradlew :shared:jsBrowserProductionLibraryDistribution` → `shared/build/dist/js/productionLibrary/`).
 2. Gradle genera un paquete JavaScript con sus tipos TypeScript (`.d.ts`).
 3. `web/` lo importa como dependencia local en `package.json`.
 4. Para la frontera Kotlin ↔ TypeScript se usa **JSON en texto**: es lo más simple y evita
    problemas con tipos de Kotlin que no existen en JavaScript.
 
-## Simulador
+## Simulador (`shared/src/commonMain/kotlin/cocina/shared/`)
 
-- **Estado del mundo**: mano (posición, abierta, qué sujeta, inclinación), vaso (posición, ml),
-  cazuela (ml), fuego, etc.
-- **Instrucciones básicas**: `moverMano(destino)`, `abrirMano()`, `cerrarMano()`, `levantarMano()`,
-  `bajarMano()`, `inclinarMano(grados)`, `enderezarMano()`, `esperar(segundos)`.
-- **Precondiciones**: cada instrucción comprueba el estado antes de ejecutarse
-  (p. ej. no se puede inclinar el vaso si no está encima de la cazuela).
-- **Traza**: la ejecución devuelve una lista de pasos `{instrucción, estado antes, estado después, error?}`.
-  Sirve para animar, para el botón de rebobinar y para que el profesor repita el intento.
-- **Tipos de error**: `instruccion_desconocida`, `precondicion_no_cumplida`, `orden_incorrecto`,
-  `paso_omitido`, `objetivo_no_cumplido`.
+| Archivo | Contenido |
+|---|---|
+| `Mundo.kt` | Estado del mundo: `Mano`, `Vaso`, `Cazuela` |
+| `Receta.kt` | `Receta` y `Objetivo` |
+| `Programa.kt` | `Programa`, `Instruccion` y nombres de las instrucciones básicas |
+| `Traza.kt` | `Traza`, `Paso`, `ErrorSimulacion` y `TipoError` |
+| `Simulador.kt` | `ejecutar(receta, programa): Traza`, las reglas |
+| `Exportado.kt` | `ejecutarJson(recetaJson, programaJson): String` (`@JsExport`) y la configuración JSON |
 
-## Recetas (`levels/*.json`)
+- **Estado del mundo**:
+  - `mano`: `posicion` (reposo, vaso, cazuela, mesa), `abierta`, `sujeta` (nada, vaso), `levantada`, `inclinada`.
+  - `vaso`: `posicion` (mesa, mano, suelo = roto), `ml`.
+  - `cazuela`: `ml`.
+- **Instrucciones básicas**: `moverMano(destino)`, `abrirMano`, `cerrarMano`, `levantarMano`,
+  `bajarMano`, `inclinarMano`, `enderezarMano`, `esperar(segundos)`.
+- **Reglas**:
+  - `moverMano` sujetando el vaso sin haberlo levantado → `precondicion_no_cumplida` (lo arrastra).
+  - `cerrarMano` necesita la mano abierta; si la mano está en el vaso, lo coge.
+  - `inclinarMano` necesita sujetar el vaso.
+  - `abrirMano` con el vaso levantado → el vaso cae al suelo y se rompe (`vaso_roto`);
+    con el vaso bajado → lo deja en la mesa.
+  - Después de cada paso: si el vaso tiene agua y está inclinado fuera de la cazuela → `vaso_derramado`
+    (el vaso se queda con 0 ml).
+  - `esperar(s)` con el vaso inclinado sobre la cazuela pasa `min(50·s, vaso.ml)` del vaso a la cazuela.
+  - Una instrucción que no existe, que la receta no permite o con un argumento que falta o no vale
+    → `instruccion_desconocida`.
+- **Parada**: la ejecución se para en el **primer error**, sea del tipo que sea. Si el programa acaba sin
+  errores, se compara el mundo final con el objetivo; si no se cumple → `objetivo_no_cumplido`.
+- **Tipos de error**: `instruccion_desconocida`, `precondicion_no_cumplida`, `vaso_derramado`,
+  `vaso_roto`, `objetivo_no_cumplido`. Cada uno lleva un mensaje corto en español para el alumno.
+- **Sin hacer todavía**: la cazuela no rebosa; el fuego y otros objetos no existen.
+
+## Formato JSON (frontera con la web)
+
+La web llama a una sola función, `cocina.shared.ejecutarJson(recetaJson, programaJson)`, que devuelve
+la traza como texto JSON. Nunca lanza excepciones: si el JSON no se entiende, devuelve una traza sin
+pasos con un error `instruccion_desconocida`. Todos los valores de enumeraciones van en minúsculas y en español.
+Los campos opcionales que no tienen valor no se escriben (no aparecen como `null`).
+
+### Receta (`levels/*.json`)
 
 ```json
 {
   "id": "verter_200ml",
   "titulo": "Echa 200 ml de agua en la cazuela",
-  "mundoInicial": { "vaso": { "ml": 250 }, "cazuela": { "ml": 0 } },
-  "objetivo": { "cazuela.ml": 200, "vaso.posicion": "mesa", "mano.posicion": "reposo" },
-  "instruccionesDisponibles": ["moverMano", "abrirMano", "cerrarMano", "..."],
+  "mundoInicial": {
+    "mano": { "posicion": "reposo", "abierta": true, "sujeta": "nada", "levantada": false, "inclinada": false },
+    "vaso": { "posicion": "mesa", "ml": 250 },
+    "cazuela": { "ml": 0 }
+  },
+  "objetivo": { "cazuelaMl": 200, "vasoPosicion": "mesa", "manoPosicion": "reposo" },
+  "instruccionesDisponibles": ["moverMano", "abrirMano", "cerrarMano", "levantarMano",
+                               "bajarMano", "inclinarMano", "enderezarMano", "esperar"],
   "conceptos": ["secuencia", "precondiciones"]
 }
 ```
+
+- `mundoInicial`: cualquier campo que falte toma el valor de arriba (mano en reposo, abierta, vacía,
+  bajada y derecha; vaso en la mesa con 250 ml; cazuela vacía). Basta con `{ "vaso": { "ml": 250 } }`.
+- `objetivo`: los tres campos son opcionales; solo se comprueban los que estén.
+- `instruccionesDisponibles`: si falta, se permiten todas las básicas.
+- Los campos desconocidos (como `conceptos`) se ignoran.
+
+### Programa
+
+```json
+{ "instrucciones": [
+  { "nombre": "moverMano", "destino": "vaso" },
+  { "nombre": "cerrarMano" },
+  { "nombre": "levantarMano" },
+  { "nombre": "moverMano", "destino": "cazuela" },
+  { "nombre": "inclinarMano" },
+  { "nombre": "esperar", "segundos": 4 },
+  { "nombre": "enderezarMano" },
+  { "nombre": "moverMano", "destino": "mesa" },
+  { "nombre": "bajarMano" },
+  { "nombre": "abrirMano" },
+  { "nombre": "moverMano", "destino": "reposo" }
+] }
+```
+
+Este es el programa correcto de `verter_200ml`. `destino` solo lo usa `moverMano` (reposo, vaso,
+cazuela, mesa) y `segundos` (entero mayor que 0) solo lo usa `esperar`.
+
+### Traza
+
+```json
+{
+  "recetaId": "verter_200ml",
+  "pasos": [
+    {
+      "indice": 0,
+      "instruccion": { "nombre": "moverMano", "destino": "vaso" },
+      "antes":   { "mano": { "posicion": "reposo", "abierta": true, "sujeta": "nada", "levantada": false, "inclinada": false },
+                   "vaso": { "posicion": "mesa", "ml": 250 }, "cazuela": { "ml": 0 } },
+      "despues": { "mano": { "posicion": "vaso", "abierta": true, "sujeta": "nada", "levantada": false, "inclinada": false },
+                   "vaso": { "posicion": "mesa", "ml": 250 }, "cazuela": { "ml": 0 } }
+    }
+  ],
+  "mundoFinal": { "mano": { "...": "..." }, "vaso": { "...": "..." }, "cazuela": { "ml": 200 } },
+  "objetivoCumplido": true
+}
+```
+
+- `pasos`: uno por instrucción ejecutada. Si hay un error, el paso que falla es el último y lleva
+  `"error"`; las instrucciones siguientes no aparecen.
+- `despues` del paso que falla: en `precondicion_no_cumplida` e `instruccion_desconocida` es igual a
+  `antes`; en `vaso_roto` el vaso está en `"suelo"` con 0 ml; en `vaso_derramado` el vaso tiene 0 ml.
+- `error` (en el paso y en la traza):
+  `{ "tipo": "vaso_roto", "mensaje": "Has abierto la mano con el vaso levantado: el vaso se ha caído y se ha roto.", "paso": 4 }`.
+  En `objetivo_no_cumplido` no hay `paso` y solo aparece en la traza.
+- `objetivoCumplido`: `true` solo si no hay ningún error.
 
 ## Base de datos (Tiger Data)
 
