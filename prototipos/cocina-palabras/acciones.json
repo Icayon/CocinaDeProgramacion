@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "descripcion": "Catálogo de todo lo que el cocinero sabe hacer. Hoy lo usa un intérprete local (palabras clave). En el futuro se enviará a Gemini: cada acción ya tiene 'nombre', 'descripcion' y 'parametros' con el formato de una function declaration, y Gemini devolverá llamadas {nombre, args} que el juego ejecuta igual que ahora. El cocinero es LITERAL: cada acción ocurre donde está; no camina solo hasta el sitio. «coge los huevos» lejos de la nevera responde «Aquí no hay huevos». Los campos que empiezan por 'local_' solo los usa el intérprete local.",
+  "descripcion": "Catálogo de todo lo que el cocinero sabe hacer. Hoy lo usa un intérprete local (palabras clave). En el futuro se enviará a Gemini: cada acción ya tiene 'nombre', 'descripcion' y 'parametros' con el formato de una function declaration, y Gemini devolverá llamadas {nombre, args} que el juego ejecuta igual que ahora. El cocinero es LITERAL: cada acción ocurre donde está; no camina solo hasta el sitio, y si la orden no dice qué o dónde, no lo adivina («echa el aceite» sin «en la sartén» lo tira al suelo; «deja el plato» sin «en la mesa», también). «coge los huevos» lejos de la nevera responde «Aquí no hay huevos». Los campos que empiezan por 'local_' solo los usa el intérprete local.",
 
   "vocabulario": {
     "objetos": {
@@ -9,7 +9,8 @@
       "patatas": ["patata"],
       "cuenco": ["cuenco", "bol$", "batid"],
       "huevos": ["huevo"],
-      "plato": ["plato"]
+      "plato": ["plato"],
+      "sal": ["sal$", "salero"]
     },
     "lugares": {
       "nevera": ["nevera", "frigo", "refri", "heladera"],
@@ -102,6 +103,17 @@
         "required": ["nombre"]
       },
       "ejemplos": ["servir racion"]
+    },
+    {
+      "nombre": "variable",
+      "concepto": "variable",
+      "descripcion": "Apunta en la pizarra un nombre con un número (crear o cambiar una variable). Después el nombre se puede usar donde iría el número: «echa pizcas de sal en la sartén», «remueve las patatas vueltas veces», «espera tiempo». Desde el nivel de variables.",
+      "parametros": {
+        "type": "object",
+        "properties": { "nombre": { "type": "string" }, "valor": { "type": "integer" } },
+        "required": ["nombre", "valor"]
+      },
+      "ejemplos": ["pizcas = 2", "crea la variable vueltas con 3", "guarda 5 en tiempo"]
     }
   ],
 
@@ -222,12 +234,11 @@
     },
     {
       "nombre": "dar_la_vuelta",
-      "descripcion": "Da la vuelta a la tortilla con la ayuda de un plato.",
+      "descripcion": "Da la vuelta a la tortilla con la ayuda de un plato. Hay que nombrar la tortilla: «dale la vuelta» a secas hace que el cocinero se gire él.",
       "parametros": { "type": "object", "properties": {} },
-      "ejemplos": ["dale la vuelta"],
+      "ejemplos": ["dale la vuelta a la tortilla"],
       "local_patrones": [
-        { "todas": [["tortilla"], ["vuelta", "volte", "gira"]] },
-        { "todas": [["dale la vuelta", "da la vuelta", "dar la vuelta", "darle la vuelta", "dale vuelta", "voltea$", "voltealo", "voltealo"]] }
+        { "todas": [["tortilla"], ["vuelta", "volte", "gira"]] }
       ]
     },
     {
@@ -257,9 +268,13 @@
     },
     {
       "nombre": "echar",
-      "descripcion": "Echa lo que lleva en las manos (aceite, patatas cortadas o huevo batido). Junto al fogón cae en la sartén; en cualquier otro sitio, al suelo.",
-      "parametros": { "type": "object", "properties": { "objeto": { "type": "string", "enum": ["aceite", "patatas", "huevos"] } } },
-      "ejemplos": ["echa aceite", "echa las patatas", "echa los huevos"],
+      "descripcion": "Echa lo que lleva en las manos (aceite, sal, patatas cortadas o huevo batido). Hay que decir dónde: con «en la sartén» (y junto al fogón) cae en la sartén; sin destino lo echa ahí mismo, al suelo. La sal necesita además la cantidad (número o variable): sin cantidad vacía el salero y con más de 3 pizcas queda incomible.",
+      "parametros": { "type": "object", "properties": {
+        "objeto": { "type": "string", "enum": ["aceite", "sal", "patatas", "huevos"] },
+        "lugar": { "type": "string", "enum": ["fogon", "nevera", "despensa", "encimera", "armario", "mesa"], "description": "Dónde se echa; «en la sartén» es fogon." },
+        "cantidad": { "type": ["integer", "string"], "description": "Pizcas de sal: un número o el nombre de una variable." }
+      } },
+      "ejemplos": ["echa el aceite en la sartén", "echa pizcas de sal en la sartén", "echa las patatas en la sartén", "echa los huevos en la sartén"],
       "local_patrones": [
         { "todas": [["ech", "viert", "verter", "anad", "agreg", "vacia"]] },
         { "todas": [["pon", "mete"]], "lugar": "fogon", "sin_objeto": "plato" }
@@ -274,37 +289,37 @@
     },
     {
       "nombre": "batir",
-      "descripcion": "Casca y bate los huevos en el cuenco.",
-      "parametros": { "type": "object", "properties": {} },
-      "ejemplos": ["bate los huevos"],
+      "descripcion": "Casca y bate los huevos. Hay que decir «en el cuenco» (lugar encimera); si no, los casca sobre la encimera y se pierden.",
+      "parametros": { "type": "object", "properties": { "lugar": { "type": "string", "enum": ["encimera"] } } },
+      "ejemplos": ["bate los huevos en el cuenco"],
       "local_patrones": [ { "todas": [["bat"]] } ]
     },
     {
       "nombre": "encender_fuego",
-      "descripcion": "Enciende el fogón.",
+      "descripcion": "Enciende el fogón. Hay que decir qué: «enciende el fuego».",
       "parametros": { "type": "object", "properties": {} },
       "ejemplos": ["enciende el fuego"],
       "local_patrones": [ { "todas": [["enciend", "prend", "encend"]] } ]
     },
     {
       "nombre": "apagar_fuego",
-      "descripcion": "Apaga el fogón.",
+      "descripcion": "Apaga el fogón. Hay que decir qué: «apaga el fuego».",
       "parametros": { "type": "object", "properties": {} },
       "ejemplos": ["apaga el fuego"],
       "local_patrones": [ { "todas": [["apag"]] } ]
     },
     {
       "nombre": "remover",
-      "descripcion": "Remueve lo que hay en la sartén para que se haga antes.",
-      "parametros": { "type": "object", "properties": {} },
-      "ejemplos": ["remueve"],
+      "descripcion": "Remueve lo que hay en la sartén para que se haga antes. Hay que decir qué («remueve las patatas»); si no, remueve el aire.",
+      "parametros": { "type": "object", "properties": { "objeto": { "type": "string" }, "lugar": { "type": "string" } } },
+      "ejemplos": ["remueve las patatas"],
       "local_patrones": [ { "todas": [["remuev", "remov", "agit", "mene"]] } ]
     },
     {
       "nombre": "dejar",
-      "descripcion": "Deja lo que lleva en las manos donde está: en el mueble que tiene delante o, si no hay ninguno, en el suelo.",
+      "descripcion": "Deja lo que lleva en las manos en el sitio que se diga («en la mesa», «en la encimera»), si está allí. Sin decir dónde lo deja en el suelo; un plato con su ración en el suelo es un desastre.",
       "parametros": { "type": "object", "properties": { "lugar": { "type": "string", "enum": ["nevera", "despensa", "encimera", "fogon", "armario", "mesa"] } } },
-      "ejemplos": ["deja el aceite", "deja el plato en la mesa"],
+      "ejemplos": ["deja el aceite en el fogón", "deja el plato en la mesa"],
       "local_patrones": [ { "todas": [["dej", "suelt", "pon", "coloc"]] } ]
     },
     {

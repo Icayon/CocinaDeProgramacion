@@ -19,38 +19,65 @@ y abrir la dirección que muestre (por ejemplo http://localhost:3000).
 
 ## Qué enseña
 
-Cinco niveles, uno por concepto, siguiendo la receta (`niveles.json`):
+Seis niveles, uno por concepto, siguiendo la receta (`niveles.json`):
 
 | Nivel | Concepto | Parte de la receta | Reto |
 |---|---|---|---|
-| 1 | Secuencia | cortar patatas y batir huevos | dar las órdenes en orden |
+| 1 | Secuencia | cortar patatas, batir huevos y cerrar la nevera | dar las órdenes en orden |
 | 2 | Programa | encender el fuego y echar aceite | 3 órdenes en un solo mensaje |
-| 3 | Bucles | freír las patatas | «remueve 3 veces» o «espera hasta que estén doradas» |
-| 4 | Condiciones | añadir el huevo y darle la vuelta | «si la tortilla está cuajada, dale la vuelta» |
-| 5 | Funciones | apagar el fuego y servir una ración a Ana y otra a Luis | pulsar «Guardar» en la orden de Ana y reutilizarla para Luis |
+| 3 | Variables | apuntar «pizcas = 2» en la pizarra y echar la sal | crear una variable y usarla: «echa pizcas de sal en la sartén» |
+| 4 | Bucles | freír las patatas | «remueve las patatas 3 veces» o «espera hasta que estén doradas» |
+| 5 | Condiciones | añadir el huevo y darle la vuelta | «si la tortilla está cuajada, dale la vuelta a la tortilla» |
+| 6 | Funciones | apagar el fuego y servir una ración a Ana y otra a Luis | pulsar «Guardar» en la orden de Ana y reutilizarla para Luis |
 
-Un chef rata (**Chef Bigotes**, con el logo de JetBrains en la barriga) explica cada concepto con la
-analogía de la cocina, da pistas («pista», que también dicen dónde está el cocinero) y avisa si se
-intenta algo de un nivel posterior.
+Un chef rata, **Little JetMouse** (gorro con los colores de JetBrains y «JB_» en la cinta), explica
+cada concepto con la analogía de la cocina, da pistas («pista», que también dicen dónde está el
+cocinero) y avisa si se intenta algo de un nivel posterior.
+
+La comanda baja desde arriba; la badge roja «ROMPER» (o tocarla) la arranca y queda un trocito con
+«IMPRIMIR COMANDA» para volver a sacarla.
+
+### Variables: la pizarra
+
+Desde el nivel 3 se pueden apuntar variables en la pizarra de la pared: «pizcas = 2», «crea la
+variable vueltas con 3» o «guarda 5 en tiempo». Luego el nombre sirve donde iría el número:
+«echa pizcas de sal en la sartén», «remueve las patatas vueltas veces», «espera tiempo». Antes del
+nivel 3 el cocinero dice que no sabe usar la pizarra.
+
+### Desastres
+
+Algunos errores no tienen arreglo y sale una pantalla de fallo con **Reiniciar el nivel** (vuelve al
+principio del nivel) o **Deshacer el último paso**: huevos cascados o huevo batido tirado (no hay
+más), echar la sal sin decir cuánta (vacía el salero) o más de 3 pizcas, dejar el plato con su
+ración en el suelo y dejar que la tortilla se queme.
 
 ### Un cocinero literal
 
-El cocinero hace exactamente lo que se le dice y **donde está**: no camina solo hasta el sitio.
-Para coger los huevos hay que decirle «ve a la nevera», «abre la nevera», «coge los huevos»…
+El cocinero hace exactamente lo que se le dice, **donde está** y **con el detalle que se le da**: no
+camina solo hasta el sitio y, si la orden no dice qué o dónde, no lo adivina. Para coger los huevos
+hay que decirle «ve a la nevera», «abre la nevera», «coge los huevos»…
+
+- Sin decir dónde: «echa el aceite» lo tira al suelo (hay que decir «en la sartén»), «bate los
+  huevos» los casca sobre la encimera (hay que decir «en el cuenco») y «deja el plato» lo deja en el
+  suelo (hay que decir «en la mesa»).
+- Sin decir qué: «remueve» remueve el aire, «enciende» pregunta qué, y «dale la vuelta» hace que el
+  cocinero se gire él (hay que decir «dale la vuelta a la tortilla»).
+
 Si falta un paso, lo dice y el chef explica qué falta:
 
 - Lejos del sitio: «Aquí no hay huevos.», «Aquí no está la sartén.», «Aquí no está la tabla de cortar.»
 - Con las manos ocupadas no coge otra cosa: «Tengo las manos ocupadas con el aceite. Primero déjalo.»
-- Echar algo lejos del fogón lo tira **al suelo, donde está**: el aceite y el huevo dejan un charco
-  («limpia el suelo» lo quita) y las patatas caen y se pueden recoger. El huevo perdido se recupera con Deshacer.
+- Lo que cae al suelo se ve: el aceite y la sal dejan un charco («limpia el suelo» lo quita) y las
+  patatas se pueden recoger.
 - La **nevera se queda abierta** hasta que se cierra («ciérrala»); si se olvida, el chef avisa. Cerrarla es un paso del nivel 1.
-- «déjalo» lo deja en el mueble que tiene delante o en el suelo; «cógelo» coge lo único que haya
-  allí (si hay varias cosas, pregunta cuál); «vuelve» regresa al sitio anterior.
+- «cógelo» coge lo único que haya allí (si hay varias cosas, pregunta cuál); «vuelve» regresa al
+  sitio anterior.
 - No entiende «ahí» ni «llevar»: pide el sitio o los pasos («ve a la mesa» y «déjalo»).
 
 ### Funciones sin escribir código
 
-Cuando una orden sale bien aparece **Guardar** a su lado. Al pulsarlo se le pone un nombre y pasa a
+Cuando una orden sale bien aparece **Guardar** a su lado. Hasta el nivel de funciones (el 6) sale en
+gris con un candado y, si se pulsa, el chef dice cuándo se desbloquea. Al pulsarlo se le pone un nombre y pasa a
 «Mis recetas», debajo de la conversación: un botón que repite todas sus instrucciones de golpe (y
 también se puede escribir su nombre). Así una función se aprende haciendo: primero haces algo, luego
 lo guardas y lo vuelves a usar. Las recetas se guardan en el navegador entre partidas. Escribir

@@ -45,6 +45,21 @@ Formato: fecha · autor · qué cambió y por qué.
   No entiende «ahí» ni «llevar» y explica por qué.
 - Chef Bigotes lleva el logo de JetBrains en la barriga.
 - Deshacer también recupera la nevera, los charcos y lo que había en el suelo.
+- **Nivel 3 nuevo: Variables** (ahora hay 6 niveles). Pizarra en la pared donde se apuntan
+  («pizcas = 2») y salero en la despensa; el nombre de la variable sirve donde iría un número
+  (sal, veces de un bucle, segundos de espera). Antes del nivel 3 no se pueden crear.
+- **Literalidad estricta**: si la orden no dice dónde o qué, el cocinero no lo adivina. «echa el
+  aceite» sin «en la sartén» va al suelo, «bate los huevos» sin «en el cuenco» los casca fuera,
+  «deja X» sin sitio lo deja en el suelo, «remueve» sin decir qué remueve el aire y «dale la vuelta»
+  sin «a la tortilla» hace que se gire él. Las instrucciones de los niveles lo dicen todo.
+- **Pantalla de desastre** con «Reiniciar el nivel» y «Deshacer el último paso» para errores sin
+  arreglo: huevos perdidos, sal sin cantidad o de más, plato con ración en el suelo, tortilla quemada.
+- **«Guardar» bloqueado** (gris, con candado) hasta el nivel de funciones; las recetas guardadas y
+  «aprende …» tampoco funcionan antes.
+- El ticket ya no tiene barra de impresora: baja desde arriba y lleva una badge roja «ROMPER»; roto,
+  queda un trocito con la badge «IMPRIMIR COMANDA».
+- El chef se llama **Little JetMouse**: gorro con el degradado de JetBrains y «JB_» discreto en la
+  cinta, en lugar del logo pegado en la barriga.
 
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/fase1-simulador`
 
