@@ -23,7 +23,20 @@ Formato: fecha · autor · qué cambió y por qué.
 
 ### Cambiado
 - El prototipo se llama **Cooking Code** en los títulos, el README y el login.
+- **Zona de alumnos y sala del profesorado más sobrias**, parecidas a las aplicaciones de estudio actuales: paleta corta
+  (neutros, un azul de acento, verde y rojo solo para estados), sin degradados ni sombras, tipografía del sistema, tablas en
+  lugar de tarjetas llamativas y menos adornos (sin gráficos de actividad, etiquetas ni colores de avatar). Los rangos siguen
+  siendo cajas planas en 2D. Se quitan los ajustes de pistas automáticas, animaciones y color del avatar.
+- **Estética JetBrains** en alumno y profesor: fondo #19191C, paneles #27282C, bordes #393B40, azul #3574F0, verde y rojo solo de estado; la marca va en JetBrains Mono.
+- **La rata solo ayuda si se le pide** («Pedir pista» o «pista»); se quitan las pistas por inactividad y las que salían tras un error.
+- **Sin versión móvil**: el juego es solo para PC; se quita todo el diseño adaptable a móvil.
 - README raíz: estructura con `prototipos/`, tabla «Estado actual» y enlace a `docs/FRONTEND.md`.
+
+### Corregido
+- Escribir «pista» ya da la pista del último problema (antes se borraba al leer la orden y salía la genérica).
+- El botón «Guardar» bloqueado vuelve a avisar de que las funciones llegan en su nivel; ese aviso y el consejo de
+  «Guardar» se habían quedado en silencio al pasar las pistas a «solo si se piden». La pista guardada se borra al reiniciar.
+- «Cosas a mejorar» en `alumno.html`: el número salía suelto y el título iba pegado al texto; ahora título y explicación en dos líneas.
 
 ## 2026-11-28 · Ivan + Claude Code — misiones de la tortilla, parte B (recetas y servidor)
 

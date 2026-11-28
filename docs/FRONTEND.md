@@ -77,14 +77,14 @@ Todo está en `prototipos/cocina-palabras/` (sin compilar; se sirve como archivo
 | `alumno.html` | Zona de alumnos: rangos, prueba de nivel, continuar/repetir, notas, mejoras, cuenta y ajustes |
 | `profesor.html` | Sala del profesorado: clases, seguimiento general, alumnos con nivel 1–10, niveles adaptados |
 | `index.html` | **El juego** (cocina 3D, chat, ticket, chef, logros). ~2400 líneas en un solo archivo |
-| `estilo.css` | Estilo minimalista compartido por `alumno.html` y `profesor.html` |
+| `estilo.css` | Estilo sobrio compartido por `alumno.html` y `profesor.html`: paleta de JetBrains (#19191C, #27282C, azul #3574F0; verde y rojo solo para estados), sin degradados ni sombras |
 | `acciones.json` | Catálogo de lo que entiende el cocinero (acciones, vocabulario, condiciones, estructuras, trucos) |
 | `niveles.json` | Los 6 niveles: pasos, reto, textos del chef |
 | `cuarto.html` | Primera prueba (una habitación con un personaje). No forma parte del producto |
 | `README.md`, `HISTORIAL.md` | Qué es, y qué se pidió y se hizo en cada vuelta |
 
-Cada página lleva su JavaScript dentro del propio HTML. Tres tipografías: JetBrains Mono (marca y números),
-Inter (zonas de alumnos y profesorado) y, en el juego, Courier Prime y Rye. Three.js r128 se carga desde cdnjs.
+Cada página lleva su JavaScript dentro del propio HTML. Tipografías: la del sistema en alumno y profesor; JetBrains
+Mono en la intro; Inter en el login; Courier Prime, JetBrains Mono y Rye en el juego. Three.js r128 se carga desde cdnjs.
 
 ## 4. Flujo de pantallas
 
@@ -125,8 +125,8 @@ login real: formulario (o Auth0) → `POST /api/auth/login` → token en `sessio
 - **Vez siguiente**: saludo, «Continuar» con barra de progreso, lista de ejercicios con «Repetir», **notas del
   profesor** (de ejemplo), **cosas a mejorar** (calculadas en local a partir de `cooking.errores`; el sitio
   de Gemini está marcado «sin conectar») y el panel **Mi cuenta** (información personal y configuración).
-- **Ajustes**: tema oscuro/claro/sistema, idioma (es, ca, en: toda la interfaz), tamaño de texto, pistas
-  automáticas del chef (el juego las respeta), reducir animaciones, cerrar sesión y borrar progreso.
+- **Ajustes**: tema oscuro/claro/sistema, idioma (es, ca, en: toda la interfaz), tamaño de texto, cerrar sesión
+  y borrar progreso.
 - Solo el rango Pinche tiene contenido; entrar en Cocinero o Chef dice «en preparación».
 
 Funciones principales: `pintar()` (repinta todo), `pintarCubos()`, `pintarTablero()`, `pintarMejoras()`,
@@ -145,6 +145,11 @@ Elementos de pantalla: **ticket** de comanda (pasos del nivel; se imprime y se r
 dos paneles (conversación y Little JetMouse), **carteles de logros**, **pizarra** de variables en la pared,
 **pantalla de desastre** y botones **Deshacer** y **Guardar** (receta reutilizable). Detalle en §6.
 
+- **La rata ayuda solo si se le pide**: botón «Pedir pista» o escribir «pista». Nada de avisos por inactividad ni
+  consejos tras un error; la pista que sale tiene en cuenta el último problema (`chefSay()` guarda en silencio las
+  de tipo `hint`; `pedirAyuda()` las muestra).
+- **Solo PC**: no hay diseño para móvil.
+
 ## 6. El juego por dentro
 
 `index.html` es un solo archivo. Se lee de arriba abajo en estas secciones (están marcadas con comentarios
@@ -161,7 +166,7 @@ dos paneles (conversación y Little JetMouse), **carteles de logros**, **pizarra
 | Cocción | El tiempo real pasa: patatas, cuajado, quemado | `cook(dt)`, `meterInfo()` |
 | Intérprete | Texto en español → programa (nodos) → tareas | `interpretar()`, `interpretarLocal()`, `parseClause()`, `matchAction()`, `parseVariable()`, `compileNode()`, `evalCond()`, `untilTask()`, `command()` |
 | Niveles | Pasos, retos, bloqueo de lo que toca después | `levelData()`, `checkLevel()`, `levelUp()`, `bloqueado()`, `hintText()` |
-| Chef | Little JetMouse: explica, da pistas, avisa | `chefSay()`, `chefIntro()` |
+| Chef | Little JetMouse: presenta el nivel y da pistas **solo si se piden** | `chefSay()`, `chefIntro()`, `pedirAyuda()` |
 | Partida | Ganar, reiniciar, desastre | `win()`, `reset()`, `fail()` |
 | Bucle | Animación por fotograma | `frame()` |
 | UI | Ticket que se imprime/rompe, chat flotante | `setTicketOpen()`, `moveChat()`, `setChatMin()` |
@@ -187,8 +192,8 @@ Hoy todo vive en `localStorage` (y un dato en `sessionStorage`). Es **lo que el 
 
 | Clave | Quién escribe | Forma | Equivalente en el servidor |
 |---|---|---|---|
-| `cooking.alumno` | `alumno.html` | `{visitado, desbloqueado (1–3), nombre, usuario, clase, profesor, color, alta}` | Perfil y rango del alumno (§11.3) |
-| `cooking.ajustes` | `alumno.html` | `{tema, idioma, texto, movimiento, pistas}` | Ajustes del usuario (§11.3) |
+| `cooking.alumno` | `alumno.html` | `{visitado, desbloqueado (1–3), nombre, usuario, clase, profesor, alta}` | Perfil y rango del alumno (§11.3) |
+| `cooking.ajustes` | `alumno.html` | `{tema, idioma, texto}` | Ajustes del usuario (§11.3) |
 | `cooking.progreso` | `index.html` | `{nivel, maxNivel, completado}` | **Derivable de `intentos`** (misiones resueltas) |
 | `cooking.errores` | `index.html` | `{destino, sitio, manos, vocabulario, detalle, fallos:[{nivel, motivo}]}` | **Derivable de `fallos`** (tipos de error del simulador) |
 | `cooking.niveles` | `index.html` | foto del estado al empezar cada nivel | **Solo cliente** (para «Reiniciar» y «Repetir») |

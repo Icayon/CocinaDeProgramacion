@@ -274,16 +274,9 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 .win button.ghost{background:transparent;color:var(--thermal-ink);border:1.5px solid #b9bbc2}
 .win button{font-family:var(--f-mono);font-weight:600;font-size:13px;background:var(--yolk);color:#2b1f00;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
 
-@media (max-width:760px){
-  .chat-body{grid-template-columns:1fr}
-  .pane + .pane{border-left:0;border-top:1px solid var(--glass-line)}
-  .chef{height:auto;grid-template-columns:64px 1fr}
-  .rat{height:92px}
-  .chef-log{max-height:120px}
-  .log{height:110px}
-  .signs{right:auto;left:16px;width:200px}
-  .board strong{font-size:17px}
-}
+.pedir{align-self:flex-start;font:inherit;font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--glass-line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.pedir:hover{border-color:var(--muted)}
+
 @media (prefers-reduced-motion: reduce){
   .ticket.printing,.ticket.tearing{animation-duration:.01s}
   .sign{animation-name:sign-fade}
@@ -372,6 +365,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
         </div>
         <div class="chef-talk">
           <div class="chef-level"><b id="chef-level">NIVEL 1 · SECUENCIA</b><span id="chef-analogy"></span></div>
+          <button type="button" class="pedir" id="pedir-ayuda">Pedir pista</button>
           <div class="chef-log" id="chef-log" aria-live="polite"></div>
         </div>
       </div>
@@ -1299,7 +1293,6 @@ const GEMINI = { activo:false, modelo:null };   // sin acceso a la API por ahora
 const DIRS = {derecha:[1,0], izquierda:[-1,0], adelante:[0,1], atras:[0,-1]};
 let VOC = null;
 let INMEDIATA = new Set();
-const AJUSTES = (() => { try{ return JSON.parse(localStorage.getItem('cooking.ajustes')) || {}; }catch(e){ return {}; } })();
 let FUNC_LEVEL = 99, VAR_LEVEL = 99;   // nivel donde se aprenden funciones y variables
 let PENDING = new Set();               // variables apuntadas antes en la misma orden   // acciones que no cambian la cocina (no se deshacen ni se guardan)
 
@@ -1503,7 +1496,7 @@ const HANDLERS = {
     log('Sé muy concreto: di qué y dónde («echa el aceite en la sartén», «deja el plato en la mesa»). «Deshacer» vuelve atrás.', 'bot');
   },
   reiniciar:      () => reset(),
-  pedir_pista:    () => chefSay(hintText(), 'hint'),
+  pedir_pista:    () => pedirAyuda(),
   esperar:        a => { const n = num(a.segundos); return waitTask(Math.min(15, Math.max(1, n || 3))); },
   dar_la_vuelta:  () => flipTask(),
   emplatar:       () => plateTask(),
@@ -1613,6 +1606,8 @@ function command(text){
   if(!G.started) G.started = performance.now();
   G.usedVar = false;
   const nodes = interpretar(t);
+  // La pista guardada era de la orden anterior; se conserva solo si esta orden es justo pedirla («pista»).
+  if(!nodes.some(n => n.tipo === 'accion' && n.nombre === 'pedir_pista')) G.pista = null;
   const known = nodes.filter(n => n.tipo !== 'desconocido');
   const stateful = known.some(n => !(n.tipo === 'accion' && INMEDIATA.has(n.nombre)) && n.tipo !== 'aprender');
   if(stateful){ undoStack.push(snapshot(t, entry)); if(undoStack.length > 30) undoStack.shift(); }
@@ -1715,7 +1710,11 @@ function levelUp(){
 /* ================= Little JetMouse (el chef) ================= */
 const chefLog = $('#chef-log'), rat = $('#rat');
 let talkTimer = 0;
+// Las ayudas (kind «hint») NO salen solas: se guardan en silencio y solo se muestran si el jugador las pide
+// (botón «Pedir pista» o escribir «pista»). Lo demás (presentación del nivel, felicitaciones) sale normal.
+let ayudaPedida = false;
 function chefSay(text, kind){
+  if(kind === 'hint' && !ayudaPedida){ G.pista = text; return; }
   chefLog.querySelectorAll('.msg.now').forEach(m => m.classList.remove('now'));
   const d = document.createElement('div'); d.className = 'msg now ' + (kind || ''); d.textContent = text;
   chefLog.appendChild(d);
@@ -1724,12 +1723,18 @@ function chefSay(text, kind){
   rat.classList.add('talking'); clearTimeout(talkTimer);
   talkTimer = setTimeout(() => rat.classList.remove('talking'), Math.min(4000, 600 + text.length * 25));
 }
+// Pedir ayuda: primero la pista del último problema (si lo hubo) y, si no, la del paso en el que va.
+function pedirAyuda(){
+  const texto = G.pista || hintText();
+  G.pista = null; ayudaPedida = true;
+  try{ chefSay(texto, 'hint'); } finally { ayudaPedida = false; }
+}
 function chefIntro(){
   const L = levelData();
   $('#chef-level').textContent = `NIVEL ${L.id} · ${L.concepto.toUpperCase()}`;
   $('#chef-analogy').textContent = L.analogia;
   chefSay(`Nivel ${L.id}: ${L.titulo}. ${L.explicacion}`, 'intro');
-  if(L.reto.tipo !== 'ninguno') chefSay(`Reto del nivel: ${L.reto.texto.toLowerCase()}. Por ejemplo: ${L.reto.ejemplo}.`, 'hint');
+  if(L.reto.tipo !== 'ninguno') chefSay(`Reto del nivel: ${L.reto.texto.toLowerCase()}. Por ejemplo: ${L.reto.ejemplo}.`, 'intro');
 }
 
 /* ================= Partida ================= */
@@ -1749,7 +1754,7 @@ function reset(){
   Object.assign(G, {fire:false, won:false, count:0, started:0, elapsed:0, burnWarned:false, coldWarned:false});
   G.done.clear(); gotAch.clear();
   Object.assign(G, {fridgeOpen:false, fridgeOpenT:0, fridgeNag:false}); P.lastPos = null; clearPuddles();
-  Object.assign(G, {level:1, reto:{frase:false, bucle:false, condicion:false, funDef:false, funUse:false, variable:false}, served:0, saveTipShown:false, leveling:false, vars:{}, failed:false, floorTip:false, nagged:false, lastAct:performance.now(), idleHinted:false});
+  Object.assign(G, {level:1, reto:{frase:false, bucle:false, condicion:false, funDef:false, funUse:false, variable:false}, served:0, saveTipShown:false, leveling:false, vars:{}, failed:false, floorTip:false, nagged:false, lastAct:performance.now(), idleHinted:false, pista:null});
   Object.assign(PAN, {oil:false, stage:'vacia', t:0, overcook:0, raciones:2, sal:0});
   I.patatas.state = 'enteras'; place(I.patatas, 'despensa');
   I.huevos.state = 'enteros'; place(I.huevos, 'nevera');
@@ -1864,10 +1869,6 @@ function frame(){
   VIEW.camX += (target - VIEW.camX) * Math.min(1, dt*4);
   camera.position.x = VIEW.camX; camera.lookAt(VIEW.camX, 2.1, 0);
 
-  if(NIVELES && AJUSTES.pistas !== false && !G.won && !G.leveling && !G.idleHinted && G.lastAct && performance.now() - G.lastAct > 35000){
-    G.idleHinted = true; chefSay(fill(NIVELES.chef.inactivo, {pista:hintText()}), 'hint');
-  }
-
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1891,13 +1892,14 @@ function offerSave(entry, text){
   if(!entry.isConnected || entry.classList.contains('undone') || entry.querySelector('.save-btn, .save-form, .saved-tag')) return;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'save-btn';
   b.addEventListener('click', () => {
-    if(G.level < FUNC_LEVEL) return chefSay(`Guardar una orden con nombre es crear una función, y eso se aprende en el nivel ${FUNC_LEVEL}. ¡Ya llegarás!`, 'hint');
+    // Respuesta a un clic del jugador: se muestra siempre (no es una pista que haya que pedir).
+    if(G.level < FUNC_LEVEL) return chefSay(`Guardar una orden con nombre es crear una función, y eso se aprende en el nivel ${FUNC_LEVEL}. ¡Ya llegarás!`, 'intro');
     openSaveForm(entry, text, b);
   });
   paintSave(b); entry.appendChild(b);
   if(G.level === FUNC_LEVEL && !Object.keys(G.funcs).length && !G.saveTipShown){
     G.saveTipShown = true;
-    chefSay('¿Ves el botón «Guardar» junto a tu orden en la conversación? Púlsalo y ponle un nombre: así la conviertes en una receta que puedes repetir con un solo clic.', 'hint');
+    chefSay('¿Ves el botón «Guardar» junto a tu orden en la conversación? Púlsalo y ponle un nombre: así la conviertes en una receta que puedes repetir con un solo clic.', 'intro');
   }
 }
 function openSaveForm(entry, text, btn){
@@ -2294,6 +2296,7 @@ function moveChat(x, y){
 function saveChat(){ const r = chat.getBoundingClientRect(); store('cocina.chat', {x:r.left, y:r.top}); }
 (function(){
   const bar = $('#chat-bar'); let start = null, moved = false;
+  $('#pedir-ayuda').addEventListener('click', () => { pedirAyuda(); });
   bar.addEventListener('pointerdown', e => {
     if(e.button !== 0 || e.target.closest('#chat-min')) return;
     const r = chat.getBoundingClientRect(); start = {x:e.clientX, y:e.clientY, l:r.left, t:r.top}; moved = false;
