@@ -373,8 +373,10 @@ class ProfesorRoutesTest {
     fun unaClaseSinIntentosTieneLasRecetasACero() = conServidor {
         val clase = jsonApi.decodeFromString<ResumenClase>(client.conToken(client.tokenDe("profe"), "/api/profesor/clase").bodyAsText())
         assertEquals(3, clase.alumnos)
-        val receta = clase.recetas.single()
-        assertEquals(0, receta.alumnosQueLaIntentan)
-        assertTrue(receta.fallosMasRepetidos.isEmpty())
+        assertEquals(listOf("medir_200ml", "verter_200ml"), clase.recetas.map { it.recetaId })
+        for (receta in clase.recetas) {
+            assertEquals(0, receta.alumnosQueLaIntentan)
+            assertTrue(receta.fallosMasRepetidos.isEmpty())
+        }
     }
 }

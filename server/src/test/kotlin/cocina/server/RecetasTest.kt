@@ -1,5 +1,6 @@
 package cocina.server
 
+import cocina.server.intentos.conceptoDe
 import cocina.server.recetas.CatalogoRecetas
 import cocina.server.recetas.ErrorDeReceta
 import cocina.shared.TipoError
@@ -39,6 +40,20 @@ class RecetasTest {
         val traza = ejecutar(nivel.receta, nivel.programaInicial)
         assertEquals(TipoError.VASO_DERRAMADO, traza.error?.tipo)
         assertEquals(3, traza.error?.paso)
+
+        val solucion = ejecutar(nivel.receta, nivel.solucion)
+        assertEquals(200, solucion.mundoFinal.cazuela.ml)
+    }
+
+    @Test
+    fun medir200mlFallaPorEsperarUnSegundoDeMas() {
+        val nivel = assertNotNull(catalogoDePrueba().buscar("medir_200ml"))
+        assertEquals(listOf("secuencia", "medir"), nivel.conceptos)
+
+        val traza = ejecutar(nivel.receta, nivel.programaInicial)
+        assertEquals(TipoError.OBJETIVO_NO_CUMPLIDO, traza.error?.tipo)
+        assertEquals(250, traza.mundoFinal.cazuela.ml)
+        assertEquals("medir", conceptoDe(TipoError.OBJETIVO_NO_CUMPLIDO, nivel.conceptos))
 
         val solucion = ejecutar(nivel.receta, nivel.solucion)
         assertEquals(200, solucion.mundoFinal.cazuela.ml)

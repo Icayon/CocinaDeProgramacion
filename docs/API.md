@@ -138,6 +138,7 @@ Las recetas se leen de `levels/*.json` al arrancar el servidor (carpeta configur
 Cualquier rol. Respuesta **200**, ordenada por `id`:
 ```json
 [
+  { "id": "medir_200ml", "titulo": "Mide justo 200 ml con un vaso de 300 ml", "conceptos": ["secuencia", "medir"] },
   { "id": "verter_200ml", "titulo": "Echa 200 ml de agua en la cazuela", "conceptos": ["secuencia", "precondiciones"] }
 ]
 ```

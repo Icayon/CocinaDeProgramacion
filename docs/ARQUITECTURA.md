@@ -189,6 +189,11 @@ Las migraciones viven en `server/src/main/resources/db/migration` (Flyway).
 - `receta_id` es el id de `levels/<id>.json`: las recetas viven en archivos, no en la base de datos.
 - `concepto` del fallo: `precondicion_no_cumplida` y `vaso_roto` → precondiciones; `vaso_derramado`,
   `objetivo_no_cumplido` e `instruccion_desconocida` → secuencia (solo si la receta tiene ese concepto).
+  En una receta con el concepto `medir` (p. ej. `medir_200ml`), `objetivo_no_cumplido` → medir.
+- **Datos de demo** (`server/.../demo/`): con `LOGIN_PRUEBA_ACTIVO=true` y `DATOS_DEMO=true` el servidor carga al
+  arrancar intentos, fallos y pistas de ejemplo de ana, luis y sara si no están (ids fijos: es idempotente).
+  `./gradlew :server:recargarDemo` borra `pistas`, `fallos`, `intentos`, `estudios` e `instrucciones_profesor`
+  (nunca `usuarios`) y la vuelve a cargar. Guion en [`DEMO.md`](DEMO.md).
 - `pistas.origen`: `gemini` o `predefinida`; `pistas.intento_id` es el intento fallido sobre el que se dio.
 - `instrucciones_profesor`: en la fase 3 solo se leen; el endpoint para escribirlas llega después.
 - Más adelante: `ai_explanation` y `embedding vector(768)` en `fallos`.

@@ -3,6 +3,38 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase5-datos-demo`
+
+La rama incluye la fase 4 (`feat/fase4-profesor` fusionada por Ivan en `61a834f`), que aún no está en `main`.
+
+### Añadido
+- **Receta `levels/medir_200ml.json`**: vaso de 300 ml y objetivo 200 ml. El programa inicial espera 5 s en vez
+  de 4 y la cazuela acaba con 250 ml (`objetivo_no_cumplido`). Conceptos `["secuencia", "medir"]`.
+- **Datos de demo** (`server/.../demo/`), solo con `LOGIN_PRUEBA_ACTIVO=true` y la variable nueva
+  `DATOS_DEMO=true` (por defecto `false`): 19 intentos, 15 fallos y 6 pistas de ana, luis y sara repartidos en
+  los últimos 4 días. Los tres fallan en el mismo paso de `verter_200ml` (paso 3, `vaso_derramado`); ana falla
+  mucho por precondiciones y acaba resolviendo; luis va bien; sara se atasca en `medir_200ml`. Los programas
+  pasan por el simulador (las trazas se pueden repetir); pistas predefinidas; sin Gemini ni estudios.
+  - Idempotente: ids fijos (`UUID.nameUUIDFromBytes`); si el primer intento de la demo existe, no se carga.
+  - El servidor la carga al arrancar si falta.
+- **`./gradlew :server:recargarDemo`**: borra `pistas`, `fallos`, `intentos`, `estudios` e
+  `instrucciones_profesor` (también las filas de pruebas de fases anteriores, como la instrucción de ana) y
+  vuelve a cargar la demo con fechas de hoy. **Nunca borra usuarios.** Exige las dos variables a `true`.
+- `docs/DEMO.md`: guion de la demo paso a paso, usuarios y cómo preparar los datos.
+- `server/requests.http`: bloque «Demo en directo» con los pasos de sara en `medir_200ml`.
+- 10 tests nuevos (`DatosDemoTest`): la historia, ids estables, carga idempotente, sin usuarios no carga, la
+  limpieza borra pruebas anteriores pero no usuarios, y `/api/profesor/clase` con la demo (3 alumnos en el mismo
+  paso). Más un test de `medir_200ml` en `RecetasTest` y de `DATOS_DEMO` en `ConfigTest`.
+- Probado contra Tiger (DEV): la recarga borró las filas de prueba anteriores (2 intentos, 1 fallo, 3 pistas,
+  1 estudio, 1 instrucción), cargó la demo y los 4 usuarios siguen igual (mismos ids y hashes). El servidor arrancó
+  con «ya estaban cargados» y `GET /api/profesor/clase` muestra `vaso_derramado` en el paso 3 con 3 alumnos.
+
+### Cambiado
+- `conceptoDe`: en una receta con el concepto `medir`, `objetivo_no_cumplido` cuenta como `medir`.
+- `Config`: `DATOS_DEMO` (y lectura común de las variables true/false).
+- `ProfesorRoutesTest.unaClaseSinIntentosTieneLasRecetasACero`: ahora hay dos recetas.
+- `.env.example`, `docs/ARQUITECTURA.md`, `docs/API.md`, `docs/USUARIOS_PRUEBA.md` y `README.md`.
+
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/fase4-profesor`
 
 La rama parte de `feat/fase3-tutor-gemini` (avance rápido a `95ac80b`), porque necesita las fases 2 y 3.

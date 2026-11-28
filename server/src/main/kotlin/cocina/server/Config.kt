@@ -35,10 +35,15 @@ class Config(
     val loginPruebaActivo: Boolean,
     /** Carpeta con las recetas (`*.json`). Relativa a la carpeta desde la que arranca el servidor. */
     val nivelesDir: String,
+    /**
+     * Si es true (y también [loginPruebaActivo]), al arrancar se cargan los datos de demo de ana, luis y sara
+     * si aún no están (`demo/DatosDemo.kt`). Por defecto false.
+     */
+    val datosDemo: Boolean = false,
 ) {
     override fun toString() =
         "Config(baseDeDatos=${baseDeDatos.destino}, geminiModel=$geminiModel, puerto=$puerto, clientUrl=$clientUrl, " +
-            "loginPruebaActivo=$loginPruebaActivo, nivelesDir=$nivelesDir)"
+            "loginPruebaActivo=$loginPruebaActivo, nivelesDir=$nivelesDir, datosDemo=$datosDemo)"
 
     companion object {
         private val OBLIGATORIAS = listOf("GEMINI_API_KEY", "DATABASE_URL", "JWT_SECRET")
@@ -87,14 +92,15 @@ class Config(
                 )
             }
 
-            val loginPruebaTexto = valor("LOGIN_PRUEBA_ACTIVO") ?: "true"
-            val loginPruebaActivo = when (loginPruebaTexto.lowercase()) {
-                "true" -> true
-                "false" -> false
-                else -> throw ConfigException(
-                    "LOGIN_PRUEBA_ACTIVO debe ser true o false (ahora vale \"$loginPruebaTexto\").",
-                )
+            fun booleano(nombre: String, porDefecto: Boolean): Boolean {
+                val texto = valor(nombre) ?: return porDefecto
+                return when (texto.lowercase()) {
+                    "true" -> true
+                    "false" -> false
+                    else -> throw ConfigException("$nombre debe ser true o false (ahora vale \"$texto\").")
+                }
             }
+            val loginPruebaActivo = booleano("LOGIN_PRUEBA_ACTIVO", porDefecto = true)
 
             return Config(
                 geminiApiKey = valor("GEMINI_API_KEY")!!,
@@ -105,6 +111,7 @@ class Config(
                 jwtSecret = jwtSecret,
                 loginPruebaActivo = loginPruebaActivo,
                 nivelesDir = valor("NIVELES_DIR") ?: "levels",
+                datosDemo = booleano("DATOS_DEMO", porDefecto = false),
             )
         }
 

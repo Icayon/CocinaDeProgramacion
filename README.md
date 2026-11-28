@@ -48,5 +48,6 @@ scripts/      Automatizaciones (subir a GitHub, etc.)
 | [docs/PARA_COMPANEROS.md](docs/PARA_COMPANEROS.md) | Puesta en marcha paso a paso para cada miembro del equipo |
 | [docs/API.md](docs/API.md) | Contrato de la API: endpoints, qué enviar, qué devuelve y cómo mandar el token |
 | [docs/USUARIOS_PRUEBA.md](docs/USUARIOS_PRUEBA.md) | Usuarios y contraseñas para probar el inicio de sesión |
+| [docs/DEMO.md](docs/DEMO.md) | Guion de la demo y cómo preparar los datos antes de presentar |
 | [docs/AGENTES.md](docs/AGENTES.md) | Tareas hechas con agentes de IA: qué se aceptó y qué se cambió |
 | [CHANGELOG.md](CHANGELOG.md) | Registro de todos los cambios |

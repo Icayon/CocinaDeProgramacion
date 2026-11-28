@@ -20,6 +20,12 @@ El nombre de usuario no distingue mayúsculas (`Ana` = `ana`).
 - No están en ninguna migración, así que una base de datos nueva con `LOGIN_PRUEBA_ACTIVO=false`
   no los tendrá nunca.
 
+## Datos de demo
+
+Con `DATOS_DEMO=true` los tres alumnos tienen una historia de intentos, fallos y pistas para enseñar el panel
+del profesor. Se prepara con `./gradlew :server:recargarDemo`, que borra la actividad pero **nunca los usuarios**.
+Ver [`DEMO.md`](DEMO.md).
+
 ## Cómo probarlos
 
 - Desde el IDE: `server/requests.http` → "Login del profesor" y "¿Quién soy?".
