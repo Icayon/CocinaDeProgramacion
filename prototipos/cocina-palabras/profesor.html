@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="es" data-tema="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sala del profesorado · Cooking Code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<style>
+/* Sala del profesorado: lo propio de esta página (lo común está en estilo.css) */
+.envoltura{max-width:1240px;margin-inline:auto;display:flex;flex-direction:column;gap:22px}
+.marco{display:grid;grid-template-columns:minmax(0, 1fr) 330px;gap:20px;align-items:start}
+@media (max-width:1000px){ .marco{grid-template-columns:1fr} }
+.pila{display:flex;flex-direction:column;gap:18px;min-width:0}
+.dos{display:grid;grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr);gap:18px;align-items:start}
+@media (max-width:860px){ .dos{grid-template-columns:1fr} }
+.tarjeta h3{font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--suave);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pie-nota{font-size:.78rem;color:var(--suave)}
+
+/* título de cada vista */
+.tablon{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 2px 0}
+.tablon h1{font-size:clamp(1.5rem, 3.4vw, 2rem);letter-spacing:-.01em;line-height:1.2}
+.tablon p{color:var(--suave)}
+.migas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.85rem;color:var(--suave)}
+.migas a{color:var(--suave);text-decoration:none;cursor:pointer}
+.migas a:hover{color:var(--tinta);text-decoration:underline}
+.migas b{color:var(--tinta);font-weight:600}
+
+/* nivel de 1 a 10, datos y barras */
+.nivel{display:inline-flex;align-items:baseline;gap:1px;padding:2px 9px;border-radius:8px;border:1.5px solid var(--c);color:var(--c);background:color-mix(in srgb, var(--c) 10%, transparent);white-space:nowrap;font-weight:700}
+.nivel b{font-size:1.15rem}.nivel small{font-size:.72rem;opacity:.8}
+.nivel.bajo{--c:var(--rojo)}.nivel.medio{--c:var(--aviso)}.nivel.alto{--c:var(--ok)}
+.baldosas{display:grid;grid-template-columns:repeat(auto-fit, minmax(110px, 1fr));gap:10px}
+.dato{background:var(--panel-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.dato b{font-size:1.5rem;line-height:1.1}
+.dato span{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--suave)}
+.fila-barra{display:grid;grid-template-columns:minmax(90px, 1.1fr) 2fr auto;gap:10px;align-items:center;font-size:.85rem}
+.fila-barra span:last-child{color:var(--suave);font-variant-numeric:tabular-nums;min-width:2.4ch;text-align:right}
+.barra{height:6px}
+.spark{width:100%;height:46px}
+.spark .area{fill:color-mix(in srgb, var(--rosa) 14%, transparent);stroke:none}
+.spark .linea{fill:none;stroke:var(--rosa);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+
+/* clases */
+.clases{display:grid;grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));gap:16px}
+.clase{text-align:left;cursor:pointer;background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--sombra);transition:transform .2s, border-color .2s}
+.clase:hover,.clase:focus-visible{transform:translateY(-3px);border-color:var(--suave)}
+.clase h3{font-size:1.15rem;font-weight:700;letter-spacing:0;text-transform:none;color:var(--tinta)}
+.clase .fila{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.clase small{color:var(--suave);font-size:.8rem}
+
+/* alumnos */
+.alumnos{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.alumno{width:100%;text-align:left;cursor:pointer;background:var(--panel-2);border:1px solid transparent;border-radius:10px;padding:9px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;transition:border-color .15s, transform .15s}
+.alumno:hover,.alumno:focus-visible{border-color:var(--suave);transform:translateX(2px)}
+.alumno .nom{display:flex;flex-direction:column;min-width:0}
+.alumno .nom b{font-size:.98rem}
+.alumno .nom small{color:var(--suave);font-size:.76rem}
+.alumno .nv{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:84px}
+.alumno .nv .barra{width:84px}
+.segmentado{display:inline-flex;gap:2px}
+.segmentado button{flex:none;padding:4px 10px;font-size:.78rem}
+.atencion{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.atencion button{width:100%;text-align:left;cursor:pointer;background:var(--panel-2);border:1px solid transparent;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.atencion button:hover{border-color:var(--suave)}
+.atencion .mot{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ejercicios del alumno */
+.lecciones{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px}
+.lecciones li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;padding:3px 2px;font-size:.92rem}
+.num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:.75rem;font-weight:700;border:1.5px solid var(--linea);color:var(--suave)}
+.lecciones li.hecha .num{background:var(--ok);border-color:var(--ok);color:#fff}
+.lecciones li.actual .num{border-color:var(--rosa);color:var(--rosa)}
+.lecciones li.hecha b{color:var(--suave);font-weight:500}
+
+/* creador de niveles adaptados */
+.formulario{display:flex;flex-direction:column;gap:12px}
+.dif{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.marcar{display:flex;align-items:flex-start;gap:9px;font-size:.88rem}
+.marcar input{accent-color:var(--rosa);margin-top:3px}
+.dos-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.error-campo{color:var(--rojo);font-size:.78rem}
+.comandas{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.comandas li{border-left:3px solid var(--naranja);background:var(--panel-2);border-radius:0 8px 8px 0;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.comandas .cab{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:600}
+.comandas .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:.74rem;color:var(--suave);text-transform:uppercase;letter-spacing:.08em}
+.comandas .pista{background:color-mix(in srgb, var(--morado) 14%, transparent);border-radius:6px;padding:5px 8px;font-size:.86rem}
+.comandas button{align-self:flex-end;background:none;border:1px solid var(--linea);color:var(--suave);border-radius:6px;padding:3px 10px;font-size:.78rem;cursor:pointer}
+.comandas button:hover{border-color:var(--rojo);color:var(--rojo)}
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <header>
+    <div class="marca"><b>Cooking <i>Code</i></b><span>Sala del profesorado</span></div>
+    <div class="acciones">
+      <span class="chip aviso" title="Todavía no hay servidor: los datos de clases y alumnos son de ejemplo">Datos de ejemplo</span>
+      <button type="button" class="boton peq" id="tema">Tema</button>
+      <div class="cuenta"><span class="avatar" style="--av:#8b3dff">M</span><span>Profe Marta</span></div>
+      <button type="button" class="boton peq" id="salir">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <div class="marco">
+    <main class="pila" id="vista" aria-live="polite"></main>
+    <aside class="pila" id="general" aria-label="Seguimiento general de todas las clases"></aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const leer = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; }catch(e){ return d; } };
+const guardar = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+
+/* ---------- Datos de ejemplo (mientras no haya servidor) ----------
+   hechos: ejercicios completados (0–6) · acierto: parte de órdenes sin aviso (0–1) · err: veces que ha cometido cada tipo de error
+   semanas: intentos en las últimas 8 semanas · ultima: días desde que jugó */
+const A = (id, nombre, hechos, acierto, intentos, err, semanas, ultima) => ({id, nombre, hechos, acierto, intentos, err, semanas, ultima});
+const E = (destino, sitio, manos, vocabulario, detalle, desastres) => ({destino, sitio, manos, vocabulario, detalle, desastres});
+const CLASES = [
+  {id:'1eso-b', nombre:'1.º ESO B', alumnos:[
+    A('ana','Ana',4,.82,96,E(3,5,1,2,1,0),[6,9,12,10,14,12,15,18],0),
+    A('luis','Luis',2,.58,61,E(9,11,4,6,5,3),[4,5,4,6,7,5,6,8],1),
+    A('sara','Sara',6,.94,140,E(1,2,0,1,0,0),[10,14,16,18,20,19,22,21],0),
+    A('marc','Marc',1,.41,27,E(7,9,5,8,6,4),[2,3,1,2,4,3,2,0],9),
+    A('julia','Júlia',3,.71,74,E(4,6,2,3,2,1),[5,8,7,9,8,10,9,11],2),
+    A('pau','Pau',5,.88,118,E(2,3,1,1,1,0),[8,11,12,14,15,13,16,17],0)]},
+  {id:'2eso-a', nombre:'2.º ESO A', alumnos:[
+    A('laia','Laia',5,.9,124,E(1,3,0,2,1,0),[9,12,14,13,16,18,17,19],0),
+    A('hugo','Hugo',3,.66,70,E(5,7,3,4,3,2),[6,7,9,8,7,9,10,8],3),
+    A('nora','Nora',6,.97,152,E(0,1,0,0,0,0),[12,15,17,19,21,22,23,24],0),
+    A('ivan','Iván',2,.5,45,E(8,6,4,7,5,3),[3,4,5,4,3,5,4,3],5),
+    A('carla','Carla',4,.79,93,E(3,4,1,3,2,1),[7,9,11,10,12,11,13,14],1),
+    A('eli','Eli',1,.37,22,E(6,8,6,9,6,5),[2,2,3,1,2,1,2,0],11),
+    A('dani','Dani',4,.74,88,E(4,5,2,3,2,1),[6,8,9,10,9,11,10,12],1)]},
+  {id:'3eso-c', nombre:'3.º ESO C', alumnos:[
+    A('mia','Mía',6,.92,160,E(1,1,0,1,0,0),[14,16,18,19,21,20,22,23],0),
+    A('leo','Leo',5,.85,130,E(2,3,1,2,1,0),[10,12,13,15,16,15,17,18],0),
+    A('aina','Aina',3,.69,78,E(5,6,2,4,3,1),[5,6,8,9,8,10,9,10],2),
+    A('biel','Biel',4,.77,99,E(3,5,2,2,2,1),[7,8,10,11,10,12,13,12],1),
+    A('noa','Noa',2,.55,52,E(7,8,4,5,4,3),[3,5,4,6,5,6,5,4],4)]},
+];
+const ERR = {destino:'Olvidar decir dónde', sitio:'Actuar sin moverse antes', manos:'Manos ocupadas', vocabulario:'Órdenes no entendidas', detalle:'Faltar el objeto', desastres:'Desastres (reinicios)'};
+const EJERCICIOS = ['Secuencia','Programa','Variables','Bucles','Condiciones','Funciones'];
+const CONCEPTOS = ['Secuencia','Programa','Variables','Bucles','Condiciones','Funciones'];
+
+// Nivel del alumno de 1 a 10: pesa los ejercicios completados (hasta 6 puntos) y el acierto (hasta 3)
+const nivelDe = a => Math.max(1, Math.min(10, Math.round(1 + a.hechos + a.acierto * 3)));
+const media = arr => arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : 0;
+const banda = n => n <= 3 ? 'bajo' : n <= 6 ? 'medio' : 'alto';
+const motivos = a => { const m = []; if(nivelDe(a) <= 3) m.push(['mal', `Nivel ${nivelDe(a)}/10`]); if(a.ultima >= 7) m.push(['aviso', `${a.ultima} días sin jugar`]); if(a.acierto < .6) m.push(['aviso', `Acierto ${Math.round(a.acierto * 100)}%`]); return m; };
+const necesitaAtencion = a => nivelDe(a) <= 3 || a.ultima >= 7;
+const color = nombre => `hsl(${[...nombre].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 55% 48%)`;
+
+function stats(alumnos){
+  const n = alumnos.length;
+  const errores = {}; Object.keys(ERR).forEach(k => { errores[k] = alumnos.reduce((s, a) => s + (a.err[k] || 0), 0); });
+  const niveles = alumnos.map(nivelDe);
+  return {
+    n, alumnos,
+    nivelMedio: media(niveles), acierto: media(alumnos.map(a => a.acierto)) * 100,
+    dist: [niveles.filter(x => x <= 3).length, niveles.filter(x => x > 3 && x <= 6).length, niveles.filter(x => x > 6).length],
+    errores, semanas: Array.from({length:8}, (_, i) => alumnos.reduce((s, a) => s + a.semanas[i], 0)),
+    atencion: alumnos.filter(necesitaAtencion),
+  };
+}
+const claseDe = id => CLASES.find(c => c.id === id);
+const todos = () => CLASES.flatMap(c => c.alumnos.map(a => Object.assign({clase:c}, a)));
+
+/* ---------- Piezas de interfaz ---------- */
+const nivelHtml = n => `<span class="nivel ${banda(n)}" title="Nivel ${n} de 10"><b>${n}</b><small>/10</small></span>`;
+const barra = (p, cls = '') => `<div class="barra ${cls}" aria-hidden="true"><i style="--p:${Math.max(0, Math.min(100, Math.round(p)))}%"></i></div>`;
+function spark(arr){
+  const w = 160, h = 40, max = Math.max(...arr, 1);
+  const pts = arr.map((v, i) => `${(i / (arr.length - 1) * w).toFixed(1)},${(h - 4 - v / max * (h - 10)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Intentos en las últimas ${arr.length} semanas, de ${arr[0]} a ${arr[arr.length - 1]}"><polygon class="area" points="${pts} ${w},${h} 0,${h}"/><polyline class="linea" points="${pts}"/></svg>`;
+}
+function erroresHtml(errores, max = 6){
+  const lista = Object.entries(errores).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, max);
+  if(!lista.length) return '<p class="vacio">Sin errores registrados.</p>';
+  const tope = lista[0][1];
+  return lista.map(([k, v]) => `<div class="fila-barra"><span>${esc(ERR[k])}</span>${barra(v / tope * 100, k === 'desastres' ? 'rojo' : '')}<span>${v}</span></div>`).join('');
+}
+function toast(msg){ const el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
+const ir = h => { location.hash = h; };
+
+/* ---------- Vista: clases ---------- */
+function vistaClases(){
+  $('#vista').innerHTML = `
+    <div class="tablon"><h1>Mis clases</h1><p>${CLASES.length} clases · ${todos().length} alumnos</p></div>
+    <div class="clases" role="list">${CLASES.map(c => {
+      const s = stats(c.alumnos);
+      return `<button type="button" class="clase" role="listitem" data-ir="#/clase/${c.id}">
+        <div class="fila"><h3>${esc(c.nombre)}</h3>${nivelHtml(Math.round(s.nivelMedio))}</div>
+        <div class="fila"><small>${s.n} alumnos</small><small>Nivel medio ${s.nivelMedio.toFixed(1)}</small></div>
+        ${barra(s.nivelMedio * 10)}
+        <div class="fila"><small>Acierto ${Math.round(s.acierto)}%</small>${s.atencion.length ? `<span class="chip aviso">${s.atencion.length} en atención</span>` : '<span class="chip bien">Todo bien</span>'}</div>
+      </button>`; }).join('')}</div>
+    <p class="pie-nota">Abre una clase para ver a sus alumnos. Crear y editar clases llegará con el servidor.</p>`;
+}
+
+/* ---------- Vista: una clase ---------- */
+let orden = 'nivel';
+function vistaClase(c){
+  const s = stats(c.alumnos);
+  const lista = c.alumnos.map(a => Object.assign({nivel:nivelDe(a)}, a)).sort((a, b) => orden === 'nivel' ? b.nivel - a.nivel || a.nombre.localeCompare(b.nombre) : a.nombre.localeCompare(b.nombre));
+  $('#vista').innerHTML = `
+    <nav class="migas" aria-label="Ruta"><a data-ir="#/">Clases</a> › <b>${esc(c.nombre)}</b></nav>
+    <div class="tablon"><h1>${esc(c.nombre)}</h1><p>${s.n} alumnos · nivel medio ${s.nivelMedio.toFixed(1)}/10</p></div>
+    <div class="dos">
+      <section class="tarjeta" aria-labelledby="t-al">
+        <h2 id="t-al">Alumnos <span class="segmentado" role="group" aria-label="Ordenar por">
+          <button type="button" data-orden="nivel" aria-pressed="${orden === 'nivel'}">Nivel</button>
+          <button type="button" data-orden="nombre" aria-pressed="${orden === 'nombre'}">Nombre</button></span></h2>
+        <ul class="alumnos">${lista.map(a => `<li><button type="button" class="alumno" data-ir="#/alumno/${c.id}/${a.id}">
+          <span class="avatar" style="--av:${color(a.nombre)}">${esc(a.nombre[0])}</span>
+          <span class="nom"><b>${esc(a.nombre)}</b><small>${a.ultima === 0 ? 'Jugó hoy' : `Hace ${a.ultima} días`} · acierto ${Math.round(a.acierto * 100)}%</small></span>
+          <span class="nv">${nivelHtml(a.nivel)}${barra(a.nivel * 10, a.nivel <= 3 ? 'rojo' : a.nivel > 6 ? 'mint' : '')}</span></button></li>`).join('')}</ul>
+        <p class="pie-nota">El nivel (1–10) suma los ejercicios completados y el acierto de cada alumno.</p>
+      </section>
+      <section class="tarjeta" aria-labelledby="t-rc">
+        <h2 id="t-rc">Rendimiento de la clase</h2>
+        <div class="baldosas">
+          <div class="dato"><b>${s.nivelMedio.toFixed(1)}</b><span>Nivel medio</span></div>
+          <div class="dato"><b>${Math.round(s.acierto)}%</b><span>Acierto</span></div>
+          <div class="dato"><b>${s.atencion.length}</b><span>En atención</span></div>
+        </div>
+        <h3>Alumnos por nivel</h3>
+        <div class="fila-barra"><span>Bajo (1–3)</span>${barra(s.dist[0] / s.n * 100, 'rojo')}<span>${s.dist[0]}</span></div>
+        <div class="fila-barra"><span>Medio (4–6)</span>${barra(s.dist[1] / s.n * 100)}<span>${s.dist[1]}</span></div>
+        <div class="fila-barra"><span>Alto (7–10)</span>${barra(s.dist[2] / s.n * 100, 'mint')}<span>${s.dist[2]}</span></div>
+        <h3>Actividad · 8 semanas</h3>${spark(s.semanas)}
+        <h3>Errores más comunes</h3>${erroresHtml(s.errores, 4)}
+      </section>
+    </div>`;
+  document.querySelectorAll('[data-orden]').forEach(b => b.addEventListener('click', () => { orden = b.dataset.orden; vistaClase(c); }));
+}
+
+/* ---------- Vista: un alumno ---------- */
+const nivelesAdaptados = () => leer('cooking.nivelesAdaptados', {});
+function sugerencia(a){
+  const top = Object.entries(a.err).sort((x, y) => y[1] - x[1])[0];
+  const MAP = {
+    destino:{c:'Secuencia', t:'Di siempre dónde', o:'Prepara la sartén: echa el aceite y las patatas diciendo siempre en qué sitio.', p:'Recuerda: «echa el aceite en la sartén».'},
+    sitio:{c:'Secuencia', t:'Primero ve al sitio', o:'Recorre la cocina: ve a cada mueble antes de coger o dejar algo.', p:'Empieza cada paso con «ve a…».'},
+    manos:{c:'Secuencia', t:'Una cosa cada vez', o:'Cambia de ingrediente dejando siempre lo que llevas antes de coger lo siguiente.', p:'Usa «deja … en …» antes de «coge …».'},
+    vocabulario:{c:'Programa', t:'Órdenes que entiende', o:'Escribe tres órdenes en un solo mensaje usando solo los verbos de la ayuda.', p:'Escribe «ayuda» para ver ejemplos.'},
+    detalle:{c:'Programa', t:'Qué exactamente', o:'Enciende el fuego y remueve las patatas nombrando siempre el objeto.', p:'«remueve las patatas», no solo «remueve».'},
+    desastres:{c:'Condiciones', t:'Comprueba antes de actuar', o:'Da la vuelta a la tortilla solo si está cuajada, usando «si».', p:'«si la tortilla está cuajada, dale la vuelta a la tortilla».'},
+  };
+  const m = MAP[top[0]];
+  return {titulo:m.t, concepto:m.c, objetivo:m.o, pista:m.p, dificultad:Math.max(1, Math.min(10, nivelDe(a)))};
+}
+function vistaAlumno(c, a){
+  const nivel = nivelDe(a), creados = nivelesAdaptados()[a.id] || [];
+  $('#vista').innerHTML = `
+    <nav class="migas" aria-label="Ruta"><a data-ir="#/">Clases</a> › <a data-ir="#/clase/${c.id}">${esc(c.nombre)}</a> › <b>${esc(a.nombre)}</b></nav>
+    <div class="tablon"><div style="display:flex;align-items:center;gap:14px"><span class="avatar grande" style="--av:${color(a.nombre)}">${esc(a.nombre[0])}</span><div><h1>${esc(a.nombre)}</h1><p>${esc(c.nombre)}</p></div></div>${nivelHtml(nivel)}</div>
+    <div class="dos">
+      <section class="tarjeta" aria-labelledby="t-rend">
+        <h2 id="t-rend">Rendimiento</h2>
+        <div class="baldosas">
+          <div class="dato"><b>${nivel}/10</b><span>Nivel</span></div>
+          <div class="dato"><b>${Math.round(a.acierto * 100)}%</b><span>Acierto</span></div>
+          <div class="dato"><b>${a.intentos}</b><span>Órdenes</span></div>
+          <div class="dato"><b>${a.ultima === 0 ? 'Hoy' : `${a.ultima} d`}</b><span>Última vez</span></div>
+        </div>
+        ${motivos(a).length ? `<div class="mot" style="display:flex;gap:6px;flex-wrap:wrap">${motivos(a).map(([t, x]) => `<span class="chip ${t}">${esc(x)}</span>`).join('')}</div>` : ''}
+        <h3>Ejercicios</h3>
+        <ol class="lecciones">${EJERCICIOS.map((n, i) => `<li class="${i < a.hechos ? 'hecha' : i === a.hechos ? 'actual' : ''}"><span class="num">${i < a.hechos ? '✓' : i + 1}</span><b>${n}</b></li>`).join('')}</ol>
+        <h3>Actividad · 8 semanas</h3>${spark(a.semanas)}
+        <h3>Dónde se equivoca</h3>${erroresHtml(a.err)}
+        <h3>Análisis <span class="chip">Gemini · sin conectar</span></h3>
+        <p class="pie-nota">Cuando el servidor esté listo, Gemini resumirá aquí sus puntos fuertes y débiles. De momento, mira los errores de arriba.</p>
+      </section>
+      <section class="tarjeta" aria-labelledby="t-niv">
+        <h2 id="t-niv">Niveles adaptados <span class="chip aviso">Para ${esc(a.nombre)}</span></h2>
+        <form class="formulario" id="form-nivel" novalidate>
+          <div class="campo"><label for="lv-titulo">Título</label><input type="text" id="lv-titulo" maxlength="60" placeholder="p. ej. Di siempre dónde"><span class="error-campo" id="e-titulo" hidden></span></div>
+          <div class="dos-campos">
+            <div class="campo"><label for="lv-concepto">Concepto</label><select id="lv-concepto">${CONCEPTOS.map(x => `<option>${x}</option>`).join('')}</select></div>
+            <div class="campo"><label for="lv-limite">Límite de órdenes (opcional)</label><input type="number" id="lv-limite" min="1" max="99" placeholder="sin límite"></div>
+          </div>
+          <div class="campo"><label for="lv-dif">Dificultad</label><div class="dif"><input type="range" id="lv-dif" min="1" max="10" value="${nivel}"><span class="nivel ${banda(nivel)}" id="lv-dif-n"><b>${nivel}</b><small>/10</small></span></div></div>
+          <div class="campo"><label for="lv-objetivo">Qué tiene que conseguir</label><textarea id="lv-objetivo" maxlength="240" placeholder="p. ej. Echa el aceite y las patatas diciendo siempre dónde."></textarea><span class="error-campo" id="e-objetivo" hidden></span></div>
+          <div class="campo"><label for="lv-pista">Pista inicial (opcional)</label><input type="text" id="lv-pista" maxlength="120" placeholder="p. ej. «echa el aceite en la sartén»"></div>
+          <label class="marcar"><input type="checkbox" id="lv-sinpistas"><span>Sin pistas automáticas del chef en este nivel</span></label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="submit" class="boton principal">Crear nivel</button>
+            <button type="button" class="boton" id="sugerir" title="Rellena el formulario según sus errores más frecuentes">Sugerir según sus errores</button>
+          </div>
+        </form>
+        <h3>Creados <span class="chip">${creados.length}</span></h3>
+        ${creados.length ? `<ul class="comandas">${creados.map(n => `<li><div class="cab"><span>${esc(n.titulo)}</span><span>${n.dificultad}/10</span></div>
+          <div class="meta"><span>${esc(n.concepto)}</span>${n.limite ? `<span>Máx. ${n.limite} órdenes</span>` : ''}${n.sinPistas ? '<span>Sin pistas</span>' : ''}</div>
+          <p>${esc(n.objetivo)}</p>${n.pista ? `<p class="pista">Pista: ${esc(n.pista)}</p>` : ''}
+          <button type="button" data-quitar="${esc(n.id)}">Quitar</button></li>`).join('')}</ul>` : '<p class="vacio">Aún no hay niveles para este alumno.</p>'}
+        <p class="pie-nota">Se guardan en este navegador. El alumno todavía no los ve: llegarán a su zona cuando exista el servidor.</p>
+      </section>
+    </div>`;
+  const dif = $('#lv-dif'), difN = $('#lv-dif-n');
+  dif.addEventListener('input', () => { const n = +dif.value; difN.className = `nivel ${banda(n)}`; difN.innerHTML = `<b>${n}</b><small>/10</small>`; });
+  $('#sugerir').addEventListener('click', () => {
+    const s = sugerencia(a);
+    $('#lv-titulo').value = s.titulo; $('#lv-concepto').value = s.concepto; $('#lv-objetivo').value = s.objetivo; $('#lv-pista').value = s.pista;
+    dif.value = s.dificultad; dif.dispatchEvent(new Event('input')); toast('Sugerencia rellenada: revísala antes de crear el nivel');
+  });
+  $('#form-nivel').addEventListener('submit', e => {
+    e.preventDefault();
+    const titulo = $('#lv-titulo').value.trim(), objetivo = $('#lv-objetivo').value.trim();
+    $('#e-titulo').hidden = titulo.length >= 3; $('#e-titulo').textContent = 'Escribe un título de al menos 3 letras.';
+    $('#e-objetivo').hidden = objetivo.length >= 8; $('#e-objetivo').textContent = 'Cuéntale al alumno qué tiene que conseguir (mínimo 8 letras).';
+    if(titulo.length < 3 || objetivo.length < 8) return (titulo.length < 3 ? $('#lv-titulo') : $('#lv-objetivo')).focus();
+    const todosN = nivelesAdaptados(), lista = todosN[a.id] || [];
+    lista.unshift({id:'n' + Date.now().toString(36), titulo, concepto:$('#lv-concepto').value, dificultad:+dif.value, objetivo, pista:$('#lv-pista').value.trim(), sinPistas:$('#lv-sinpistas').checked, limite:+$('#lv-limite').value || null, creado:new Date().toISOString().slice(0, 10)});
+    todosN[a.id] = lista; guardar('cooking.nivelesAdaptados', todosN);
+    toast(`Nivel «${titulo}» creado para ${a.nombre}`); vistaAlumno(c, a);
+  });
+  document.querySelectorAll('[data-quitar]').forEach(b => b.addEventListener('click', () => {
+    const todosN = nivelesAdaptados(); todosN[a.id] = (todosN[a.id] || []).filter(n => n.id !== b.dataset.quitar); guardar('cooking.nivelesAdaptados', todosN);
+    toast('Nivel quitado'); vistaAlumno(c, a);
+  }));
+}
+
+/* ---------- Lateral: seguimiento general de todas las clases ---------- */
+function pintarGeneral(){
+  const all = todos(), s = stats(all);
+  const peor = all.filter(necesitaAtencion).sort((x, y) => nivelDe(x) - nivelDe(y) || y.ultima - x.ultima).slice(0, 4);
+  $('#general').innerHTML = `
+    <section class="tarjeta" aria-labelledby="t-gen">
+      <h2 id="t-gen">Seguimiento general</h2>
+      <div class="baldosas">
+        <div class="dato"><b>${CLASES.length}</b><span>Clases</span></div>
+        <div class="dato"><b>${s.n}</b><span>Alumnos</span></div>
+        <div class="dato"><b>${s.nivelMedio.toFixed(1)}</b><span>Nivel medio</span></div>
+        <div class="dato"><b>${Math.round(s.acierto)}%</b><span>Acierto</span></div>
+      </div>
+      <h3>Por clase</h3>
+      ${CLASES.map(c => { const t = stats(c.alumnos); return `<button type="button" class="alumno" style="grid-template-columns:1fr auto" data-ir="#/clase/${c.id}"><span class="nom"><b>${esc(c.nombre)}</b>${barra(t.nivelMedio * 10, t.nivelMedio <= 3 ? 'rojo' : t.nivelMedio > 6 ? 'mint' : '')}</span>${nivelHtml(Math.round(t.nivelMedio))}</button>`; }).join('')}
+      <h3>Actividad · 8 semanas</h3>${spark(s.semanas)}
+    </section>
+    <section class="tarjeta" aria-labelledby="t-aten">
+      <h2 id="t-aten">Necesitan atención <span class="chip ${all.filter(necesitaAtencion).length ? 'aviso' : 'bien'}">${all.filter(necesitaAtencion).length}</span></h2>
+      ${peor.length ? `<ul class="atencion">${peor.map(a => `<li><button type="button" data-ir="#/alumno/${a.clase.id}/${a.id}"><b>${esc(a.nombre)} <small style="color:var(--suave);font-weight:400">· ${esc(a.clase.nombre)}</small></b><span class="mot">${motivos(a).map(([t, x]) => `<span class="chip ${t}">${esc(x)}</span>`).join('')}</span></button></li>`).join('')}</ul>` : '<p class="vacio">Nadie necesita atención ahora mismo.</p>'}
+    </section>
+    <section class="tarjeta" aria-labelledby="t-err">
+      <h2 id="t-err">Errores más comunes</h2>${erroresHtml(s.errores, 4)}
+    </section>`;
+}
+
+/* ---------- Rutas y ajustes ---------- */
+function pintar(){
+  const [tipo, x, y] = location.hash.replace(/^#\/?/, '').split('/');
+  const c = claseDe(x), a = c && c.alumnos.find(z => z.id === y);
+  if(tipo === 'alumno' && a) vistaAlumno(c, a);
+  else if(tipo === 'clase' && c) vistaClase(c);
+  else vistaClases();
+  pintarGeneral(); window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-ir]'); if(t) ir(t.dataset.ir); });
+addEventListener('hashchange', pintar);
+
+const ajustes = Object.assign({tema:'oscuro', texto:'normal'}, leer('cooking.ajustes', {}));
+const aplicarTema = () => { document.documentElement.dataset.tema = ajustes.tema === 'claro' ? 'claro' : 'oscuro'; document.documentElement.dataset.texto = ajustes.texto; $('#tema').textContent = ajustes.tema === 'claro' ? 'Tema: claro' : 'Tema: oscuro'; };
+$('#tema').addEventListener('click', () => { ajustes.tema = ajustes.tema === 'claro' ? 'oscuro' : 'claro'; guardar('cooking.ajustes', Object.assign(leer('cooking.ajustes', {}), {tema:ajustes.tema})); aplicarTema(); });
+$('#salir').addEventListener('click', () => { try{ sessionStorage.removeItem('cocina.rol'); }catch(e){} location.href = 'login.html'; });
+aplicarTema(); pintar();
+})();
+</script>
+</body>
+</html>
