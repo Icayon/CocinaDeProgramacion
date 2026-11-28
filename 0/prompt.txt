@@ -1,0 +1,66 @@
+<pasted_content id="560b">
+Lee README.md, docs/ARQUITECTURA.md, docs/API.md y el código de server/ antes
+de empezar.
+
+CONTEXTO: primera versión de la demo. Ya tenemos simulador, recetas e
+intentos con sus fallos en Tiger. Esta fase es el TUTOR: pistas de Gemini que
+guían al alumno sin darle la solución, cada vez más directas cuanto más falla.
+Gemini NUNCA decide si el programa está bien: eso ya lo hace el simulador.
+Sencillo antes que completo.
+
+QUÉ NECESITO:
+1. Migración V4:
+   - instrucciones_profesor: alumno, profesor, texto, creado_en (vale la más
+     reciente de cada alumno). En esta fase solo se leen; el endpoint para
+     escribirlas llega en la fase siguiente.
+   - pistas: alumno, receta, intento, nivel, texto, concepto, origen
+     (gemini o predefinida), creado_en. Hypertable sobre creado_en.
+2. Cliente de Gemini con el SDK oficial de Google para Java
+   (com.google.genai:google-genai), usando GEMINI_API_KEY y GEMINI_MODEL de
+   la configuración. Detrás de una interfaz, para poder probar sin Gemini.
+   Tiempo máximo de respuesta de unos 10 segundos.
+3. POST /api/pistas (solo alumno) {recetaId}:
+   - usa el ÚLTIMO intento fallido del alumno en esa receta (si no hay
+     ninguno, 409 con un mensaje claro);
+   - nivel según los fallos del alumno en esa receta: 1-2 fallos → nivel 1
+     (una pregunta general que le haga pensar), 3-4 → nivel 2 (más concreta,
+     sobre el tipo de error), 5 o más → nivel 3 (le dice qué paso revisar);
+   - el prompt a Gemini incluye: título y objetivo de la receta, el programa
+     del alumno, el paso y el mensaje del error, el nivel, y las
+     instrucciones del profesor para ese alumno si las hay;
+   - Gemini responde en JSON estructurado {pista, concepto};
+   - responde {pista, nivel, concepto, origen}.
+4. Que NUNCA dé la solución:
+   - en el prompt: prohibido escribir el programa corregido o la secuencia
+     de instrucciones correcta; como mucho nombrar UNA instrucción en el
+     nivel 3;
+   - en el servidor: si la pista nombra 3 o más instrucciones, se descarta y
+     se usa la pista predefinida.
+5. Pistas predefinidas por tipo de error y nivel, en español, para cuando
+   Gemini falle, tarde demasiado o la pista se descarte. La demo nunca debe
+   quedarse colgada.
+6. Guardar cada pista en la tabla pistas.
+7. Tests sin llamar a Gemini (cliente falso): niveles 1, 2 y 3, que se
+   aplican las instrucciones del profesor en el prompt, que una pista con la
+   solución se descarta, que si Gemini falla sale la predefinida, 409 sin
+   fallos y 403 para el profesor.
+8. server/requests.http y docs/API.md con POST /api/pistas y ejemplos.
+
+REGLAS:
+- Primero dime el plan en 10-15 líneas y espera mi "ok".
+- Nombres en español. No abras ni muestres el .env (el servidor ya lee la
+  clave de Gemini; tú no la necesitas ver).
+- Al terminar: todos los tests en verde, prueba UNA vez contra Gemini y Tiger
+  de verdad arrancando el servidor (con el intento fallido de ana), aplica la
+  V4 (servicio DEV), CHANGELOG.md y fila en docs/AGENTES.md.
+- No hagas commit: lo hago yo.
+</pasted_content id="560b">
+
+---
+
+<pasted_content id="560b">
+Ok, adelante con todo, incluido el punto 1 (fusionaré la fase 2 en main
+después). Una cosa: si en la prueba real Gemini dice que el modelo de
+GEMINI_MODEL no existe o no está disponible, no lo cambies tú: dímelo y
+lo cambio yo en el .env.
+</pasted_content id="560b">
