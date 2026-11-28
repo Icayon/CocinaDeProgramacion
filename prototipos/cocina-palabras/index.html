@@ -103,9 +103,9 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
           mask:linear-gradient(135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(-135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(#000,#000) 0 0/100% 4px no-repeat;}
 
 /* ---- logros: carteles de madera colgados con cadenas ---- */
-.signs{
+.signs{   /* arriba a la izquierda: la derecha es de la rata */
   position:fixed;z-index:24;top:0;
-  right:max(24px, env(safe-area-inset-right,0px));
+  left:max(24px, env(safe-area-inset-left,0px));
   width:250px;pointer-events:none;
 }
 .sign{
@@ -150,12 +150,12 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
   100%{transform:translateY(-130%) rotate(0)}
 }
 
-/* ---- chat flotante, dos columnas ---- */
+/* ---- chat flotante (solo la conversación; la rata va en su propio panel) ---- */
 .chat{
   position:fixed;z-index:25;
   right:max(16px, env(safe-area-inset-right,0px));
   bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
-  width:min(800px, calc(100vw - 32px));
+  width:min(760px, calc(100vw - 32px));
   background:var(--glass);
   border:1px solid var(--glass-line);border-radius:14px;
   backdrop-filter:blur(10px) saturate(1.2);
@@ -179,14 +179,14 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
   font:inherit;font-size:14px;line-height:1;width:28px;height:24px;
   background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--glass-line);border-radius:6px;cursor:pointer;
 }
-.chat-body{display:grid;grid-template-columns:1fr 1fr}
+.chat-body{display:grid;grid-template-columns:1fr}
 .chat.min .chat-body{display:none}
 .chat.min .chat-bar{border-bottom:0}
 .pane{padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}
 .pane + .pane{border-left:1px solid var(--glass-line)}
 .pane-title{display:flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .badge{font-size:9.5px;letter-spacing:.08em;padding:2px 6px;border-radius:999px;border:1px solid var(--glass-line);color:var(--muted)}
-.log{height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.45;color:var(--muted);scrollbar-width:thin}
+.log{height:96px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.45;color:var(--muted);scrollbar-width:thin}
 .log .you{color:var(--mint);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .log .you .txt::before{content:"› "}
 .log .you.undone .txt{text-decoration:line-through;opacity:.5}
@@ -222,31 +222,40 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 .notes-input{display:flex;gap:8px}
 .notes-input input{flex:1;min-width:0;font:inherit;font-size:14px;background:rgba(8,11,22,.4);color:var(--muted);border:1px dashed var(--glass-line);border-radius:8px;padding:9px 12px;cursor:not-allowed}
 
-/* ---- Little JetMouse (el chef rata) ---- */
-.tabs{display:flex;gap:6px;align-items:center}
-.tab{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--glass-line)}
-.tab.on{color:var(--ink);background:rgba(255,201,60,.12);border-color:rgba(255,201,60,.45)}
-.tab.off{color:#6d769a;cursor:not-allowed;display:flex;align-items:center;gap:6px}
-.chef{display:grid;grid-template-columns:92px 1fr;gap:10px;height:262px;min-height:0}
-.rat{align-self:end;height:132px;transform-origin:50% 100%;animation:rat-idle 3.2s ease-in-out infinite}
-.rat .eyes{transform-origin:60px 64px;animation:blink 4.5s infinite}
+/* ---- Little JetMouse: círculo fijo arriba a la derecha + bocadillo de ayuda ---- */
+.raton{
+  position:fixed;z-index:25;
+  top:calc(env(safe-area-inset-top,0px) + 8px);
+  right:max(16px, env(safe-area-inset-right,0px));
+  display:flex;align-items:center;gap:10px;pointer-events:none;
+}
+.raton > *{pointer-events:auto}
+.raton-circulo{background:none;border:0;padding:0;cursor:pointer;border-radius:50%;filter:drop-shadow(0 4px 8px #0006)}
+.rat{display:block;width:92px;height:115px;transform-origin:50% 100%;animation:rat-idle 3.2s ease-in-out infinite}
+.rat svg{display:block;overflow:visible}
+.rat .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
 .rat .mouth-open{display:none}
-.rat.talking .mouth-open{display:block;animation:talk .22s steps(2) infinite}
+.rat.talking .mouth-open{display:block;transform-box:fill-box;transform-origin:center;animation:talk .22s steps(2) infinite}
 .rat.talking .mouth-closed{display:none}
-.rat.talking .spoon{transform-origin:88px 120px;animation:stir .6s ease-in-out infinite alternate}
+.rat.talking .spoon{transform-box:fill-box;transform-origin:50% 100%;animation:stir .6s ease-in-out infinite alternate}
 @keyframes rat-idle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-1.5deg)}}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes talk{0%{transform:scaleY(1)}100%{transform:scaleY(.3)}}
 @keyframes stir{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
-.chef-talk{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
-.chef-level{display:flex;flex-direction:column;gap:1px;font-size:11px;color:var(--muted)}
-.chef-level b{color:var(--yolk);font-weight:600;letter-spacing:.08em}
-.chef-log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
-.chef-log .msg{background:rgba(255,255,255,.06);border:1px solid var(--glass-line);border-radius:4px 10px 10px 10px;padding:7px 10px;font-size:12.5px;line-height:1.45;color:var(--muted)}
-.chef-log .msg.now{color:var(--ink);background:rgba(255,255,255,.1)}
-.chef-log .msg.hint.now{border-color:rgba(255,201,60,.5)}
-.chef-log .msg.ok.now{border-color:rgba(116,230,201,.55)}
-@media (prefers-reduced-motion: reduce){ .rat,.rat .eyes,.rat.talking .mouth-open,.rat.talking .spoon{animation:none} }
+.raton-bocadillo{
+  position:relative;max-width:290px;margin-top:22px;
+  background:var(--glass);border:1px solid var(--glass-line);border-radius:12px;
+  backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);
+  box-shadow:0 8px 20px #0006;
+  padding:9px 12px;display:flex;flex-direction:column;gap:8px;
+  font-size:12.5px;line-height:1.45;color:var(--ink);
+}
+.raton-bocadillo::after{content:"";position:absolute;right:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-right:0;border-left-color:var(--glass-line)}
+.raton-bocadillo p{margin:0}
+.raton-botones{display:flex;gap:6px;flex-wrap:wrap}
+.raton-botones button{font:inherit;font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--glass-line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.raton-botones button:first-child{color:#2b1f00;background:var(--yolk);border-color:var(--yolk)}
+.rat .eyes,.rat.talking .mouth-open,.rat.talking .spoon{animation:none} }
 
 /* ---- overlays 2D sobre la escena 3D ---- */
 .bubble{
@@ -274,16 +283,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 .win button.ghost{background:transparent;color:var(--thermal-ink);border:1.5px solid #b9bbc2}
 .win button{font-family:var(--f-mono);font-weight:600;font-size:13px;background:var(--yolk);color:#2b1f00;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
 
-@media (max-width:760px){
-  .chat-body{grid-template-columns:1fr}
-  .pane + .pane{border-left:0;border-top:1px solid var(--glass-line)}
-  .chef{height:auto;grid-template-columns:64px 1fr}
-  .rat{height:92px}
-  .chef-log{max-height:120px}
-  .log{height:110px}
-  .signs{right:auto;left:16px;width:200px}
-  .board strong{font-size:17px}
-}
+
 @media (prefers-reduced-motion: reduce){
   .ticket.printing,.ticket.tearing{animation-duration:.01s}
   .sign{animation-name:sign-fade}
@@ -332,52 +332,55 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
         <button type="submit">Decir</button>
       </form>
     </div>
-    <div class="pane chef-pane">
-      <div class="tabs">
-        <span class="tab on">Little JetMouse</span>
-        <span class="tab off" aria-disabled="true" title="Próximamente">Comentarios <span class="badge">Próximamente</span></span>
-      </div>
-      <div class="chef">
-        <div class="rat" id="rat" aria-hidden="true">
-          <svg viewBox="0 0 120 150" width="100%" height="100%">
-            <path class="tail" d="M88 128 C 112 128, 116 104, 102 96 C 92 90, 86 102, 96 106" fill="none" stroke="#e6a3a8" stroke-width="5" stroke-linecap="round"/>
-            <ellipse cx="60" cy="118" rx="30" ry="27" fill="#8a7d72"/>
-            <ellipse cx="60" cy="124" rx="18" ry="17" fill="#d9cdbf"/>
-            <ellipse cx="44" cy="143" rx="10" ry="5" fill="#e6a3a8"/>
-            <ellipse cx="76" cy="143" rx="10" ry="5" fill="#e6a3a8"/>
-            <g class="spoon"><rect x="86" y="80" width="5" height="44" rx="2" fill="#a8743f" transform="rotate(18 88 102)"/><ellipse cx="96" cy="78" rx="8" ry="11" fill="#c08a52" transform="rotate(18 96 78)"/></g>
-            <ellipse cx="88" cy="110" rx="8" ry="7" fill="#9a8c80"/>
-            <ellipse cx="32" cy="110" rx="8" ry="7" fill="#9a8c80"/>
-            <path d="M42 92 L78 92 L60 108 Z" fill="#ffc93c"/>
-            <circle cx="33" cy="50" r="15" fill="#9a8c80"/><circle cx="33" cy="50" r="9" fill="#e6a3a8"/>
-            <circle cx="87" cy="50" r="15" fill="#9a8c80"/><circle cx="87" cy="50" r="9" fill="#e6a3a8"/>
-            <ellipse cx="60" cy="68" rx="27" ry="24" fill="#9a8c80"/>
-            <ellipse cx="60" cy="80" rx="14" ry="10" fill="#b8ab9f"/>
-            <g class="eyes"><circle cx="50" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="70" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="51.5" cy="62.5" r="1.3" fill="#fff"/><circle cx="71.5" cy="62.5" r="1.3" fill="#fff"/></g>
-            <ellipse cx="60" cy="75" rx="4.5" ry="3.5" fill="#d9707c"/>
-            <g stroke="#5b5048" stroke-width="1.2" stroke-linecap="round"><path d="M50 78 L30 74"/><path d="M50 81 L29 83"/><path d="M70 78 L90 74"/><path d="M70 81 L91 83"/></g>
-            <path class="mouth-closed" d="M55 85 Q60 89 65 85" fill="none" stroke="#5b5048" stroke-width="1.6" stroke-linecap="round"/>
-            <ellipse class="mouth-open" cx="60" cy="86.5" rx="4" ry="3" fill="#5b2a32"/>
-            <defs><linearGradient id="jbHat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#ff318c"/><stop offset="1" stop-color="#8b3dff"/></linearGradient></defs>
-            <g class="hat"><title>Little JetMouse</title>
-              <circle cx="47" cy="27" r="10" fill="url(#jbHat)"/>
-              <circle cx="73" cy="27" r="10" fill="url(#jbHat)"/>
-              <circle cx="60" cy="20" r="13" fill="url(#jbHat)"/>
-              <ellipse cx="55" cy="15" rx="5" ry="3" fill="#fff" opacity=".28"/>
-              <rect x="42" y="34" width="36" height="12" rx="3" fill="#1b1b22"/>
-              <text x="60" y="42.6" text-anchor="middle" font-family="'JetBrains Mono', Arial, sans-serif" font-weight="700" font-size="7" fill="#fff">JB</text>
-              <rect x="55.6" y="44" width="4.6" height="0.9" fill="#fff"/>
-            </g>
-          </svg>
-        </div>
-        <div class="chef-talk">
-          <div class="chef-level"><b id="chef-level">NIVEL 1 · SECUENCIA</b><span id="chef-analogy"></span></div>
-          <div class="chef-log" id="chef-log" aria-live="polite"></div>
-        </div>
-      </div>
-    </div>
   </div>
 </section>
+
+<!-- Little JetMouse: un círculo fijo arriba a la derecha con su cabeza (el gorro asoma por arriba).
+     No habla sola: tras dos órdenes con fallos ofrece ayuda en un bocadillo. Pulsarla o escribir «pista» también la pide. -->
+<aside class="raton" id="raton" aria-label="Little JetMouse">
+  <div class="raton-bocadillo" id="raton-bocadillo" role="status" aria-live="polite" hidden>
+    <p id="raton-texto"></p>
+    <div class="raton-botones" id="raton-botones"></div>
+  </div>
+  <button type="button" class="raton-circulo" id="pedir-ayuda" title="Pedir una pista" aria-label="Pedir una pista a Little JetMouse">
+    <span class="rat" id="rat" aria-hidden="true">
+      <svg viewBox="16 2 88 110" width="100%" height="100%">
+        <defs>
+          <linearGradient id="jbHat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#ff318c"/><stop offset="1" stop-color="#8b3dff"/></linearGradient>
+          <clipPath id="circuloRata"><circle cx="60" cy="70" r="38"/></clipPath>
+        </defs>
+        <circle cx="60" cy="70" r="38" fill="#2a3150"/>
+        <g clip-path="url(#circuloRata)">
+          <ellipse cx="60" cy="118" rx="30" ry="27" fill="#8a7d72"/>
+          <ellipse cx="60" cy="124" rx="18" ry="17" fill="#d9cdbf"/>
+          <g class="spoon"><rect x="86" y="80" width="5" height="44" rx="2" fill="#a8743f" transform="rotate(18 88 102)"/><ellipse cx="96" cy="78" rx="8" ry="11" fill="#c08a52" transform="rotate(18 96 78)"/></g>
+          <ellipse cx="88" cy="110" rx="8" ry="7" fill="#9a8c80"/>
+          <ellipse cx="32" cy="110" rx="8" ry="7" fill="#9a8c80"/>
+          <path d="M42 92 L78 92 L60 108 Z" fill="#ffc93c"/>
+          <circle cx="33" cy="50" r="15" fill="#9a8c80"/><circle cx="33" cy="50" r="9" fill="#e6a3a8"/>
+          <circle cx="87" cy="50" r="15" fill="#9a8c80"/><circle cx="87" cy="50" r="9" fill="#e6a3a8"/>
+          <ellipse cx="60" cy="68" rx="27" ry="24" fill="#9a8c80"/>
+          <ellipse cx="60" cy="80" rx="14" ry="10" fill="#b8ab9f"/>
+          <g class="eyes"><circle cx="50" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="70" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="51.5" cy="62.5" r="1.3" fill="#fff"/><circle cx="71.5" cy="62.5" r="1.3" fill="#fff"/></g>
+          <ellipse cx="60" cy="75" rx="4.5" ry="3.5" fill="#d9707c"/>
+          <g stroke="#5b5048" stroke-width="1.2" stroke-linecap="round"><path d="M50 78 L30 74"/><path d="M50 81 L29 83"/><path d="M70 78 L90 74"/><path d="M70 81 L91 83"/></g>
+          <path class="mouth-closed" d="M55 85 Q60 89 65 85" fill="none" stroke="#5b5048" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse class="mouth-open" cx="60" cy="86.5" rx="4" ry="3" fill="#5b2a32"/>
+        </g>
+        <circle cx="60" cy="70" r="38" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>
+        <g class="hat"><title>Little JetMouse</title>
+          <circle cx="47" cy="27" r="10" fill="url(#jbHat)"/>
+          <circle cx="73" cy="27" r="10" fill="url(#jbHat)"/>
+          <circle cx="60" cy="20" r="13" fill="url(#jbHat)"/>
+          <ellipse cx="55" cy="15" rx="5" ry="3" fill="#fff" opacity=".28"/>
+          <rect x="42" y="34" width="36" height="12" rx="3" fill="#1b1b22"/>
+          <text x="60" y="42.6" text-anchor="middle" font-family="'JetBrains Mono', Arial, sans-serif" font-weight="700" font-size="7" fill="#fff">JB</text>
+          <rect x="55.6" y="44" width="4.6" height="0.9" fill="#fff"/>
+        </g>
+      </svg>
+    </span>
+  </button>
+</aside>
 
 <div class="win" id="win" hidden>
   <div>
@@ -595,24 +598,6 @@ at(box(0.6, 0.06, 0.55, wood), 6.15, 0.5, -0.45);
 at(box(0.6, 0.7, 0.06, wood), 6.15, 0.85, -0.72);
 [[-0.25,-0.22],[0.25,-0.22],[-0.25,-0.68],[0.25,-0.68]].forEach(([dx,dz]) => at(box(0.05, 0.5, 0.05, wood), 6.15+dx, 0.25, dz));
 
-// pizarra de las variables (nivel 3): cada variable es un nombre con un valor apuntado
-const boardCanvas = document.createElement('canvas'); boardCanvas.width = 512; boardCanvas.height = 360;
-const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.encoding = THREE.sRGBEncoding;
-at(box(1.74, 1.26, 0.04, wood), 5.6, 2.55, -1.99);
-const pizarra = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.12), new THREE.MeshStandardMaterial({map:boardTex, roughness:.95}));
-pizarra.position.set(5.6, 2.55, -1.965); scene.add(pizarra);
-function drawPizarra(){
-  const g = boardCanvas.getContext('2d'), vars = Object.entries((typeof G !== 'undefined' && G.vars) || {});
-  g.fillStyle = '#2f4a3a'; g.fillRect(0, 0, 512, 360);
-  g.fillStyle = 'rgba(255,255,255,.05)'; for(let i = 0; i < 40; i++) g.fillRect((i*97)%512, (i*53)%360, 60, 2);
-  g.fillStyle = '#eef3ea'; g.font = 'bold 34px "Courier Prime", "Courier New", monospace'; g.fillText('VARIABLES', 24, 52);
-  g.fillRect(24, 64, 220, 3);
-  g.font = 'bold 40px "Courier Prime", "Courier New", monospace';
-  if(!vars.length){ g.fillStyle = 'rgba(238,243,234,.45)'; g.fillText('(vacía)', 24, 130); }
-  vars.slice(0, 5).forEach(([k, v], i) => { g.fillStyle = '#eef3ea'; g.fillText(`${k} = ${v}`, 24, 124 + i*50); });
-  boardTex.needsUpdate = true;
-}
-
 // sartén, llamas y contenidos
 const pan = new THREE.Group(); pan.position.set(1.4, COUNTER_Y + 0.02, -1.5); scene.add(pan);
 const panMat = std({color:'#2b2f3a', metalness:.5, roughness:.4});
@@ -822,8 +807,8 @@ const ACH = {
   deshacer:['Máquina del tiempo', 'Deshiciste una orden'],
   nevera:  ['Nevera cerrada', 'No se escapa el frío'],
   limpio:  ['Fregona de oro', 'Limpiaste el suelo'],
-  variable:['Primera variable', 'Apuntada en la pizarra'],
-  usavariable:['Lo pone en la pizarra', 'Usaste una variable'],
+  variable:['Primera variable', 'Un dato con nombre'],
+  usavariable:['Lo tengo apuntado', 'Usaste una variable'],
   sal:     ['En su punto de sal', 'Ni sosa ni salada'],
   desastre:['Aprendiendo a golpes', 'Tu primer desastre'],
   payaso:  ['Payaso de cocina', '5 trucos distintos'],
@@ -1135,7 +1120,7 @@ function pourResolve(id, lugar, cantidad){
   if(lugar !== 'fogon') return {run(){ return pourAnim(0.9, () => derramar(it, lugar)); }};   // sin «en la sartén»: lo echa ahí mismo
   if(!cerca('fogon')) return {err:'Aquí no está la sartén.', pista:'La sartén está en el fogón: «ve al fogón».'};
   if(id === 'sal'){
-    if(cantidad === undefined) return {err:'No conozco esa variable. Apúntala antes en la pizarra, por ejemplo «pizcas = 2».'};
+    if(cantidad === undefined) return {err:'No conozco esa variable. Apúntala antes, por ejemplo «pizcas = 2».'};
     return {station:'fogon', run(){ return pourAnim(0.9, () => {
       if(cantidad === null) return fail('Sin decir cuánta sal, el cocinero ha vaciado el salero entero en la sartén. Había que decir la cantidad: «echa pizcas de sal en la sartén».');
       if(cantidad > 3) return fail(`${cantidad} pizcas de sal: la tortilla ha quedado incomible de salada. Con 1, 2 o 3 basta.`);
@@ -1299,7 +1284,6 @@ const GEMINI = { activo:false, modelo:null };   // sin acceso a la API por ahora
 const DIRS = {derecha:[1,0], izquierda:[-1,0], adelante:[0,1], atras:[0,-1]};
 let VOC = null;
 let INMEDIATA = new Set();
-const AJUSTES = (() => { try{ return JSON.parse(localStorage.getItem('cooking.ajustes')) || {}; }catch(e){ return {}; } })();
 let FUNC_LEVEL = 99, VAR_LEVEL = 99;   // nivel donde se aprenden funciones y variables
 let PENDING = new Set();               // variables apuntadas antes en la misma orden   // acciones que no cambian la cocina (no se deshacen ni se guardan)
 
@@ -1503,7 +1487,7 @@ const HANDLERS = {
     log('Sé muy concreto: di qué y dónde («echa el aceite en la sartén», «deja el plato en la mesa»). «Deshacer» vuelve atrás.', 'bot');
   },
   reiniciar:      () => reset(),
-  pedir_pista:    () => chefSay(hintText(), 'hint'),
+  pedir_pista:    () => pedirAyuda(),
   esperar:        a => { const n = num(a.segundos); return waitTask(Math.min(15, Math.max(1, n || 3))); },
   dar_la_vuelta:  () => flipTask(),
   emplatar:       () => plateTask(),
@@ -1565,10 +1549,10 @@ function compileNode(nd, depth){
       saveRecipe(cleanName(nd.nombre) || nd.nombre, nd.cuerpo); return [];
     }
     case 'variable': {
-      if(G.level < VAR_LEVEL) return [instant(() => { say('No sé qué es eso de apuntar en la pizarra.', 'warn'); chefSay(`Las variables se aprenden en el nivel ${VAR_LEVEL}.`, 'hint'); })];
-      const antes = G.vars[nd.nombre]; G.vars[nd.nombre] = nd.valor; drawPizarra();   // se apunta al leer la orden, para que las siguientes ya la vean
+      if(G.level < VAR_LEVEL) return [instant(() => { say('Todavía no sé apuntar datos con nombre.', 'warn'); chefSay(`Las variables se aprenden en el nivel ${VAR_LEVEL}.`, 'hint'); })];
+      const antes = G.vars[nd.nombre]; G.vars[nd.nombre] = nd.valor;   // se apunta al leer la orden, para que las siguientes ya la vean
       return [instant(() => {
-        say(antes === undefined ? `Apunto en la pizarra: ${nd.nombre} = ${nd.valor}.` : `Cambio la pizarra: ahora ${nd.nombre} = ${nd.valor}.`);
+        say(antes === undefined ? `Apuntado: ${nd.nombre} = ${nd.valor}.` : `Cambio lo apuntado: ahora ${nd.nombre} = ${nd.valor}.`);
         award('variable'); markDone('variable');
       })];
     }
@@ -1611,8 +1595,10 @@ function command(text){
   const entry = log(t, 'you');
   G.lastAct = performance.now(); G.idleHinted = false;
   if(!G.started) G.started = performance.now();
-  G.usedVar = false;
+  G.usedVar = false; G.falloEnOrden = false;
   const nodes = interpretar(t);
+  // La pista guardada era de la orden anterior; se conserva solo si esta orden es justo pedirla («pista»).
+  if(!nodes.some(n => n.tipo === 'accion' && n.nombre === 'pedir_pista')) G.pista = null;
   const known = nodes.filter(n => n.tipo !== 'desconocido');
   const stateful = known.some(n => !(n.tipo === 'accion' && INMEDIATA.has(n.nombre)) && n.tipo !== 'aprender');
   if(stateful){ undoStack.push(snapshot(t, entry)); if(undoStack.length > 30) undoStack.shift(); }
@@ -1669,7 +1655,7 @@ function hintBase(){
   const L = levelData(), cur = currentStep();
   if(cur){
     if(cur.id === 'frie' && PAN.stage === 'friendo') return 'Las patatas se están friendo. Prueba un bucle: «espera hasta que estén doradas» o «remueve las patatas 3 veces».';
-    if(cur.id === 'sal' && !Object.keys(G.vars).length) return 'Primero apunta en la pizarra cuánta sal: «pizcas = 2».';
+    if(cur.id === 'sal' && !Object.keys(G.vars).length) return 'Primero apunta cuánta sal: «pizcas = 2».';
     if(cur.id === 'frie' && !G.fire) return 'Sin fuego no se fríe nada. Desde el fogón: «enciende el fuego».';
     if(cur.id === 'huevos' && PAN.stage === 'cuajando') return 'El huevo está cuajando. Puedes escribir «espera hasta que esté cuajada».';
     if(cur.id === 'vuelta' && PAN.stage === 'cuajando') return 'Aún está líquida. Combina un bucle y una condición: «espera hasta que esté cuajada y si la tortilla está cuajada, dale la vuelta a la tortilla».';
@@ -1690,7 +1676,7 @@ function checkLevel(){
   const L = levelData();
   const stepsDone = L.pasos.every(p => G.done.has(p.id));
   if(stepsDone && retoDone()){ levelUp(); return; }
-  if(stepsDone && !G.nagged){ G.nagged = true; chefSay(hintText(), 'hint'); }
+  if(stepsDone && !G.nagged){ G.nagged = true; G.pista = hintText(); }   // queda lista por si la pide; no cuenta como fallo
 }
 function levelUp(){
   const L = levelData();
@@ -1701,7 +1687,7 @@ function levelUp(){
   if(L.id === NIVELES.niveles.length){ G.leveling = false; chefSay(NIVELES.chef.final, 'ok'); win(); return; }
   setTimeout(() => {
     const go = () => {
-      G.level++; G.reto = {frase:false, bucle:false, condicion:false, funDef:false, funUse:false, variable:false}; G.nagged = false;
+      G.level++; G.reto = {frase:false, bucle:false, condicion:false, funDef:false, funUse:false, variable:false}; G.nagged = false; G.fallos = 0;
       renderSteps(); chefIntro();
       G.levelStart = snapshot('inicio del nivel', null);   // para «Reiniciar el nivel»
       guardarProgreso();
@@ -1713,23 +1699,51 @@ function levelUp(){
 }
 
 /* ================= Little JetMouse (el chef) ================= */
-const chefLog = $('#chef-log'), rat = $('#rat');
+const rat = $('#rat'), ratBocadillo = $('#raton-bocadillo'), ratTexto = $('#raton-texto'), ratBotones = $('#raton-botones');
 let talkTimer = 0;
+const FALLOS_PARA_AYUDA = 2;   // órdenes con algún fallo antes de que la rata ofrezca ayuda
+// La rata no habla sola. Las ayudas (kind «hint») se guardan en silencio y cuentan como fallo (uno por orden);
+// a los dos fallos la rata ofrece una pista en su bocadillo. Lo demás (presentación del nivel, felicitaciones,
+// avisos de «Guardar») va a la conversación.
 function chefSay(text, kind){
-  chefLog.querySelectorAll('.msg.now').forEach(m => m.classList.remove('now'));
-  const d = document.createElement('div'); d.className = 'msg now ' + (kind || ''); d.textContent = text;
-  chefLog.appendChild(d);
-  while(chefLog.children.length > 30) chefLog.firstChild.remove();
-  chefLog.scrollTop = chefLog.scrollHeight;
+  if(kind === 'hint'){
+    G.pista = text;
+    if(!G.falloEnOrden){
+      G.falloEnOrden = true; G.fallos = (G.fallos || 0) + 1;
+      if(G.fallos >= FALLOS_PARA_AYUDA) ofrecerAyuda();
+    }
+    return;
+  }
+  log(text, 'bot');
+}
+function ratHabla(ms){
   rat.classList.add('talking'); clearTimeout(talkTimer);
-  talkTimer = setTimeout(() => rat.classList.remove('talking'), Math.min(4000, 600 + text.length * 25));
+  talkTimer = setTimeout(() => rat.classList.remove('talking'), ms);
+}
+function mostrarBocadillo(texto, botones){
+  ratTexto.textContent = texto; ratBotones.innerHTML = '';
+  for(const [etiqueta, accion] of botones){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = etiqueta;
+    b.addEventListener('click', accion); ratBotones.appendChild(b);
+  }
+  ratBocadillo.hidden = false;
+  ratHabla(Math.min(4000, 600 + texto.length * 25));
+}
+function cerrarBocadillo(){ ratBocadillo.hidden = true; }
+function ofrecerAyuda(){
+  G.fallos = 0;
+  mostrarBocadillo('Parece que te has atascado. ¿Quieres una pista?', [['Sí, dame una pista', pedirAyuda], ['No, gracias', cerrarBocadillo]]);
+}
+// Pedir ayuda: primero la pista del último problema (si lo hubo) y, si no, la del paso en el que va.
+function pedirAyuda(){
+  const texto = G.pista || hintText();
+  G.pista = null; G.fallos = 0;
+  mostrarBocadillo(texto, [['Vale', cerrarBocadillo]]);
 }
 function chefIntro(){
   const L = levelData();
-  $('#chef-level').textContent = `NIVEL ${L.id} · ${L.concepto.toUpperCase()}`;
-  $('#chef-analogy').textContent = L.analogia;
   chefSay(`Nivel ${L.id}: ${L.titulo}. ${L.explicacion}`, 'intro');
-  if(L.reto.tipo !== 'ninguno') chefSay(`Reto del nivel: ${L.reto.texto.toLowerCase()}. Por ejemplo: ${L.reto.ejemplo}.`, 'hint');
+  if(L.reto.tipo !== 'ninguno') chefSay(`Reto del nivel: ${L.reto.texto.toLowerCase()}. Por ejemplo: ${L.reto.ejemplo}.`, 'intro');
 }
 
 /* ================= Partida ================= */
@@ -1749,7 +1763,7 @@ function reset(){
   Object.assign(G, {fire:false, won:false, count:0, started:0, elapsed:0, burnWarned:false, coldWarned:false});
   G.done.clear(); gotAch.clear();
   Object.assign(G, {fridgeOpen:false, fridgeOpenT:0, fridgeNag:false}); P.lastPos = null; clearPuddles();
-  Object.assign(G, {level:1, reto:{frase:false, bucle:false, condicion:false, funDef:false, funUse:false, variable:false}, served:0, saveTipShown:false, leveling:false, vars:{}, failed:false, floorTip:false, nagged:false, lastAct:performance.now(), idleHinted:false});
+  Object.assign(G, {level:1, reto:{frase:false, bucle:false, condicion:false, funDef:false, funUse:false, variable:false}, served:0, saveTipShown:false, leveling:false, vars:{}, failed:false, floorTip:false, nagged:false, lastAct:performance.now(), idleHinted:false, pista:null, fallos:0, falloEnOrden:false});
   Object.assign(PAN, {oil:false, stage:'vacia', t:0, overcook:0, raciones:2, sal:0});
   I.patatas.state = 'enteras'; place(I.patatas, 'despensa');
   I.huevos.state = 'enteros'; place(I.huevos, 'nevera');
@@ -1762,10 +1776,9 @@ function reset(){
   tortilla.rotation.set(0,0,0); tortilla.position.y = 0.14; hand.rotation.set(0,0,0);
   resetPose(); undoStack.length = 0; updateUndo();
   $('#count').textContent = '0'; $('#clock').textContent = '0:00';
-  $('#win').hidden = true; $('#fail').hidden = true; drawPizarra();
+  $('#win').hidden = true; $('#fail').hidden = true;
   refreshItemLooks(); renderSteps();
-  chefLog.innerHTML = '';
-  chefSay(NIVELES.chef.saludo, 'intro'); chefIntro();
+  cerrarBocadillo(); chefIntro();
   if(!ticketOpen) setTicketOpen(true, true);
   say('¡Hola! Hoy hacemos tortilla de patatas. ¿Por dónde empiezo?');
   G.levelStart = snapshot('inicio del nivel', null);
@@ -1864,10 +1877,6 @@ function frame(){
   VIEW.camX += (target - VIEW.camX) * Math.min(1, dt*4);
   camera.position.x = VIEW.camX; camera.lookAt(VIEW.camX, 2.1, 0);
 
-  if(NIVELES && AJUSTES.pistas !== false && !G.won && !G.leveling && !G.idleHinted && G.lastAct && performance.now() - G.lastAct > 35000){
-    G.idleHinted = true; chefSay(fill(NIVELES.chef.inactivo, {pista:hintText()}), 'hint');
-  }
-
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1891,13 +1900,14 @@ function offerSave(entry, text){
   if(!entry.isConnected || entry.classList.contains('undone') || entry.querySelector('.save-btn, .save-form, .saved-tag')) return;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'save-btn';
   b.addEventListener('click', () => {
-    if(G.level < FUNC_LEVEL) return chefSay(`Guardar una orden con nombre es crear una función, y eso se aprende en el nivel ${FUNC_LEVEL}. ¡Ya llegarás!`, 'hint');
+    // Respuesta a un clic del jugador: se muestra siempre (no es una pista que haya que pedir).
+    if(G.level < FUNC_LEVEL) return chefSay(`Guardar una orden con nombre es crear una función, y eso se aprende en el nivel ${FUNC_LEVEL}. ¡Ya llegarás!`, 'intro');
     openSaveForm(entry, text, b);
   });
   paintSave(b); entry.appendChild(b);
   if(G.level === FUNC_LEVEL && !Object.keys(G.funcs).length && !G.saveTipShown){
     G.saveTipShown = true;
-    chefSay('¿Ves el botón «Guardar» junto a tu orden en la conversación? Púlsalo y ponle un nombre: así la conviertes en una receta que puedes repetir con un solo clic.', 'hint');
+    chefSay('¿Ves el botón «Guardar» junto a tu orden en la conversación? Púlsalo y ponle un nombre: así la conviertes en una receta que puedes repetir con un solo clic.', 'intro');
   }
 }
 function openSaveForm(entry, text, btn){
@@ -1997,7 +2007,7 @@ function restoreState(s){
   Object.assign(PAN, s.PAN);
   G.fridgeOpen = s.fridge; G.fridgeOpenT = 0; P.lastPos = s.lastPos;
   clearPuddles(); s.puddles.forEach(p => addPuddle(...p));
-  G.vars = Object.assign({}, s.vars); drawPizarra();
+  G.vars = Object.assign({}, s.vars);
   s.items.forEach(([id, at, state, x, z]) => { Object.assign(I[id], {state, x, z}); place(I[id], at); });
   plateMats().forEach((m, i) => m.color.setHex(s.colors[i]));
   tortilla.rotation.set(0, 0, 0); tortilla.position.y = 0.14;
@@ -2294,6 +2304,7 @@ function moveChat(x, y){
 function saveChat(){ const r = chat.getBoundingClientRect(); store('cocina.chat', {x:r.left, y:r.top}); }
 (function(){
   const bar = $('#chat-bar'); let start = null, moved = false;
+  $('#pedir-ayuda').addEventListener('click', () => { pedirAyuda(); });
   bar.addEventListener('pointerdown', e => {
     if(e.button !== 0 || e.target.closest('#chat-min')) return;
     const r = chat.getBoundingClientRect(); start = {x:e.clientX, y:e.clientY, l:r.left, t:r.top}; moved = false;
@@ -2348,7 +2359,6 @@ Promise.all(['acciones.json', 'niveles.json'].map(f => fetch(f).then(r => { if(!
       restoreState(fotos[ir]); G.levelStart = fotos[ir]; guardarProgreso();
       log(`— Nivel ${ir}: ${qs.has('nivel') ? 'lo repites' : 'sigues'} desde su principio —`, 'warn');
     }
-    if(document.fonts) document.fonts.ready.then(drawPizarra);
     log('Todo se hace escribiendo. Escribe «pista» si te atascas o «ayuda» para ver ejemplos.', 'bot');
     if(matchMedia('(pointer:fine)').matches) input.focus();
   })

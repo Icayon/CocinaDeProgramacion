@@ -40,15 +40,15 @@
     {
       "id": 3,
       "concepto": "Variables",
-      "titulo": "Apúntalo en la pizarra",
-      "explicacion": "Una variable es una caja con nombre donde guardas un dato para usarlo después. En la cocina es la pizarra: escribes «pizcas = 2» y queda apuntado. Luego dices «echa pizcas de sal en la sartén» y el cocinero mira la pizarra para saber cuántas. Si cambias la pizarra, cambia lo que hace sin tocar la orden. ¡Y di siempre cuánta sal! Sin cantidad vacía el salero.",
-      "analogia": "Pizarra con «pizcas = 2» = variable",
+      "titulo": "Apúntalo con un nombre",
+      "explicacion": "Una variable es una caja con nombre donde guardas un dato para usarlo después. Escribes «pizcas = 2» y el cocinero lo apunta. Luego dices «echa pizcas de sal en la sartén» y el cocinero mira lo apuntado para saber cuántas. Si cambias lo apuntado, cambia lo que hace sin tocar la orden. ¡Y di siempre cuánta sal! Sin cantidad vacía el salero.",
+      "analogia": "Apuntar «pizcas = 2» = variable",
       "pasos": [
         { "id": "variable", "t": "Apuntar la sal", "h": "«pizcas = 2»" },
         { "id": "sal",      "t": "Echar la sal",   "h": "«deja el aceite en el fogón, ve a la despensa, coge la sal, ve al fogón y echa pizcas de sal en la sartén»" }
       ],
       "reto": { "tipo": "variable", "texto": "Crea una variable y úsala", "ejemplo": "«pizcas = 2» y luego «echa pizcas de sal en la sartén»" },
-      "fin": "¡Variable creada y usada! Los programas guardan datos con nombre para no escribir el mismo número en todas partes. Cambias la pizarra y cambia todo lo que la usa."
+      "fin": "¡Variable creada y usada! Los programas guardan datos con nombre para no escribir el mismo número en todas partes. Cambias el valor y cambia todo lo que lo usa."
     },
     {
       "id": 4,
