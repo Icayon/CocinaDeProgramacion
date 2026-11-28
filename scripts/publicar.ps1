@@ -180,6 +180,30 @@ $out = & git push -u origin $rama 2>&1 | ForEach-Object { "$_" }
 if ($LASTEXITCODE -ne 0) { Stop-Error "El push falló:`n$($out -join "`n")" }
 Write-Ok "Rama $rama subida"
 
+# ── 5b. Sesiones de Claude en JetBrains Air → Entire ─────────────────────
+# Dentro de Air los hooks de Entire no llegan a ejecutarse, así que se adjuntan aquí las
+# sesiones de Claude lanzadas desde Air (entrypoint "cli") que han trabajado en este
+# proyecto desde el commit anterior. Las de la app de escritorio ("claude-desktop") no.
+# Entire tapa los correos antes de guardarlas (regla de .entire/settings.json).
+$entire = Get-Command entire -ErrorAction SilentlyContinue
+if (-not $entire -and (Test-Path "$env:USERPROFILE\.local\bin\entire.exe")) { $entire = Get-Item "$env:USERPROFILE\.local\bin\entire.exe" }
+$carpetaSesiones = Join-Path $env:USERPROFILE (".claude\projects\" + ($raiz -replace '[:\\/]', '-'))
+if ($entire -and (Test-Path $carpetaSesiones)) {
+  Write-Paso "Adjuntando a Entire las sesiones de Claude en Air"
+  $desde = [datetime]::Parse((& git log -1 --format=%cI HEAD~1 2>$null))
+  $adjuntas = 0
+  foreach ($s in Get-ChildItem $carpetaSesiones -Filter *.jsonl | Where-Object { $_.LastWriteTime -gt $desde }) {
+    $origen = $null
+    foreach ($l in [IO.File]::ReadLines($s.FullName)) { if ($l -match '"entrypoint":"([^"]+)"') { $origen = $matches[1]; break } }
+    if ($origen -ne 'cli') { continue }
+    $id = $s.BaseName
+    $out = & $entire.Source session attach $id --commit HEAD --force 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -eq 0) { $adjuntas++; Write-Ok "Sesión $($id.Substring(0,8)) adjuntada" }
+    else { Write-Aviso "Sesión $($id.Substring(0,8)) no adjuntada: $(($out | Select-Object -Last 1))" }
+  }
+  if ($adjuntas -eq 0) { Write-Aviso "No hay sesiones nuevas de Claude en Air para adjuntar." }
+}
+
 # ── 6. Pull request ──────────────────────────────────────────────────────
 if ($SinPR) { exit 0 }
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {

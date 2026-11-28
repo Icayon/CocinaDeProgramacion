@@ -12,6 +12,7 @@ class ConfigTest {
     private val minimas = mapOf(
         "GEMINI_API_KEY" to "clave-de-prueba",
         "DATABASE_URL" to "postgres://usuario:secreto@localhost:5432/tsdb?sslmode=require",
+        "JWT_SECRET" to SECRETO_DE_PRUEBA,
     )
 
     @Test
@@ -20,6 +21,7 @@ class ConfigTest {
         assertEquals(8081, config.puerto)
         assertEquals("gemini-2.5-flash", config.geminiModel)
         assertEquals("http://localhost:5173", config.clientUrl)
+        assertTrue(config.loginPruebaActivo)
     }
 
     @Test
@@ -27,6 +29,7 @@ class ConfigTest {
         val error = assertFailsWith<ConfigException> { Config.desde { null } }
         assertTrue("GEMINI_API_KEY" in error.message!!)
         assertTrue("DATABASE_URL" in error.message!!)
+        assertTrue("JWT_SECRET" in error.message!!)
     }
 
     @Test
@@ -82,6 +85,23 @@ class ConfigTest {
         val config = Config.desde(minimas::get)
         assertFalse("secreto" in config.toString())
         assertFalse("clave-de-prueba" in config.toString())
+        assertFalse(SECRETO_DE_PRUEBA in config.toString())
         assertFalse("secreto" in config.baseDeDatos.toString())
+    }
+
+    @Test
+    fun rechazaUnJwtSecretDemasiadoCortoSinMostrarlo() {
+        val error = assertFailsWith<ConfigException> {
+            Config.desde((minimas + ("JWT_SECRET" to "corta-pero-secreta"))::get)
+        }
+        assertTrue("JWT_SECRET" in error.message!!)
+        assertFalse("corta-pero-secreta" in error.message!!)
+    }
+
+    @Test
+    fun leeLoginPruebaActivo() {
+        assertFalse(Config.desde((minimas + ("LOGIN_PRUEBA_ACTIVO" to "false"))::get).loginPruebaActivo)
+        assertTrue(Config.desde((minimas + ("LOGIN_PRUEBA_ACTIVO" to "TRUE"))::get).loginPruebaActivo)
+        assertFailsWith<ConfigException> { Config.desde((minimas + ("LOGIN_PRUEBA_ACTIVO" to "si"))::get) }
     }
 }

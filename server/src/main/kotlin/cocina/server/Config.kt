@@ -29,12 +29,20 @@ class Config(
     val geminiModel: String,
     val puerto: Int,
     val clientUrl: String,
+    /** Clave con la que el servidor firma los tokens JWT del login local. Nunca sale en los logs. */
+    val jwtSecret: String,
+    /** Si es false, POST /api/auth/login no existe y no se crean los usuarios de prueba. */
+    val loginPruebaActivo: Boolean,
 ) {
     override fun toString() =
-        "Config(baseDeDatos=${baseDeDatos.destino}, geminiModel=$geminiModel, puerto=$puerto, clientUrl=$clientUrl)"
+        "Config(baseDeDatos=${baseDeDatos.destino}, geminiModel=$geminiModel, puerto=$puerto, clientUrl=$clientUrl, " +
+            "loginPruebaActivo=$loginPruebaActivo)"
 
     companion object {
-        private val OBLIGATORIAS = listOf("GEMINI_API_KEY", "DATABASE_URL")
+        private val OBLIGATORIAS = listOf("GEMINI_API_KEY", "DATABASE_URL", "JWT_SECRET")
+
+        /** HS256 necesita una clave de al menos 256 bits: 32 caracteres. */
+        const val LONGITUD_MINIMA_JWT_SECRET = 32
 
         /**
          * Lee las variables del sistema y, si no están, del `.env` de la raíz del repositorio.
@@ -68,12 +76,32 @@ class Config(
             val puerto = puertoTexto.toIntOrNull()?.takeIf { it in 1..65535 }
                 ?: throw ConfigException("PORT debe ser un número entre 1 y 65535 (ahora vale \"$puertoTexto\").")
 
+            val jwtSecret = valor("JWT_SECRET")!!
+            if (jwtSecret.length < LONGITUD_MINIMA_JWT_SECRET) {
+                // No se muestra el valor, solo su longitud.
+                throw ConfigException(
+                    "JWT_SECRET es demasiado corta (${jwtSecret.length} caracteres; mínimo $LONGITUD_MINIMA_JWT_SECRET).\n" +
+                        "Genera una segura y pégala en el .env (ver docs/PARA_COMPANEROS.md).",
+                )
+            }
+
+            val loginPruebaTexto = valor("LOGIN_PRUEBA_ACTIVO") ?: "true"
+            val loginPruebaActivo = when (loginPruebaTexto.lowercase()) {
+                "true" -> true
+                "false" -> false
+                else -> throw ConfigException(
+                    "LOGIN_PRUEBA_ACTIVO debe ser true o false (ahora vale \"$loginPruebaTexto\").",
+                )
+            }
+
             return Config(
                 geminiApiKey = valor("GEMINI_API_KEY")!!,
                 baseDeDatos = convertirDatabaseUrl(valor("DATABASE_URL")!!),
                 geminiModel = valor("GEMINI_MODEL") ?: "gemini-2.5-flash",
                 puerto = puerto,
                 clientUrl = (valor("CLIENT_URL") ?: "http://localhost:5173").trimEnd('/'),
+                jwtSecret = jwtSecret,
+                loginPruebaActivo = loginPruebaActivo,
             )
         }
 
