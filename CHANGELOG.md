@@ -3,6 +3,46 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase4-profesor`
+
+La rama parte de `feat/fase3-tutor-gemini` (avance rápido a `95ac80b`), porque necesita las fases 2 y 3.
+
+### Cambiado (revisión)
+- Tiempo máximo de Gemini para el **estudio del profesor: 25 s** (antes 10 s). En la prueba real tardó
+  8,3 s, demasiado cerca del límite. Las pistas del alumno siguen con 10 s. El cliente HTTP de Gemini
+  admite hasta 25 s y cada uso pone su propio límite (`Application.kt`).
+
+### Añadido
+- **Panel del profesor** (solo rol profesor, con `soloProfesor`). La IA ayuda al profesor a decidir, no decide por él:
+  - `GET /api/profesor/alumnos`: alumnos con nº de intentos, fallos, recetas resueltas, último intento e instrucción actual.
+  - `GET /api/profesor/alumnos/{id}`: los 50 intentos más recientes con programa y traza (para repetir la
+    animación), fallos, pistas, estudios y los datos agregados.
+  - `PUT /api/profesor/alumnos/{id}/instrucciones`: guarda una instrucción para Gemini; desde ese momento las
+    pistas del alumno la tienen en cuenta (vale la más reciente).
+  - `POST /api/profesor/alumnos/{id}/estudio`: Gemini analiza solo datos agregados (por tipo de error, paso,
+    concepto y receta; sin trazas ni el nombre del alumno) y devuelve `{resumen, dificultades, fortalezas,
+    recomendaciones}`, con las recomendaciones como opciones. Si Gemini falla, tarda o responde mal, se calcula
+    un estudio sin IA (`origen: "datos"`). 409 si el alumno no tiene intentos.
+  - `GET /api/profesor/clase`: resumen sin IA; por receta, alumnos que la intentan y resuelven, y los 5 fallos
+    (tipo y paso) con más alumnos distintos.
+- **Migración V5** (`V5__estudios.sql`): tabla `estudios` (alumno, profesor, origen `gemini`/`datos`, resumen,
+  dificultades, fortalezas y recomendaciones en jsonb, los datos usados y creado_en). Aplicada en Tiger (DEV).
+- `profesor/RepositorioProfesor.kt` (Exposed), `profesor/Agregados.kt` (agregados por alumno y por clase, en
+  Kotlin) y `profesor/Estudios.kt` (estudio con Gemini y estudio de respaldo con plantillas).
+- `RepositorioUsuarios.listarAlumnos()`.
+- 12 tests nuevos (`ProfesorRoutesTest`) con un Gemini falso y repositorios en memoria que comparten datos:
+  permisos (alumno → 403, sin token → 401), lista, detalle con programa y traza, instrucción que llega al prompt
+  de la pista, estudio con Gemini (solo agregados), estudio de respaldo si Gemini falla o responde mal, 409, 404
+  y resumen de clase («3 alumnos fallan en el mismo paso»).
+- `server/requests.http` y `docs/API.md`: los cinco endpoints con ejemplos (con `{{token_profe}}`).
+
+### Cambiado
+- `ClienteGemini.generar` recibe un `FormatoRespuesta` (`PISTA` o `ESTUDIO`), que elige el esquema JSON del SDK.
+  La llamada con tiempo máximo y respaldo pasa a `generarConTiempoMaximo`, compartida por el tutor y los estudios.
+- `Application.modulo` recibe también las dependencias del profesor (`DependenciasProfesor`).
+- Tablas de Exposed: `instrucciones_profesor` con `id`, `profesor_id` y `creado_en`; `pistas` con `creado_en`.
+- `docs/ARQUITECTURA.md`: tabla `estudios`, el estudio y el resumen de la clase, y los endpoints hechos.
+
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/fase3-tutor-gemini`
 
 La rama parte de `feat/fase2-recetas-intentos` (avance rápido a `6919f15`), porque necesita las recetas y los intentos.

@@ -176,6 +176,8 @@ intentos(id, alumno_id, receta_id, programa jsonb, traza jsonb, exito, creado_en
 fallos(intento_id, alumno_id, receta_id, tipo_error, paso, mensaje, concepto,
        creado_en)                                                         -- V3, hypertable
 pistas(id, alumno_id, receta_id, intento_id, nivel, texto, concepto, origen, creado_en) -- V4, hypertable
+estudios(id, alumno_id, profesor_id, origen, resumen, dificultades, fortalezas, recomendaciones,
+         datos jsonb, creado_en)                                         -- V5
 ```
 
 Las migraciones viven en `server/src/main/resources/db/migration` (Flyway).
@@ -219,8 +221,16 @@ Las tablas de arriba que aún están en inglés se renombrarán al crearlas. `us
     si nombra 3 o más instrucciones (por su nombre o por el verbo: «inclina», «levántalo»…), si está
     vacía o si pasa de 400 caracteres (`tutor/Filtro.kt`).
   - Tiempo máximo: 10 s (en el SDK y con `withTimeoutOrNull` en el servidor).
-- **Estudio del alumno**: recibe datos agregados de SQL (no eventos en bruto). Devuelve fortalezas,
-  debilidades y recomendaciones.
+- **Estudio del alumno** (`server/.../profesor/`, hecho en la fase 4): recibe solo datos **agregados**
+  (`AgregadosAlumno`: intentos y fallos por receta, por tipo de error, por paso y por concepto, las pistas por
+  nivel y la instrucción del profesor), nunca trazas, programas ni el nombre del alumno. Devuelve JSON
+  `{resumen, dificultades, fortalezas, recomendaciones}`; las recomendaciones son opciones para el profesor,
+  no órdenes. Se guarda en `estudios` con los datos usados. Si Gemini falla, tarda o responde algo que no
+  vale, se calcula un estudio con plantillas solo a partir de los datos (`origen: "datos"`).
+  - Los agregados se calculan en Kotlin (`profesor/Agregados.kt`) a partir de lecturas sencillas: basta
+    para la demo; con muchos alumnos habría que agregar en SQL (TimescaleDB).
+- **Resumen de la clase**: sin IA. Por receta, alumnos que la intentan y la resuelven, y los fallos
+  (tipo y paso) que tienen más alumnos distintos.
 - **Plan B**: si Gemini falla, no responde a tiempo o su pista se descarta, se usa una pista predefinida
   por tipo de error y nivel (`tutor/Predefinidas.kt`, 15 textos), para que la demo nunca se quede colgada.
 
@@ -236,7 +246,8 @@ Lo ya hecho, con el detalle de qué enviar y qué devuelve, está en [`API.md`](
 | GET | `/api/recetas/{id}` | Receta y programa inicial (sin solución) ✅ |
 | POST | `/api/intentos` | Guarda un intento y devuelve la validación ✅ |
 | POST | `/api/pistas` | Pide una pista para el último error ✅ |
-| GET | `/api/profesor/alumnos` | Lista con semáforo por concepto |
-| GET | `/api/profesor/alumnos/{id}/intentos` | Línea de tiempo y trazas |
-| POST | `/api/profesor/alumnos/{id}/estudio` | Estudio con IA |
-| PUT | `/api/profesor/alumnos/{id}/instrucciones` | Instrucciones del profesor para la IA |
+| GET | `/api/profesor/alumnos` | Lista de alumnos con intentos, fallos y recetas resueltas ✅ |
+| GET | `/api/profesor/alumnos/{id}` | Detalle: intentos con traza, fallos, pistas y estudios ✅ |
+| PUT | `/api/profesor/alumnos/{id}/instrucciones` | Instrucción del profesor para la IA ✅ |
+| POST | `/api/profesor/alumnos/{id}/estudio` | Estudio con IA (o calculado con los datos) ✅ |
+| GET | `/api/profesor/clase` | Resumen de la clase sin IA: fallos más repetidos ✅ |

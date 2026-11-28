@@ -36,9 +36,11 @@ interface RepositorioTutor {
 
 /** Tabla `instrucciones_profesor` (V4). */
 object TablaInstruccionesProfesor : Table("instrucciones_profesor") {
+    val id = javaUUID("id")
     val alumnoId = javaUUID("alumno_id")
+    val profesorId = javaUUID("profesor_id")
     val texto = text("texto")
-    val creadoEn = timestampWithTimeZone("creado_en").databaseGenerated()
+    val creadoEn = timestampWithTimeZone("creado_en")
 }
 
 /** Tabla `pistas` (V4). `creado_en` lo rellena la base de datos. */
@@ -51,6 +53,7 @@ object TablaPistas : Table("pistas") {
     val texto = text("texto")
     val concepto = text("concepto").nullable()
     val origen = text("origen")
+    val creadoEn = timestampWithTimeZone("creado_en").databaseGenerated()
 }
 
 class RepositorioTutorExposed(private val database: Database) : RepositorioTutor {
