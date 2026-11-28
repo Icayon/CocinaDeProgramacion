@@ -16,6 +16,16 @@ Formato: fecha · autor · qué cambió y por qué.
   (`/api/health` → ok, `/api/health/db` → up contra Tiger).
 - `scripts/publicar.ps1`: al abrir o actualizar el pull request muestra solo su enlace
   (antes enseñaba un texto de ayuda que `gh` añade a su salida).
+- **Entire solo graba las sesiones de Claude lanzadas desde JetBrains Air** (decisión D12):
+  - `.claude/settings.json`: los 10 hooks de Entire empiezan con
+    `if [ "$CLAUDE_CODE_ENTRYPOINT" = "claude-desktop" ]; then exit 0; fi;`, así que las sesiones
+    de la app de escritorio de Claude (revisión y apoyo) no se graban.
+  - Las sesiones de Air no se grababan porque sus hooks usan `sh` y IntelliJ no lo encontraba:
+    en el equipo de Ivan se añadió `C:\Program Files\Git\bin` al PATH del usuario.
+  - Probado con una sesión simulada: con origen `cli` (Air) Entire la enlaza al siguiente commit;
+    con origen `claude-desktop` se ignora.
+  - Efecto secundario: `entire status` ya no lista "Claude Code" entre los agentes, porque busca los
+    hooks con su texto original. Es esperable; los hooks siguen funcionando.
 
 ## 2026-11-28 (noche) · Ivan + Claude Code — rama `feat/backend-esqueleto`
 

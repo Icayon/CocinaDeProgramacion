@@ -53,3 +53,13 @@ un paquete más: el simulador sigue escrito una sola vez.
 **Coste asumido:** dos lenguajes (Kotlin y TypeScript); menos peso de JetBrains en el frontend
 (se compensa con WebStorm/IntelliJ, Ktor, Exposed, KMP, Qodana y Kover); el 3D lleva más trabajo
 que el 2D, así que el robot se construye con formas simples (cajas, cilindros) en lugar de modelos complejos.
+
+### D12 · Entire solo graba las sesiones de agentes en JetBrains Air — 2026-11-28
+**Decisión de Ivan.** Las sesiones de la app de escritorio de Claude (usada para revisar y preparar
+prompts) no se graban; las de Claude lanzado desde Air, sí.
+**Cómo:** los hooks de Entire en `.claude/settings.json` salen sin hacer nada si
+`CLAUDE_CODE_ENTRYPOINT` vale `claude-desktop`. Air lanza el `claude` de la terminal, que no tiene ese valor.
+**Requisito:** que `sh` (Git para Windows, `C:\Program Files\Git\bin`) esté en el PATH, porque los hooks lo usan.
+**Coste asumido:** `entire status` no lista Claude Code (busca el texto original de los hooks).
+Si alguien ejecuta `entire enable` y marca Claude Code, Entire volvería a añadir los hooks sin el filtro:
+hay que no marcarlo (los hooks ya están en el repositorio).
