@@ -2,8 +2,7 @@
   "cli_version": "0.13.5",
   "checkpoint_id": "01M8J0P838QCMSC8325WBSB26G",
   "strategy": "manual-commit",
-  "branch": "feat/fase6-misiones-tortilla",
-  "checkpoints_count": 4,
+  "checkpoints_count": 5,
   "files_touched": [
     "CHANGELOG.md",
     "docs/AGENTES.md",
@@ -47,6 +46,13 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": "/0/prompt.txt"
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
@@ -57,15 +63,15 @@
     "api_call_count": 114
   },
   "redaction": {
-    "replacements": 21,
+    "replacements": 186,
     "layers": {
-      "betterleaks": 0,
+      "betterleaks": 65,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 0,
-      "credentialed_uri": 0,
-      "custom": 0,
-      "entropy": 21,
+      "credential_value": 45,
+      "credentialed_uri": 45,
+      "custom": 8,
+      "entropy": 37,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
