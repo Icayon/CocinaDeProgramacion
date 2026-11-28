@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8HBJ6M5XWG0FTNC0078FVNZ",
+  "strategy": "manual-commit",
+  "checkpoints_count": 1,
+  "files_touched": null,
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 16,
+    "cache_creation_tokens": 34437,
+    "cache_read_tokens": 445618,
+    "output_tokens": 2922,
+    "api_call_count": 8
+  },
+  "redaction": {
+    "replacements": 46,
+    "layers": {
+      "betterleaks": 12,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 11,
+      "credentialed_uri": 16,
+      "custom": 6,
+      "entropy": 3,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    },
+    "custom_rules_active": 1
+  },
+  "linked_commits": [
+    {
+      "sha": "99b16f93cd61bde7b0881ba5f4c79c5d7942bff4",
+      "repo": "gh/icayon/CocinaDeProgramacion"
+    }
+  ]
+}

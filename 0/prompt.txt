@@ -1,0 +1,10 @@
+Tarea pequeña: el proyecto pasa a usar el puerto 8081 por defecto, porque el
+8080 lo ocupa un servicio de Windows en el equipo del equipo.
+
+Cambia 8080 por 8081 en: el valor por defecto de PORT en Config.kt,
+.env.example (PORT y VITE_API_URL), server/http-client.env.json,
+y cualquier mención en docs/. No abras ni modifiques el .env: dime al final
+qué líneas tengo que cambiar yo en mi .env.
+
+Ejecuta los tests. Añade la entrada en CHANGELOG.md y una fila en
+docs/AGENTES.md. No hagas commit.
