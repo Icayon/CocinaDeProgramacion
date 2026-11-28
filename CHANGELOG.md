@@ -5,6 +5,13 @@ Formato: fecha · autor · qué cambió y por qué.
 
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/usuarios-prueba`
 
+### Cambiado
+- `scripts/publicar.ps1` adjunta a Entire, en cada subida, las sesiones de Claude lanzadas desde
+  JetBrains Air (las que tienen `entrypoint` `cli`) que han trabajado en el proyecto desde el commit
+  anterior. Motivo: dentro de Air los hooks de Entire no llegan a ejecutarse, y la sesión del login
+  no se grabó sola. Las sesiones de la app de escritorio no se adjuntan nunca (D12) y los correos
+  salen tapados (D13). La sesión del login ya se adjuntó a mano al commit `cbcc154`.
+
 ### Añadido
 - **Inicio de sesión con usuario y contraseña**, preparado para añadir Auth0 después (decisión D14).
   - `POST /api/auth/login` `{usuario, contrasena}` → token JWT (HS256, 8 horas) + datos del usuario.
