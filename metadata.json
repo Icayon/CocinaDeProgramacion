@@ -2,8 +2,7 @@
   "cli_version": "0.13.5",
   "checkpoint_id": "01M8HJDPTBBYPRK0G974T4JE5Q",
   "strategy": "manual-commit",
-  "branch": "feat/fase4-profesor",
-  "checkpoints_count": 2,
+  "checkpoints_count": 3,
   "files_touched": [
     "CHANGELOG.md",
     "docs/AGENTES.md",
@@ -30,6 +29,13 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": "/0/prompt.txt"
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
@@ -40,15 +46,15 @@
     "api_call_count": 35
   },
   "redaction": {
-    "replacements": 70,
+    "replacements": 235,
     "layers": {
-      "betterleaks": 18,
+      "betterleaks": 83,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 15,
-      "credentialed_uri": 10,
-      "custom": 3,
-      "entropy": 28,
+      "credential_value": 60,
+      "credentialed_uri": 55,
+      "custom": 11,
+      "entropy": 44,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
