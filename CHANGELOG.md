@@ -12,6 +12,10 @@ Formato: fecha · autor · qué cambió y por qué.
   - `.env.example`: `PORT=8081` y `VITE_API_URL=http://localhost:8081`.
   - `server/http-client.env.json`: `host` pasa a `http://localhost:8081`.
 - Quien ya tenga su `.env` tiene que cambiar esas dos líneas a mano (el `.env` no se sube).
+- Comprobado: tests de `server` y `shared` en verde y servidor arrancado en el 8081
+  (`/api/health` → ok, `/api/health/db` → up contra Tiger).
+- `scripts/publicar.ps1`: al abrir o actualizar el pull request muestra solo su enlace
+  (antes enseñaba un texto de ayuda que `gh` añade a su salida).
 
 ## 2026-11-28 (noche) · Ivan + Claude Code — rama `feat/backend-esqueleto`
 
