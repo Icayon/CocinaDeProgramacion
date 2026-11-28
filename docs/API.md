@@ -108,6 +108,105 @@ Respuesta **200** `{"status":"ok"}`.
 
 Respuesta **200** `{"status":"ok","db":"up"}` o **503** `{"status":"error","db":"down","error":"…"}`.
 
+## Recetas e intentos
+
+> **Nota para la web:** usa `ejecutarJson` (el simulador de `shared/` compilado a JavaScript) para
+> **animar al instante**, sin esperar al servidor, y `POST /api/intentos` para **guardar y validar**.
+> La respuesta de `POST /api/intentos` es la que vale: el servidor vuelve a ejecutar el programa
+> con el mismo simulador y no se fía de lo que diga la web.
+
+```ts
+const { receta, programaInicial } = await (await fetch(`${API}/api/recetas/verter_200ml`, { headers })).json();
+// programa: lo que ha montado el alumno en Blockly (al empezar, programaInicial).
+// 1) Animar ya: la receta va tal cual a ejecutarJson.
+const traza = JSON.parse(cocina.shared.ejecutarJson(JSON.stringify(receta), JSON.stringify(programa)));
+animar(traza);
+// 2) Guardar y validar (solo alumnos).
+const r = await fetch(`${API}/api/intentos`, {
+  method: "POST",
+  headers: { ...headers, "Content-Type": "application/json" },
+  body: JSON.stringify({ recetaId: receta.id, programa }),
+});
+const { exito, fallosEnEstaReceta } = await r.json();
+```
+
+Los formatos de receta, programa y traza están en [`ARQUITECTURA.md`](ARQUITECTURA.md#formato-json-frontera-con-la-web).
+Las recetas se leen de `levels/*.json` al arrancar el servidor (carpeta configurable con `NIVELES_DIR`).
+
+### `GET /api/recetas` — lista de recetas 🔒
+
+Cualquier rol. Respuesta **200**, ordenada por `id`:
+```json
+[
+  { "id": "verter_200ml", "titulo": "Echa 200 ml de agua en la cazuela", "conceptos": ["secuencia", "precondiciones"] }
+]
+```
+
+### `GET /api/recetas/{id}` — una receta 🔒
+
+Cualquier rol. Respuesta **200**: la receta tal como está en el archivo (para pasarla a `ejecutarJson`)
+y el programa con el que empieza el alumno, que **tiene un error a propósito**. La solución nunca se envía.
+```json
+{
+  "receta": {
+    "id": "verter_200ml",
+    "titulo": "Echa 200 ml de agua en la cazuela",
+    "mundoInicial": { "mano": { "posicion": "reposo", "…": "…" }, "vaso": { "posicion": "mesa", "ml": 250 }, "cazuela": { "ml": 0 } },
+    "objetivo": { "cazuelaMl": 200, "vasoPosicion": "mesa", "manoPosicion": "reposo" },
+    "instruccionesDisponibles": ["moverMano", "abrirMano", "…"],
+    "conceptos": ["secuencia", "precondiciones"]
+  },
+  "programaInicial": { "instrucciones": [
+    { "nombre": "moverMano", "destino": "vaso" },
+    { "nombre": "cerrarMano" },
+    { "nombre": "levantarMano" },
+    { "nombre": "inclinarMano" },
+    "…"
+  ] }
+}
+```
+Errores: **404** `{"error":"Esa receta no existe"}`.
+
+### `POST /api/intentos` — guardar y validar un intento 🔒 (solo alumnos)
+
+Petición:
+```json
+{ "recetaId": "verter_200ml", "programa": { "instrucciones": [ { "nombre": "moverMano", "destino": "vaso" }, "…" ] } }
+```
+
+El servidor ejecuta el programa con el simulador, guarda el intento en `intentos` y, si falla,
+el fallo en `fallos`. Respuesta **200** (también cuando el programa falla: un fallo del robot no es un error de la API):
+```json
+{
+  "intentoId": "276c951b-93ed-4241-b19d-27cae797051c",
+  "traza": {
+    "recetaId": "verter_200ml",
+    "pasos": [ "… uno por instrucción ejecutada; el último lleva el error …" ],
+    "mundoFinal": { "mano": { "…": "…" }, "vaso": { "posicion": "mano", "ml": 0 }, "cazuela": { "ml": 0 } },
+    "objetivoCumplido": false,
+    "error": { "tipo": "vaso_derramado", "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "paso": 3 }
+  },
+  "exito": false,
+  "fallosEnEstaReceta": 1
+}
+```
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `intentoId` | string (UUID) | Id del intento guardado |
+| `traza` | Traza | La traza calculada por el servidor (misma forma que la de `ejecutarJson`) |
+| `exito` | boolean | `true` si cumple el objetivo (igual que `traza.objetivoCumplido`) |
+| `fallosEnEstaReceta` | number | Intentos fallidos del alumno en esta receta, contando este |
+
+Una instrucción que no existe no es un 400: es un intento fallido con `instruccion_desconocida`.
+
+Errores:
+- **400** si falta `recetaId` o `programa`, si el programa no tiene la forma `{"instrucciones": [...]}`
+  o si tiene más de 200 instrucciones.
+- **401** sin token válido; **403** `{"error":"Solo para el rol alumno"}` con el token de un profesor.
+- **404** `{"error":"Esa receta no existe"}`.
+- **503** si Tiger no responde (el intento no se ha guardado: se puede reintentar).
+
 ## Rutas de profesor
 
 Las rutas solo para profesores (las de `/api/profesor/…`, cuando existan) devuelven **401** sin token

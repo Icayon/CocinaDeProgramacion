@@ -3,6 +3,38 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase2-recetas-intentos`
+
+### Añadido
+- **Receta `levels/verter_200ml.json`**: la receta (200 ml en la cazuela, vaso en la mesa, mano en
+  reposo; conceptos `secuencia` y `precondiciones`), un `programaInicial` con un error (inclina el vaso
+  antes de llevarlo a la cazuela → `vaso_derramado` en el paso 3) y la `solucion`, que nunca se envía a la web.
+- **Catálogo de recetas** (`server/.../recetas/CatalogoRecetas.kt`): el servidor lee `levels/*.json` al
+  arrancar (`NIVELES_DIR`, por defecto `levels`). No arranca si un archivo está mal o hay ids repetidos;
+  avisa en el log si una solución no cumple su objetivo.
+- **`GET /api/recetas`** y **`GET /api/recetas/{id}`** (con token): lista `{id, titulo, conceptos}` y
+  receta + programa inicial, sin solución.
+- **`POST /api/intentos`** (solo alumnos, nuevo `soloAlumno`): el servidor vuelve a ejecutar el programa con
+  el simulador, guarda el intento y, si falla, el fallo con su concepto; devuelve
+  `{intentoId, traza, exito, fallosEnEstaReceta}`. 400 si el programa no se entiende o pasa de 200 instrucciones.
+- **Migración V3** (`V3__intentos_y_fallos.sql`): tablas `intentos` y `fallos`, hypertables de TimescaleDB
+  sobre `creado_en` (clave primaria con `creado_en`) e índices por alumno y receta. Aplicada en Tiger (DEV).
+- `RepositorioIntentos` (Exposed + `exposed-json` para `jsonb`) y su versión en memoria para los tests.
+- 22 tests nuevos (`RecetasTest`, `RecetasEIntentosRoutesTest`): cada receta de `levels/` tiene una solución
+  que cumple y un programa inicial que falla, carga del catálogo, rutas, roles, 400/404/503 y conteo de fallos.
+- `server/requests.http`: listar recetas, ver una, intento que falla, intento correcto y 403 del profesor.
+- `docs/API.md`: recetas e intentos con ejemplos y nota para la web (`ejecutarJson` para animar,
+  `POST /api/intentos` para guardar y validar).
+
+### Cambiado
+- `Application.modulo` recibe también el catálogo de recetas y el repositorio de intentos; los tests usan
+  `moduloDePrueba(...)`. `consultar { }` pasa a `routes/Consultar.kt` para usarlo en todas las rutas.
+- `Config`: nueva opción `NIVELES_DIR` (también en `.env.example`).
+- `docs/ARQUITECTURA.md`: tablas `intentos` y `fallos`, formato de `levels/*.json` y endpoints hechos.
+
+### Quitado
+- `levels/.gitkeep` (la carpeta ya tiene contenido).
+
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/fase1-simulador`
 
 ### Añadido

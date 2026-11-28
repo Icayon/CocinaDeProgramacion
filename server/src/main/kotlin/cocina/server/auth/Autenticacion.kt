@@ -61,6 +61,9 @@ fun Route.conUsuario(build: Route.() -> Unit): Route = authenticate(*PROVEEDORES
 /** Rutas solo para profesores: exige token válido (401) y rol profesor (403). */
 fun Route.soloProfesor(build: Route.() -> Unit): Route = conUsuario { conRol(Rol.PROFESOR, build) }
 
+/** Rutas solo para alumnos: exige token válido (401) y rol alumno (403). */
+fun Route.soloAlumno(build: Route.() -> Unit): Route = conUsuario { conRol(Rol.ALUMNO, build) }
+
 private val ComprobarRol = createRouteScopedPlugin("ComprobarRol", ::ConfigRol) {
     val rolExigido = pluginConfig.rol
     on(AuthenticationChecked) { call ->

@@ -3,10 +3,16 @@ package cocina.server
 import cocina.server.auth.Contrasenas
 import cocina.server.auth.TokensLocales
 import cocina.server.auth.configurarAutenticacion
+import cocina.server.intentos.RepositorioIntentos
+import cocina.server.intentos.RepositorioIntentosExposed
 import cocina.server.plugins.configurarCors
 import cocina.server.plugins.configurarSerializacion
+import cocina.server.recetas.CatalogoRecetas
+import cocina.server.recetas.ErrorDeReceta
 import cocina.server.routes.DependenciasAuth
 import cocina.server.routes.rutasDeAuth
+import cocina.server.routes.rutasDeIntentos
+import cocina.server.routes.rutasDeRecetas
 import cocina.server.routes.rutasDeSalud
 import cocina.server.usuarios.RepositorioUsuariosExposed
 import cocina.server.usuarios.UsuariosDePrueba
@@ -21,6 +27,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.routing
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
+import java.io.File
 import java.net.BindException
 import kotlin.system.exitProcess
 
@@ -34,6 +41,14 @@ fun main() {
         exitProcess(1)
     }
     log.info("Configuración cargada: {}", config)
+
+    val recetas = try {
+        CatalogoRecetas.cargar(File(config.nivelesDir))
+    } catch (e: ErrorDeReceta) {
+        System.err.println("\n✖ No se pueden cargar las recetas.\n${e.message}\n")
+        exitProcess(1)
+    }
+    log.info("Recetas cargadas de {}: {}", config.nivelesDir, recetas.todos.joinToString { it.id })
 
     val baseDeDatos = BaseDeDatos(config.baseDeDatos)
     val migrado = baseDeDatos.migrar()
@@ -55,7 +70,13 @@ fun main() {
     }
 
     val servidor = embeddedServer(Netty, port = config.puerto, host = "0.0.0.0") {
-        modulo(config.clientUrl, auth, comprobarBaseDeDatos = baseDeDatos::comprobar)
+        modulo(
+            config.clientUrl,
+            auth,
+            recetas,
+            RepositorioIntentosExposed(baseDeDatos.database),
+            comprobarBaseDeDatos = baseDeDatos::comprobar,
+        )
     }
     Runtime.getRuntime().addShutdownHook(Thread { baseDeDatos.close() })
     try {
@@ -90,7 +111,13 @@ data class RespuestaError(val error: String)
 class BaseDeDatosNoDisponible(causa: Throwable) : RuntimeException(causa.message, causa)
 
 /** Módulo de Ktor. Recibe las dependencias para poder probarlo sin base de datos real. */
-fun Application.modulo(clientUrl: String, auth: DependenciasAuth, comprobarBaseDeDatos: () -> Unit) {
+fun Application.modulo(
+    clientUrl: String,
+    auth: DependenciasAuth,
+    recetas: CatalogoRecetas,
+    intentos: RepositorioIntentos,
+    comprobarBaseDeDatos: () -> Unit,
+) {
     configurarSerializacion()
     configurarCors(clientUrl)
     install(CallLogging)
@@ -111,5 +138,7 @@ fun Application.modulo(clientUrl: String, auth: DependenciasAuth, comprobarBaseD
     routing {
         rutasDeSalud(comprobarBaseDeDatos)
         rutasDeAuth(auth)
+        rutasDeRecetas(recetas)
+        rutasDeIntentos(recetas, intentos)
     }
 }

@@ -1,6 +1,5 @@
 package cocina.server.routes
 
-import cocina.server.BaseDeDatosNoDisponible
 import cocina.server.RespuestaError
 import cocina.server.auth.Contrasenas
 import cocina.server.auth.MENSAJE_TOKEN_NO_VALIDO
@@ -105,12 +104,3 @@ fun Route.rutasDeAuth(auth: DependenciasAuth) {
 }
 
 private fun Usuario.aDatos() = DatosUsuario(id.toString(), nombreUsuario, nombreVisible, rol)
-
-/** Ejecuta una consulta en Dispatchers.IO; si la base de datos falla, la convierte en un 503. */
-private suspend fun <T> consultar(bloque: () -> T): T = withContext(Dispatchers.IO) {
-    try {
-        bloque()
-    } catch (e: Exception) {
-        throw BaseDeDatosNoDisponible(e)
-    }
-}
