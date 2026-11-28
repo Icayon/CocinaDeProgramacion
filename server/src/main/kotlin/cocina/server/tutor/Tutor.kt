@@ -10,13 +10,9 @@ import cocina.shared.Lugar
 import cocina.shared.PosicionVaso
 import cocina.shared.Programa
 import cocina.shared.jsonCocina
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -61,7 +57,9 @@ class Tutor(
         val conceptoPorDefecto = conceptoDe(intento.tipo, nivel.conceptos)
         val prompt = construirPrompt(nivel, intento, nivelPista, instruccionesProfesor)
 
-        val texto = llamarAGemini(instruccionDeSistema(nivel.conceptos), prompt)
+        val texto = gemini.generarConTiempoMaximo(
+            instruccionDeSistema(nivel.conceptos), prompt, FormatoRespuesta.PISTA, tiempoMaximo, log,
+        )
         val respuesta = texto?.let { leerRespuesta(it) }
         val motivo = when {
             texto == null -> null // ya avisado
@@ -79,19 +77,6 @@ class Tutor(
             conceptoPorDefecto,
             OrigenPista.PREDEFINIDA,
         )
-    }
-
-    /** El texto de Gemini, o null si ha fallado o ha tardado demasiado (ya se avisa en el log). */
-    private suspend fun llamarAGemini(sistema: String, prompt: String): String? = try {
-        // runInterruptible: si se acaba el tiempo, se interrumpe la llamada en vez de esperarla.
-        withTimeoutOrNull(tiempoMaximo) {
-            runInterruptible(Dispatchers.IO) { gemini.generar(sistema, prompt) }
-        }.also { if (it == null) log.warn("Gemini ha tardado más de {}: se usa la pista predefinida.", tiempoMaximo) }
-    } catch (e: CancellationException) {
-        throw e // la petición del alumno se ha cancelado: no es culpa de Gemini
-    } catch (e: Exception) {
-        log.warn("Gemini ha fallado ({}): se usa la pista predefinida.", e.message ?: e::class.simpleName)
-        null
     }
 
     private fun leerRespuesta(texto: String): RespuestaGemini? =
