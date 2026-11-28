@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>*{margin:0;box-sizing:border-box}[hidden]{display:none!important}</style>
+<title>La Cocina que Escucha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Rye&display=swap">
+<style>
+/* Layout: cocina a sangre en toda la pantalla; impresora de comandas arriba al centro (ticket opaco que se imprime y se rompe); carteles de logros de madera colgando del borde superior derecho; chat flotante translúcido en dos columnas */
+:root{
+  --ground:#e9e2cf;      /* mismo tono que el suelo, por si algo asoma */
+  --glass:rgba(17,21,36,.68);
+  --glass-line:rgba(160,175,220,.22);
+  --ink:#eef0fa;
+  --muted:#a3abc9;
+  --yolk:#ffc93c;        /* acento: yema de huevo */
+  --mint:#74e6c9;        /* tus órdenes */
+  --thermal:#fbfbf7;     /* papel térmico */
+  --thermal-ink:#23252b;
+  --thermal-faint:#8b8d95;
+  --wood:#9a6232;
+  --wood-dark:#5c3518;
+  --iron:#4a4f5a;
+  --f-ticket:"Courier Prime", "Courier New", ui-monospace, monospace;
+  --f-sign:"Rye", "Rockwell", Georgia, serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--f-mono);font-size:14px;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--yolk);outline-offset:2px}
+
+/* ---- impresora de comandas + ticket ---- */
+.printer{
+  position:fixed;z-index:22;top:0;left:50%;transform:translateX(-50%);
+  width:236px;
+  padding-top:env(safe-area-inset-top,0px);
+  display:flex;flex-direction:column;align-items:center;
+  pointer-events:none;
+}
+.printer-slot{
+  pointer-events:auto;
+  width:100%;height:30px;
+  background:linear-gradient(#3b404b, #23262e);
+  border-radius:0 0 10px 10px;
+  box-shadow:0 4px 10px #0006, inset 0 -6px 0 #15171c;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:0 12px 6px;
+  font-family:var(--f-ticket);font-size:11px;letter-spacing:.14em;color:#c9ced8;
+  position:relative;z-index:2;
+}
+.printer-slot .led{width:7px;height:7px;border-radius:50%;background:#3fdc7a;box-shadow:0 0 6px #3fdc7a}
+.printer-slot button{
+  font:inherit;font-size:10.5px;letter-spacing:.1em;color:#23262e;background:#d9dde5;
+  border:0;border-radius:4px;padding:2px 7px;cursor:pointer;
+}
+.ticket{
+  pointer-events:auto;
+  width:212px;margin-top:-7px;
+  color:var(--thermal-ink);background:var(--thermal);
+  font-family:var(--f-ticket);font-size:12px;line-height:1.3;
+  padding:14px 12px 16px;
+  display:flex;flex-direction:column;gap:5px;
+  position:relative;z-index:1;
+  transform-origin:50% 0;
+  cursor:pointer;
+  /* los dientes del borde inferior son parte del propio papel (máscara), así nunca se pierden */
+  --teeth-bottom:conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 0 100% / 10px 5px repeat-x;
+  --body:linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 5px) no-repeat;
+  -webkit-mask:var(--body), var(--teeth-bottom);
+          mask:var(--body), var(--teeth-bottom);
+}
+.printer{filter:drop-shadow(0 6px 10px #0006)}
+.ticket:hover .stamp::after{content:" · TOCA PARA ROMPER";letter-spacing:.06em;font-weight:400;color:var(--thermal-faint)}
+.ticket-head{display:flex;justify-content:space-between;font-weight:700;letter-spacing:.12em}
+.ticket hr{border:0;border-top:1.5px dashed #b9bbc2;margin:1px 0}
+.dish{font-weight:700;font-size:13px}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.steps li{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:baseline}
+.steps .box{font-weight:700;white-space:pre}
+.steps .t{text-transform:uppercase;font-size:11px}
+.steps .h{grid-column:2;font-size:10.5px;color:#555963;display:none;line-height:1.25;padding-top:1px}
+.steps li.current{font-weight:700}
+.steps li.current .h{display:block;font-weight:400}
+.steps li.done{color:var(--thermal-faint)}
+.steps li.done .t{text-decoration:line-through}
+.stamp{text-align:center;font-weight:700;letter-spacing:.18em;font-size:11px}
+.stamp.served{color:#b3261e}
+
+/* imprimir: el papel sale de la ranura a tirones */
+.ticket.printing{animation:print 1.5s steps(12, end) both}
+@keyframes print{   /* el papel entero (con sus dientes) baja desde detrás de la ranura */
+  from{transform:translateY(calc(-100% - 8px))}
+  to{transform:translateY(0)}
+}
+/* romper: se arranca por arriba y cae girando */
+.ticket.tearing{animation:tear .75s cubic-bezier(.5,0,.9,.6) both}
+@keyframes tear{
+  0%{transform:translateY(0) rotate(0)}
+  15%{transform:translateY(5px) rotate(-2deg)}
+  100%{transform:translateY(110vh) rotate(24deg);opacity:.9}
+}
+.ticket.tearing{     /* al romperse conserva los dientes de abajo y gana un borde rasgado arriba */
+  --teeth-top:conic-gradient(from 135deg at 50% 0, #000 90deg, transparent 0) 0 0 / 10px 5px repeat-x;
+  --body:linear-gradient(#000 0 0) 0 5px / 100% calc(100% - 10px) no-repeat;
+  -webkit-mask:var(--teeth-top), var(--body), var(--teeth-bottom);
+          mask:var(--teeth-top), var(--body), var(--teeth-bottom);
+}
+.stub{       /* trocito que queda en la ranura tras romperlo */
+  width:212px;height:9px;margin-top:-7px;background:var(--thermal);
+  -webkit-mask:linear-gradient(135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(-135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(#000,#000) 0 0/100% 4px no-repeat;
+          mask:linear-gradient(135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(-135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(#000,#000) 0 0/100% 4px no-repeat;
+}
+
+/* ---- logros: carteles de madera colgados con cadenas ---- */
+.signs{
+  position:fixed;z-index:24;top:0;
+  right:max(24px, env(safe-area-inset-right,0px));
+  width:250px;pointer-events:none;
+}
+.sign{
+  position:absolute;top:0;left:0;right:0;
+  transform-origin:50% 0;
+  animation:sign-drop 4.6s both;
+}
+.chains{display:flex;justify-content:space-between;padding:0 30px}
+.chain{
+  width:10px;height:calc(env(safe-area-inset-top,0px) + 54px);
+  background:
+    radial-gradient(ellipse 4px 6px at 50% 50%, transparent 55%, var(--iron) 58%, #8a919e 72%, var(--iron) 86%, transparent 90%) 0 0/10px 14px repeat-y;
+}
+.board{
+  margin-top:-3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 9px),
+    linear-gradient(176deg, rgba(255,255,255,.12), transparent 40%),
+    linear-gradient(var(--wood), #84511f);
+  border:3px solid var(--wood-dark);border-radius:6px;
+  box-shadow:0 10px 18px #0007, inset 0 0 0 2px rgba(255,220,170,.15);
+  padding:10px 14px 12px;text-align:center;
+  position:relative;
+}
+.board::before,.board::after{   /* argollas */
+  content:"";position:absolute;top:-6px;width:12px;height:12px;border-radius:50%;
+  border:3px solid var(--iron);background:transparent;
+}
+.board::before{left:25px}
+.board::after{right:25px}
+.board small{display:block;font-family:var(--f-ticket);font-weight:700;font-size:10px;letter-spacing:.25em;color:#ffdca3;opacity:.85}
+.board strong{display:block;font-family:var(--f-sign);font-weight:400;font-size:21px;line-height:1.1;color:#fff1d6;text-shadow:0 2px 0 var(--wood-dark), 0 0 1px #000;margin-top:2px}
+.board span{display:block;font-family:var(--f-ticket);font-size:11.5px;line-height:1.3;color:#ffe9c7;margin-top:4px}
+@keyframes sign-drop{
+  0%{transform:translateY(-130%) rotate(0)}
+  12%{transform:translateY(0) rotate(5deg)}
+  20%{transform:translateY(0) rotate(-3.5deg)}
+  28%{transform:translateY(0) rotate(2deg)}
+  36%{transform:translateY(0) rotate(-1deg)}
+  44%{transform:translateY(0) rotate(0)}
+  86%{transform:translateY(0) rotate(0)}
+  100%{transform:translateY(-130%) rotate(0)}
+}
+
+/* ---- chat flotante, dos columnas ---- */
+.chat{
+  position:fixed;z-index:25;
+  right:max(16px, env(safe-area-inset-right,0px));
+  bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  width:min(800px, calc(100vw - 32px));
+  background:var(--glass);
+  border:1px solid var(--glass-line);border-radius:14px;
+  backdrop-filter:blur(10px) saturate(1.2);
+  -webkit-backdrop-filter:blur(10px) saturate(1.2);
+  box-shadow:0 12px 30px #0006;
+  overflow:hidden;
+}
+.chat-bar{
+  display:flex;align-items:center;gap:14px;
+  padding:8px 8px 8px 14px;
+  cursor:grab;touch-action:none;user-select:none;
+  border-bottom:1px solid var(--glass-line);
+  font-size:11px;letter-spacing:.06em;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.chat.dragging .chat-bar{cursor:grabbing}
+.chat-bar b{font-size:12px;font-weight:600;color:var(--ink);flex:1}
+.chat-bar .grip{color:#6d769a;letter-spacing:-2px}
+.chat-bar em{font-style:normal;color:var(--ink)}
+.chat-bar button{
+  font:inherit;font-size:14px;line-height:1;width:28px;height:24px;
+  background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--glass-line);border-radius:6px;cursor:pointer;
+}
+.chat-body{display:grid;grid-template-columns:1fr 1fr}
+.chat.min .chat-body{display:none}
+.chat.min .chat-bar{border-bottom:0}
+.pane{padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.pane + .pane{border-left:1px solid var(--glass-line)}
+.pane-title{display:flex;align-items:center;gap:8px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.badge{font-size:9.5px;letter-spacing:.08em;padding:2px 6px;border-radius:999px;border:1px solid var(--glass-line);color:var(--muted)}
+.log{height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.45;color:var(--muted);scrollbar-width:thin}
+.log .you{color:var(--mint)}
+.log .you::before{content:"› "}
+.log .bot{color:var(--ink)}
+.log .warn{color:var(--yolk)}
+.cmd{display:flex;gap:8px}
+.cmd input{flex:1;min-width:0;font:inherit;font-size:16px;background:rgba(8,11,22,.6);color:var(--ink);border:1px solid var(--glass-line);border-radius:8px;padding:9px 12px}
+.cmd input::placeholder{color:#6d769a}
+.cmd button{font-family:var(--f-mono);font-weight:600;font-size:13px;background:var(--yolk);color:#2b1f00;border:0;border-radius:8px;padding:0 16px;cursor:pointer}
+.pane.disabled{opacity:.55}
+.notes{height:220px;display:flex;flex-direction:column;gap:6px;overflow:hidden;font-size:12px;line-height:1.45;color:var(--muted)}
+.notes p{margin:0}
+.notes .ghost{border:1px dashed var(--glass-line);border-radius:8px;padding:7px 9px;color:#7a83a6}
+.notes .ghost b{color:#9aa2c2;font-weight:600}
+.notes-input{display:flex;gap:8px}
+.notes-input input{flex:1;min-width:0;font:inherit;font-size:14px;background:rgba(8,11,22,.4);color:var(--muted);border:1px dashed var(--glass-line);border-radius:8px;padding:9px 12px;cursor:not-allowed}
+
+/* ---- overlays 2D sobre la escena 3D ---- */
+.bubble{
+  position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:10;
+  background:#fffdf4;color:#1b2140;font-size:13px;line-height:1.35;font-weight:600;
+  padding:7px 11px;border-radius:10px;max-width:230px;text-align:center;
+  box-shadow:0 3px 0 #0005;pointer-events:none;
+}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fffdf4}
+.meter{
+  position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:10;
+  background:var(--glass);border:1px solid var(--glass-line);border-radius:8px;backdrop-filter:blur(6px);
+  padding:5px 8px;font-size:11px;color:var(--ink);pointer-events:none;
+  display:flex;flex-direction:column;gap:4px;min-width:130px;
+}
+.meter i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.meter i::after{content:"";display:block;height:100%;width:var(--p,0%);background:var(--yolk)}
+
+.win{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(10,13,26,.5);padding-inline:16px}
+.win > div{background:var(--thermal);color:var(--thermal-ink);font-family:var(--f-ticket);padding:22px 26px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;max-width:320px;box-shadow:0 10px 30px #0008}
+.win h2{font-size:24px;letter-spacing:.12em}
+.win p{line-height:1.5}
+.win button{font-family:var(--f-mono);font-weight:600;font-size:13px;background:var(--yolk);color:#2b1f00;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
+
+@media (max-width:760px){
+  .chat-body{grid-template-columns:1fr}
+  .pane + .pane{border-left:0;border-top:1px solid var(--glass-line)}
+  .notes{height:auto}
+  .notes .ghost:nth-child(n+2){display:none}
+  .log{height:110px}
+  .signs{right:auto;left:16px;width:200px}
+  .board strong{font-size:17px}
+}
+@media (prefers-reduced-motion: reduce){
+  .ticket.printing,.ticket.tearing{animation-duration:.01s}
+  .sign{animation-name:sign-fade}
+  @keyframes sign-fade{0%,100%{opacity:0}8%,90%{opacity:1}}
+}
+</style>
+
+</head>
+<body>
+<div id="stage"></div>
+
+<div class="printer" id="printer">
+  <div class="printer-slot">
+    <span class="led" aria-hidden="true"></span>
+    <span>COMANDAS</span>
+    <button type="button" id="ticket-toggle" aria-expanded="true">ROMPER</button>
+  </div>
+  <div class="stub" id="stub" hidden></div>
+  <section class="ticket" id="ticket" aria-label="Comanda: tortilla de patatas">
+    <div class="ticket-head"><span>MESA 4</span><span>Nº 0427</span></div>
+    <hr>
+    <div class="dish">1x TORTILLA DE PATATAS</div>
+    <hr>
+    <ol class="steps" id="steps"></ol>
+    <hr>
+    <div class="stamp" id="stamp">** MARCHANDO **</div>
+  </section>
+</div>
+
+<div class="signs" id="signs" aria-live="polite"></div>
+
+<div class="bubble" id="bubble" hidden></div>
+<div class="meter" id="meter" hidden><span id="meter-label"></span><i id="meter-bar"></i></div>
+
+<section class="chat" id="chat" aria-label="Órdenes al cocinero">
+  <div class="chat-bar" id="chat-bar" tabindex="0" title="Arrastra para mover (o usa las flechas)">
+    <span class="grip" aria-hidden="true">⋮⋮</span>
+    <b>Órdenes al cocinero</b>
+    <span>ÓRDENES <em id="count">0</em></span>
+    <span>TIEMPO <em id="clock">0:00</em></span>
+    <button type="button" id="chat-min" aria-expanded="true" aria-label="Minimizar chat">–</button>
+  </div>
+  <div class="chat-body">
+    <div class="pane">
+      <div class="pane-title">Conversación</div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <form class="cmd" id="cmd" autocomplete="off">
+        <input id="cmd-input" type="text" placeholder="p. ej. «coge las patatas y córtalas»" aria-label="Orden para el cocinero" spellcheck="false">
+        <button type="submit">Decir</button>
+      </form>
+    </div>
+    <div class="pane disabled" aria-disabled="true">
+      <div class="pane-title">Comentarios de comandos <span class="badge">Próximamente</span></div>
+      <div class="notes">
+        <p>Aquí podrás comentar las órdenes que vayas usando. Por ahora está desactivado.</p>
+        <div class="ghost"><b>› córtalas</b><br>Sin comentarios todavía.</div>
+        <div class="ghost"><b>› echa los huevos</b><br>Sin comentarios todavía.</div>
+        <div class="ghost"><b>› dale la vuelta</b><br>Sin comentarios todavía.</div>
+      </div>
+      <div class="notes-input"><input id="note-input" type="text" disabled placeholder="Escribe un comentario…" aria-label="Comentario (desactivado)"></div>
+    </div>
+  </div>
+</section>
+
+<div class="win" id="win" hidden>
+  <div>
+    <h2>¡QUE APROVECHE!</h2>
+    <hr style="width:100%;border:0;border-top:1.5px dashed #b9bbc2">
+    <p id="win-text"></p>
+    <button type="button" id="again">Cocinar otra vez</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= Receta ================= */
+const STEPS = [
+  {id:'corta',  t:'Cortar patatas',     h:'Despensa → tabla. Escribe «coge las patatas» y «córtalas».'},
+  {id:'bate',   t:'Batir huevos',       h:'Nevera → cuenco. Escribe «bate los huevos».'},
+  {id:'fuego',  t:'Encender fuego',     h:'Escribe «enciende el fuego».'},
+  {id:'aceite', t:'Aceite a la sartén', h:'Escribe «echa aceite».'},
+  {id:'frie',   t:'Freír patatas',      h:'«echa las patatas», luego «remueve» o «espera 5».'},
+  {id:'huevos', t:'Añadir huevo',       h:'«echa los huevos» y deja que cuaje.'},
+  {id:'vuelta', t:'Dar la vuelta',      h:'Con un plato: «dale la vuelta».'},
+  {id:'sirve',  t:'Emplatar y servir',  h:'«emplata», «apaga el fuego», «sirve en la mesa».'},
+];
+const stepsEl = $('#steps');
+STEPS.forEach((s, i) => {
+  const li = document.createElement('li'); li.dataset.id = s.id;
+  li.innerHTML = `<span class="box">[ ]</span><span class="t"></span><span class="h"></span>`;
+  li.querySelector('.t').textContent = `${i+1}. ${s.t}`; li.querySelector('.h').textContent = '› ' + s.h;
+  stepsEl.appendChild(li);
+});
+
+/* ================= Three.js ================= */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1d2333');
+const camera = new THREE.OrthographicCamera(-1,1,1,-1,0.1,100);
+camera.position.set(0, 4.6, 20);
+camera.lookAt(0, 2.1, 0);
+
+const VIEW = {w:14.6, camX:0};
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  // la cocina llena toda la pantalla sin marcos: el fondo se extiende más allá
+  // de la habitación y, si la pantalla es estrecha, la cámara sigue al cocinero
+  let upp = Math.min(14.6 / w, 8.4 / h);
+  upp = Math.max(upp, 5.6 / h);
+  VIEW.w = w * upp;
+  camera.left = -w/2*upp; camera.right = w/2*upp;
+  camera.top = h/2*upp; camera.bottom = -h/2*upp;
+  camera.updateProjectionMatrix();
+}
+
+/* ---------- Texturas en canvas (los recortes 2D) ---------- */
+function canvasTex(w, h, draw){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+}
+function rnd(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+const floorTex = canvasTex(256, 256, (g, w, h) => {
+  const s = w/4;
+  for(let y = 0; y < 4; y++) for(let x = 0; x < 4; x++){ g.fillStyle = (x+y)%2 ? '#e9e2cf' : '#41507a'; g.fillRect(x*s, y*s, s, s); }
+});
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(30, 11);
+
+const wallTex = canvasTex(1400, 500, (g, w, h) => {
+  g.fillStyle = '#f3ead6'; g.fillRect(0,0,w,h);
+  const ty = h*0.38;                                // azulejos en la mitad baja
+  g.fillStyle = '#d9e6ee'; g.fillRect(0, ty, w, h-ty);
+  const s = 25;
+  for(let y = ty; y < h; y += s) for(let x = 0; x < w; x += s){
+    g.fillStyle = ((x/s + (y-ty)/s) % 7 === 0) ? '#7fa6c9' : '#e4eef4';
+    g.fillRect(x+1, y+1, s-2, s-2);
+  }
+  g.fillStyle = '#5c7fa8'; g.fillRect(0, ty-5, w, 6);
+});
+
+const windowTex = canvasTex(256, 200, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0,0,w,h);
+  const sky = g.createLinearGradient(0,12,0,h-12); sky.addColorStop(0,'#7cc4f2'); sky.addColorStop(1,'#d8f0ff');
+  g.fillStyle = sky; g.fillRect(12,12,w-24,h-24);
+  g.fillStyle = '#fff4b0'; g.beginPath(); g.arc(70, 60, 22, 0, Math.PI*2); g.fill();
+  g.fillStyle = '#fff';
+  [[160,50],[185,58],[140,60]].forEach(([x,y]) => { g.beginPath(); g.arc(x, y, 16, 0, Math.PI*2); g.fill(); });
+  g.fillStyle = '#5aa36a'; g.beginPath(); g.ellipse(200, h-30, 60, 36, 0, 0, Math.PI*2); g.fill();
+  g.fillStyle = '#ffd23f'; [[185,h-40],[210,h-30],[225,h-48]].forEach(([x,y]) => { g.beginPath(); g.arc(x,y,6,0,Math.PI*2); g.fill(); });
+  g.fillStyle = '#ffffff'; g.fillRect(w/2-4,12,8,h-24); g.fillRect(12,h/2-4,w-24,8);
+  g.fillStyle = '#e45b5b'; g.fillRect(0,0,30,h); g.fillRect(w-30,0,30,h);       // cortinas
+  g.fillStyle = 'rgba(0,0,0,.08)'; for(let x = 4; x < 30; x += 8){ g.fillRect(x,0,3,h); g.fillRect(w-30+x,0,3,h); }
+});
+
+const jarsTex = canvasTex(320, 120, (g, w, h) => {
+  const jar = (x, ww, hh, col, label) => {
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x, h-hh, ww, hh);
+    g.fillStyle = col; g.fillRect(x+4, h-hh*0.7, ww-8, hh*0.7-4);
+    g.fillStyle = '#8a5a35'; g.fillRect(x-2, h-hh-8, ww+4, 10);
+    g.fillStyle = '#fffcf3'; g.fillRect(x+6, h-hh*0.55, ww-12, 18);
+    g.fillStyle = '#273049'; g.font = 'bold 11px monospace'; g.textAlign = 'center'; g.fillText(label, x+ww/2, h-hh*0.55+13);
+  };
+  jar(10, 60, 80, '#f4f1ea', 'SAL'); jar(85, 70, 100, '#c9472f', 'PIMENTÓN'); jar(170, 56, 70, '#e8c870', 'ARROZ'); jar(240, 66, 90, '#6b4b2b', 'CAFÉ');
+});
+
+const utensilTex = canvasTex(300, 200, (g, w, h) => {
+  g.fillStyle = '#9aa3b5'; g.fillRect(10, 14, w-20, 8);
+  g.fillStyle = '#434c66';
+  // cucharón
+  g.fillRect(52, 22, 6, 110); g.beginPath(); g.arc(55, 140, 20, 0, Math.PI); g.fill();
+  // espátula
+  g.fillRect(122, 22, 6, 100); g.fillRect(108, 118, 34, 50);
+  // varillas
+  g.fillRect(192, 22, 6, 70); g.strokeStyle = '#434c66'; g.lineWidth = 4;
+  for(let i = -2; i <= 2; i++){ g.beginPath(); g.ellipse(195, 128, 8 + Math.abs(i)*5, 40, 0, 0, Math.PI*2); g.stroke(); }
+  // cuchillo
+  g.fillStyle = '#6b4b2b'; g.fillRect(250, 22, 10, 40); g.fillStyle = '#c7ccd8'; g.beginPath(); g.moveTo(248,62); g.lineTo(264,62); g.lineTo(256,150); g.lineTo(248,150); g.fill();
+});
+
+const cabinetTex = canvasTex(1880, 180, (g, w, h) => {
+  g.fillStyle = '#5f9e8c'; g.fillRect(0,0,w,h);
+  const dw = w / 15.6;
+  for(let x = 0; x < w; x += dw){
+    g.strokeStyle = '#3f7466'; g.lineWidth = 5; g.strokeRect(x+6, 10, dw-12, h-20);
+    g.fillStyle = '#e8d9a8'; g.fillRect(x + dw/2 - 14, 24, 28, 6);
+  }
+});
+const ovenTex = canvasTex(240, 180, (g, w, h) => {
+  g.fillStyle = '#d8dbe3'; g.fillRect(0,0,w,h);
+  g.fillStyle = '#2a2f40'; g.fillRect(20, 40, w-40, h-56);
+  g.fillStyle = 'rgba(255,170,60,.18)'; g.fillRect(30, 50, w-60, h-76);
+  g.fillStyle = '#9aa0b0'; g.fillRect(30, 26, w-60, 6);
+  g.fillStyle = '#444b60'; for(let i = 0; i < 4; i++){ g.beginPath(); g.arc(40 + i*53, 14, 7, 0, Math.PI*2); g.fill(); }
+});
+const clothTex = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#fff'; g.fillRect(0,0,w,h);
+  g.fillStyle = 'rgba(214,72,72,.75)';
+  for(let i = 0; i < 8; i++){ g.fillRect(i*16, 0, 8, h); g.fillRect(0, i*16, w, 8); }
+});
+const matTex = canvasTex(200, 100, (g, w, h) => {
+  g.fillStyle = '#3d5a8a'; g.fillRect(0,0,w,h);
+  g.strokeStyle = '#ffc93c'; g.lineWidth = 4; g.strokeRect(8,8,w-16,h-16);
+  g.fillStyle = '#ffc93c'; g.font = 'bold 22px monospace'; g.textAlign = 'center'; g.fillText('¡A COMER!', w/2, h/2+8);
+});
+
+/* ---------- Escenario ---------- */
+const std = o => new THREE.MeshStandardMaterial(Object.assign({roughness:.8, metalness:0}, o));
+function box(w,h,d,mat){ const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.castShadow = true; m.receiveShadow = true; return m; }
+function cyl(rt, rb, h, mat, seg){ const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg||24), mat); m.castShadow = true; m.receiveShadow = true; return m; }
+function flat(tex, w, h, x, y, z, alpha){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std({map:tex, transparent:!!alpha, alphaTest:alpha?0.5:0}));
+  m.position.set(x, y, z); scene.add(m); return m;
+}
+function at(m, x, y, z){ m.position.set(x, y, z); scene.add(m); return m; }
+
+const COUNTER_Y = 0.96;
+// suelo y pared muy extensos: no hay bordes visibles en ninguna pantalla
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 22), std({map:floorTex}));
+floor.rotation.x = -Math.PI/2; floor.position.set(0, 0, 8.9); floor.receiveShadow = true; scene.add(floor);
+wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(60/14, 1);
+const wall = flat(wallTex, 60, 5, 0, 2.5, -2); wall.receiveShadow = true;
+const upperWall = new THREE.Mesh(new THREE.PlaneGeometry(60, 16), std({color:'#f3ead6'}));
+upperWall.position.set(0, 13, -2); scene.add(upperWall);
+at(box(60, 0.14, 0.12, std({color:'#d8c9a6'})), 0, 5.0, -1.95);
+
+// muebles bajos y encimera
+at(box(9.4, 0.9, 0.8, std({map:cabinetTex})), 0, 0.45, -1.6);
+at(box(9.5, 0.06, 0.86, std({color:'#efe9dc', roughness:.4})), 0, 0.93, -1.6);
+at(box(1.2, 0.9, 0.82, std({map:ovenTex})), 1.4, 0.45, -1.59);
+at(box(1.2, 0.02, 0.8, std({color:'#20242f', roughness:.3})), 1.4, 0.965, -1.6);
+
+// fregadero y platos
+at(box(0.9, 0.02, 0.55, std({color:'#9aa3b5', metalness:.6, roughness:.3})), 3.0, 0.965, -1.6);
+const tap = at(cyl(0.035, 0.035, 0.5, std({color:'#b9c0cf', metalness:.7, roughness:.3}), 10), 3.0, 1.2, -1.9);
+const tapArm = at(box(0.06, 0.06, 0.3, tap.material), 3.0, 1.43, -1.78);
+const plateMat = std({color:'#ffffff', roughness:.35});
+for(let i = 0; i < 3; i++) at(cyl(0.3, 0.26, 0.03, plateMat), 3.9, COUNTER_Y + 0.015 + i*0.035, -1.55);
+const sinkMat = flat(matTex, 1.4, 0.7, 3.1, 0.006, -0.55); sinkMat.rotation.x = -Math.PI/2; sinkMat.receiveShadow = true;
+
+// muebles altos, campana, estante, ventana, utensilios
+at(box(2.1, 0.95, 0.5, std({color:'#5f9e8c'})), 3.65, 3.45, -1.75);
+const hood = at(cyl(0.25, 0.75, 0.6, std({color:'#c4cad6', metalness:.5, roughness:.35}), 4), 1.4, 3.1, -1.65); hood.rotation.y = Math.PI/4; hood.scale.z = 0.6;
+at(box(0.4, 1.4, 0.3, hood.material), 1.4, 4.1, -1.8);
+at(box(2.0, 0.06, 0.32, std({color:'#8a5a35'})), -1.4, 2.25, -1.84);
+flat(jarsTex, 1.9, 0.72, -1.4, 2.64, -1.8, true);
+flat(windowTex, 1.9, 1.5, -3.7, 2.6, -1.98);
+flat(utensilTex, 1.5, 1.0, 3.65, 2.35, -1.96, true);
+
+// nevera
+const fridgeMat = std({color:'#f2f0ea', roughness:.4});
+at(box(1.1, 2.3, 0.82, fridgeMat), -5.8, 1.15, -1.58);
+const fridgeDoor = new THREE.Group(); fridgeDoor.position.set(-6.35, 0, -1.15); scene.add(fridgeDoor);
+const fd = box(1.1, 1.45, 0.06, fridgeMat); fd.position.set(0.55, 1.5, 0); fridgeDoor.add(fd);
+const fd2 = box(1.1, 0.78, 0.06, fridgeMat); fd2.position.set(0.55, 0.4, 0); scene.add(fd2); fd2.position.set(-5.8, 0.4, -1.15);
+const handleMat = std({color:'#9aa3b5', metalness:.6, roughness:.3});
+const fh = box(0.05, 0.5, 0.05, handleMat); fh.position.set(1.0, 1.5, 0.06); fridgeDoor.add(fh);
+const fridgeLight = new THREE.PointLight('#e8f4ff', 0, 2.5); fridgeLight.position.set(-5.8, 1.5, -1.0); scene.add(fridgeLight);
+
+// cesta y tabla
+const basket = at(cyl(0.32, 0.26, 0.2, std({color:'#b07a45', roughness:.95}), 16), -3.95, COUNTER_Y + 0.1, -1.55);
+const board = at(box(0.7, 0.04, 0.45, std({color:'#c89a62'})), -1.7, COUNTER_Y + 0.02, -1.55);
+
+// mesa y silla
+const wood = std({color:'#8a5a35'});
+at(box(1.25, 0.06, 1.1, std({map:clothTex})), 6.15, 0.78, 0.5);
+[[-0.5,-0.42],[0.5,-0.42],[-0.5,0.42],[0.5,0.42]].forEach(([dx,dz]) => at(box(0.07, 0.76, 0.07, wood), 6.15+dx, 0.38, 0.5+dz));
+at(box(0.6, 0.06, 0.55, wood), 6.15, 0.5, -0.45);
+at(box(0.6, 0.7, 0.06, wood), 6.15, 0.85, -0.72);
+[[-0.25,-0.22],[0.25,-0.22],[-0.25,-0.68],[0.25,-0.68]].forEach(([dx,dz]) => at(box(0.05, 0.5, 0.05, wood), 6.15+dx, 0.25, dz));
+
+// sartén, llamas y contenidos
+const pan = new THREE.Group(); pan.position.set(1.4, COUNTER_Y + 0.02, -1.5); scene.add(pan);
+const panMat = std({color:'#2b2f3a', metalness:.5, roughness:.4});
+const panBody = cyl(0.4, 0.34, 0.1, panMat); panBody.position.y = 0.05; pan.add(panBody);
+const panHandle = box(0.55, 0.05, 0.08, std({color:'#1a1d24'})); panHandle.position.set(0.66, 0.08, 0); pan.add(panHandle);
+const flameMat = new THREE.MeshBasicMaterial({color:'#ff9a2e'});
+const flames = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 24), flameMat); flames.rotation.x = Math.PI/2; flames.position.set(1.4, COUNTER_Y + 0.02, -1.5); scene.add(flames);
+const flamesInner = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 20), new THREE.MeshBasicMaterial({color:'#5aa8ff'})); flamesInner.rotation.x = Math.PI/2; flamesInner.position.copy(flames.position); scene.add(flamesInner);
+const fireLight = new THREE.PointLight('#ff9a3c', 0, 4, 2); fireLight.position.set(1.4, 1.3, -1.0); scene.add(fireLight);
+
+const oilDisc = cyl(0.33, 0.33, 0.012, new THREE.MeshStandardMaterial({color:'#e2b32c', transparent:true, opacity:.75, roughness:.1})); oilDisc.position.y = 0.105; pan.add(oilDisc);
+const potatoMat = std({color:'#f2dc8a'});
+const fryBits = new THREE.Group(); pan.add(fryBits);
+const tortilla = new THREE.Group(); pan.add(tortilla);
+const eggMat = std({color:'#ffe680', roughness:.7});
+const eggDisc = cyl(0.33, 0.33, 0.08, eggMat); tortilla.add(eggDisc);
+const tortillaTopMat = std({color:'#ffe680', roughness:.7});
+eggDisc.material = [eggMat, tortillaTopMat, eggMat];         // lateral, arriba, abajo
+(function(){ const r = rnd(5);
+  for(let i = 0; i < 12; i++){ const c = box(0.08,0.06,0.08, potatoMat); const a = r()*Math.PI*2, d = r()*0.26; c.position.set(Math.cos(a)*d, 0.13, Math.sin(a)*d); c.rotation.y = r()*3; fryBits.add(c); }
+})();
+tortilla.position.y = 0.14;
+
+// vapor
+const steam = [];
+const steamMat = new THREE.MeshBasicMaterial({color:'#ffffff', transparent:true, opacity:.5, depthWrite:false});
+for(let i = 0; i < 14; i++){ const s = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), steamMat.clone()); s.visible = false; s.userData.life = 0; scene.add(s); steam.push(s); }
+
+// luces
+const hemi = new THREE.HemisphereLight('#dfeaff', '#6a5038', 0.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1d2', 0.85); sun.position.set(-6, 9, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 1024); Object.assign(sun.shadow.camera, {left:-8, right:8, top:6, bottom:-2}); scene.add(sun);
+
+/* ---------- Ingredientes (objetos que se pueden llevar) ---------- */
+const STATIONS = {
+  nevera:   {x:-5.6, name:'la nevera',   re:/\b(nevera|frigo\w*|refri\w*|heladera)\b/, sx:-5.8, sy:1.2, sz:-1.6},
+  despensa: {x:-3.7, name:'la despensa', re:/\b(despensa|alacena|cesta)\b/,              sx:-3.7, sy:COUNTER_Y, sz:-1.55},
+  encimera: {x:-1.4, name:'la encimera', re:/\b(encimera|tabla|cuenco|bol|mostrador)\b/, sx:-1.45, sy:COUNTER_Y, sz:-1.55},
+  fogon:    {x:1.2,  name:'el fogón',    re:/\b(fogon|cocina|sarten|fuego|hornilla|estufa)\b/, sx:0.3, sy:COUNTER_Y, sz:-1.55},
+  armario:  {x:3.6,  name:'el fregadero',re:/\b(armario|fregadero|platos?|escurridor|pila)\b/, sx:3.9, sy:COUNTER_Y + 0.11, sz:-1.55},
+  mesa:     {x:5.0,  name:'la mesa',     re:/\b(mesa|comedor)\b/,                         sx:6.15, sy:0.81, sz:0.5},
+};
+const STAND_Z = -0.72;
+
+const I = {};
+function makeItem(id, mesh, dx, label){ I[id] = {id, mesh, dx, label, at:null, state:null}; mesh.traverse(o => { if(o.isMesh) o.castShadow = true; }); return I[id]; }
+
+const patataMesh = new THREE.Group();
+const whole = new THREE.Group(), cut = new THREE.Group();
+[[0,0.1,0],[0.12,0.1,0.06],[-0.1,0.1,0.07],[0.03,0.2,0.02]].forEach(([x,y,z]) => { const p = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), std({color:'#a8743f'})); p.scale.set(1.2,0.85,1); p.position.set(x,y,z); whole.add(p); });
+(function(){ const r = rnd(9); for(let i = 0; i < 14; i++){ const c = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.05,0.07), potatoMat); c.position.set((r()-.5)*0.4, 0.03, (r()-.5)*0.25); c.rotation.y = r()*3; cut.add(c); } })();
+patataMesh.add(whole, cut);
+makeItem('patatas', patataMesh, -0.25, it => it.state === 'cortadas' ? 'las patatas cortadas' : 'las patatas');
+
+const huevoMesh = new THREE.Group();
+const carton = box(0.42, 0.1, 0.24, std({color:'#b8ad98'})); carton.position.y = 0.05; huevoMesh.add(carton);
+[[-0.13,-0.05],[0,-0.05],[0.13,-0.05],[-0.13,0.06],[0,0.06]].forEach(([x,z]) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), std({color:'#fbf3e4'})); e.scale.y = 1.3; e.position.set(x, 0.12, z); huevoMesh.add(e); });
+makeItem('huevos', huevoMesh, 0.1, () => 'los huevos');
+
+const cuencoMesh = new THREE.Group();
+const bowl = cyl(0.22, 0.14, 0.16, std({color:'#ffffff', roughness:.35})); bowl.position.y = 0.08; cuencoMesh.add(bowl);
+const bowlIn = cyl(0.19, 0.19, 0.01, std({color:'#d9dde8'})); bowlIn.position.y = 0.161; cuencoMesh.add(bowlIn);
+const beaten = cyl(0.19, 0.19, 0.012, std({color:'#ffd23f', roughness:.4})); beaten.position.y = 0.165; cuencoMesh.add(beaten);
+makeItem('cuenco', cuencoMesh, 0.38, it => it.state === 'batido' ? 'el cuenco con el huevo batido' : 'el cuenco');
+
+const aceiteMesh = new THREE.Group();
+const bottle = cyl(0.08, 0.09, 0.36, new THREE.MeshStandardMaterial({color:'#9fb23a', transparent:true, opacity:.85, roughness:.15})); bottle.position.y = 0.18; aceiteMesh.add(bottle);
+const neck = cyl(0.035, 0.05, 0.12, bottle.material); neck.position.y = 0.42; aceiteMesh.add(neck);
+const cap = cyl(0.04, 0.04, 0.05, std({color:'#2f5d3a'})); cap.position.y = 0.5; aceiteMesh.add(cap);
+makeItem('aceite', aceiteMesh, 0.3, () => 'el aceite');
+
+const platoMesh = new THREE.Group();
+const plate = cyl(0.3, 0.26, 0.03, plateMat); plate.position.y = 0.015; platoMesh.add(plate);
+const plateTortilla = cyl(0.27, 0.27, 0.08, std({color:'#e8b04a', roughness:.7})); plateTortilla.position.y = 0.07; platoMesh.add(plateTortilla);
+makeItem('plato', platoMesh, 0, it => it.state === 'tortilla' ? 'el plato con la tortilla' : 'un plato');
+
+/* ---------- Personaje ---------- */
+const hero = new THREE.Group(); scene.add(hero);
+const skin = std({color:'#f0c39c'}), shirt = std({color:'#74e6c9'}), pants = std({color:'#33407a'}), dark = std({color:'#141a2e'}), apronMat = std({color:'#fffcf3'});
+function limb(w, h, d, mat, px, py){ const pivot = new THREE.Group(); pivot.position.set(px, py, 0); const m = box(w, h, d, mat); m.position.y = -h/2; pivot.add(m); hero.add(pivot); return pivot; }
+const legL = limb(0.22, 0.7, 0.24, pants, -0.15, 0.7);
+const legR = limb(0.22, 0.7, 0.24, pants, 0.15, 0.7);
+const torso = box(0.62, 0.72, 0.4, shirt); torso.position.y = 1.06; hero.add(torso);
+const apron = box(0.5, 0.75, 0.02, apronMat); apron.position.set(0, 0.92, 0.21); hero.add(apron);
+const armL = limb(0.18, 0.62, 0.2, shirt, -0.41, 1.38);
+const armR = limb(0.18, 0.62, 0.2, shirt, 0.41, 1.38);
+const head = new THREE.Group(); head.position.y = 1.7; hero.add(head);
+head.add(box(0.52, 0.5, 0.48, skin));
+[-0.12, 0.12].forEach(x => { const e = box(0.07, 0.1, 0.02, dark); e.position.set(x, 0.02, 0.245); e.castShadow = false; head.add(e); });
+const hatBand = cyl(0.27, 0.27, 0.12, apronMat, 16); hatBand.position.y = 0.3; head.add(hatBand);
+const hatTop = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 10), apronMat); hatTop.scale.y = 0.7; hatTop.position.y = 0.48; hatTop.castShadow = true; head.add(hatTop);
+const hand = new THREE.Group(); hand.position.set(0, 1.0, 0.42); hero.add(hand);   // lo que lleva en las manos
+
+/* ================= Estado ================= */
+const LIMITS = {x0:-6.3, x1:5.15, z0:STAND_Z - 0.05, z1:1.5};
+const P = {x:-4.6, y:0, z:0.2, vy:0, fx:1, fz:0, angle:Math.PI/2, walking:false, posing:false, spinning:false, airborne:false, walkPhase:0};
+const G = {fire:false, won:false, count:0, started:0, elapsed:0, done:new Set(), burnWarned:false, coldWarned:false};
+const PAN = {oil:false, stage:'vacia', t:0, overcook:0};
+const FRY = 7, SET1 = 5, SET2 = 4;
+const queue = []; let current = null;
+
+function setFacing(dx, dz){ const l = Math.hypot(dx, dz) || 1; P.fx = dx/l; P.fz = dz/l; }
+function heldItem(){ return Object.values(I).find(i => i.at === 'hand') || null; }
+function nearestStation(){ let best = 'encimera', bd = 1e9; for(const k in STATIONS){ const d = Math.abs(STATIONS[k].x - P.x); if(d < bd){ bd = d; best = k; } } return best; }
+
+function place(it, st){
+  it.at = st;
+  if(st === 'hand'){ hand.add(it.mesh); it.mesh.position.set(0, -0.06, 0); it.mesh.rotation.set(0,0,0); it.mesh.visible = true; return; }
+  if(!st){ scene.add(it.mesh); it.mesh.visible = false; return; }
+  const S = STATIONS[st];
+  scene.add(it.mesh);
+  const dx = st === 'mesa' || st === 'armario' ? 0 : it.dx;
+  it.mesh.position.set(S.sx + dx, S.sy, S.sz);
+  it.mesh.rotation.set(0,0,0);
+  it.mesh.visible = st !== 'nevera';
+}
+function refreshItemLooks(){
+  whole.visible = I.patatas.state !== 'cortadas'; cut.visible = I.patatas.state === 'cortadas';
+  beaten.visible = I.cuenco.state === 'batido';
+  plateTortilla.visible = I.plato.state === 'tortilla';
+  oilDisc.visible = PAN.oil && ['vacia','friendo','doradas'].includes(PAN.stage);
+  fryBits.visible = ['friendo','doradas'].includes(PAN.stage);
+  tortilla.visible = ['cuajando','lado1','cuajando2','lista'].includes(PAN.stage);
+  flames.visible = flamesInner.visible = G.fire;
+}
+
+function markDone(id){
+  if(G.done.has(id)) return;
+  G.done.add(id); award(id);
+  renderSteps();
+}
+function currentStep(){ return STEPS.find(s => !G.done.has(s.id)) || null; }
+function renderSteps(){
+  const cur = currentStep();
+  stepsEl.querySelectorAll('li').forEach(li => {
+    li.classList.toggle('done', G.done.has(li.dataset.id));
+    li.classList.toggle('current', !!cur && cur.id === li.dataset.id);
+    li.querySelector('.box').textContent = G.done.has(li.dataset.id) ? '[X]' : (cur && cur.id === li.dataset.id ? '[>]' : '[ ]');
+  });
+  const stamp = $('#stamp'); stamp.textContent = cur ? '** MARCHANDO **' : '** SERVIDO **'; stamp.classList.toggle('served', !cur);
+}
+
+/* ---------- Logros: carteles de madera ---------- */
+const ACH = {
+  primera: ['¡Manos a la obra!', 'Tu primera orden'],
+  corta:   ['Corte fino', 'Patatas en rodajas'],
+  bate:    ['Batidora humana', 'Huevos batidos'],
+  fuego:   ['¡Que arda!', 'Fuego encendido'],
+  aceite:  ['Oro líquido', 'Aceite de oliva a la sartén'],
+  frie:    ['Doradas perfectas', 'Patatas fritas en su punto'],
+  huevos:  ['Cuajada', 'El huevo ha cuajado'],
+  vuelta:  ['Vuelta y vuelta', 'Volteo sin desastres'],
+  sirve:   ['¡Que aproveche!', 'Tortilla servida'],
+  remueve: ['Cuchara de palo', 'Removiste la sartén'],
+  espera:  ['Paciencia de chef', 'Supiste esperar'],
+  baila:   ['Chef bailongo', 'Un baile entre fogones'],
+  saluda:  ['Buenos modales', 'Saludaste al público'],
+  frase:   ['Pico de oro', 'Tres órdenes en una frase'],
+  quemado: ['Huele a quemado', 'Casi se quema...'],
+  expres:  ['Chef exprés', 'Servida en menos de 3 minutos'],
+};
+const gotAch = new Set(), achQueue = []; let achBusy = false;
+function award(id){
+  if(gotAch.has(id) || !ACH[id]) return;
+  gotAch.add(id); achQueue.push(id); log(`Logro: ${ACH[id][0]}`, 'warn');
+  if(!achBusy) nextSign();
+}
+function nextSign(){
+  const id = achQueue.shift();
+  if(!id){ achBusy = false; return; }
+  achBusy = true;
+  const el = document.createElement('div'); el.className = 'sign';
+  el.innerHTML = `<div class="chains"><i class="chain"></i><i class="chain"></i></div><div class="board"><small>LOGRO</small><strong></strong><span></span></div>`;
+  el.querySelector('strong').textContent = ACH[id][0]; el.querySelector('span').textContent = ACH[id][1];
+  $('#signs').appendChild(el);
+  el.addEventListener('animationend', () => { el.remove(); nextSign(); });
+}
+
+/* ---------- Bocadillo y registro ---------- */
+const bubble = $('#bubble'), logEl = $('#log'), meter = $('#meter');
+let bubbleTimer = 0;
+function log(text, cls){
+  const d = document.createElement('div'); d.className = cls; d.textContent = text; logEl.appendChild(d);
+  while(logEl.children.length > 80) logEl.firstChild.remove();
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function say(text, cls){ bubble.textContent = text; bubble.hidden = false; bubbleTimer = 2.4 + text.length * 0.035; log(text, cls || 'bot'); }
+
+/* ================= Acciones ================= */
+function instant(fn){ return {update(){ fn(); return true; }}; }
+function timed(dur, onFrame, onEnd){ let t = 0; return { update(dt){ t += dt; onFrame && onFrame(t, dt); if(t >= dur){ onEnd && onEnd(); return true; } return false; } }; }
+
+function walk(dx, dz, dist, opts){
+  opts = opts || {};
+  const speed = opts.speed || 2.4;
+  const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  let rem = dist;
+  return {
+    start(){ if(!opts.backwards) setFacing(dx, dz); },
+    update(dt){
+      if(P.airborne) return false;
+      const step = Math.min(speed*dt, rem); rem -= step;
+      const nx = P.x + dx*step, nz = P.z + dz*step;
+      if(nx < LIMITS.x0 || nx > LIMITS.x1){ P.x = Math.max(LIMITS.x0, Math.min(LIMITS.x1, nx)); if(!opts.quiet) say(nx > LIMITS.x1 ? 'La mesa me corta el paso.' : '¡Uf! La pared.'); return true; }
+      if(nz < LIMITS.z0){ P.z = LIMITS.z0; if(!opts.quiet) say('Ahí está la encimera.'); return true; }
+      if(nz > LIMITS.z1){ P.z = LIMITS.z1; if(!opts.quiet) say('Más adelante me caigo de la cocina.'); return true; }
+      P.x = nx; P.z = nz; P.walking = true; P.walkPhase += dt * speed * 4.2;
+      return rem <= 0;
+    }
+  };
+}
+function walkTo(tx, tz){
+  return { inner:null,
+    start(){ const dx = tx - P.x, dz = (tz === undefined ? P.z : tz) - P.z, d = Math.hypot(dx, dz); this.inner = d < 0.05 ? null : walk(dx, dz, d, {quiet:true}); if(this.inner) this.inner.start(); },
+    update(dt){ return this.inner ? this.inner.update(dt) : true; } };
+}
+// Una tarea: resuelve qué hacer al empezar, camina hasta la estación y ejecuta.
+function task(resolve){
+  let phase = 0, inner = null, plan;
+  function begin(){ phase = 1; if(plan.station) setFacing(0, -1); inner = plan.run ? plan.run() : null; if(inner && inner.start) inner.start(); }
+  return {
+    start(){
+      plan = resolve() || {};
+      if(plan.err){ say(plan.err, 'warn'); phase = 9; return; }
+      if(plan.station){ inner = walkTo(STATIONS[plan.station].x, STAND_Z); inner.start(); } else begin();
+    },
+    update(dt){
+      if(phase === 9) return true;
+      if(phase === 0){ if(inner.update(dt)) begin(); return false; }
+      return inner ? inner.update(dt) : true;
+    }
+  };
+}
+function chain(...tasks){ queue.unshift(...tasks); return null; }
+
+// gestos
+function reach(cb, dur){
+  dur = dur || 0.5; let fired = false;
+  return timed(dur, t => { P.posing = true; const k = Math.sin(Math.min(1, t/dur) * Math.PI); armL.rotation.x = armR.rotation.x = -0.9 - 0.6*k; if(!fired && t > dur*0.5){ fired = true; cb && cb(); } });
+}
+function chop(dur, cb){
+  return timed(dur, t => { P.posing = true; armL.rotation.x = -1.1; armR.rotation.x = -1.6 + Math.abs(Math.sin(t*14))*0.7; }, cb);
+}
+function whisk(dur, cb){
+  return timed(dur, t => { P.posing = true; armL.rotation.x = -1.1; armR.rotation.x = -1.2 + Math.sin(t*16)*0.25; armR.rotation.z = Math.cos(t*16)*0.3; }, cb);
+}
+function pourAnim(dur, cb){
+  let fired = false;
+  return timed(dur, t => { P.posing = true; armL.rotation.x = armR.rotation.x = -1.4; hand.rotation.z = -Math.sin(Math.min(1, t/dur)*Math.PI) * 1.2; if(!fired && t > dur*0.45){ fired = true; cb && cb(); } }, () => { hand.rotation.z = 0; });
+}
+
+let fridgeT = 0;
+function grabTask(id){
+  return task(() => {
+    const it = I[id];
+    if(it.at === 'hand') return {err:`Ya tengo ${it.label(it)} en las manos.`};
+    if(!it.at) return {err: id === 'huevos' ? 'Los huevos ya están batidos en el cuenco.' : `Ya no hay ${it.label(it)}.`};
+    if(id === 'cuenco' && it.state !== 'batido') return {err:'El cuenco se queda en la encimera hasta que bata los huevos.'};
+    const h = heldItem();
+    if(h) return {run(){ return chain(dropTask(null), grabTask(id)); }};   // primero suelta lo que lleva, donde está
+    return {station: it.at, run(){
+      if(it.at === 'nevera') fridgeT = 1.4;
+      return reach(() => { place(it, 'hand'); say(`Cojo ${it.label(it)}.`); });
+    }};
+  });
+}
+function needInHand(id, retry){
+  const it = I[id];
+  if(it.at === 'hand') return null;
+  if(!it.at) return {err:`Ya no hay ${it.label(it)}.`};
+  return {run(){ return chain(grabTask(id), retry()); }};
+}
+function dropTask(st){
+  return task(() => {
+    const h = heldItem();
+    if(!h) return {err:'No llevo nada en las manos.'};
+    let target = st || nearestStation();
+    if(target === 'nevera' && h.id !== 'huevos') target = 'despensa';
+    if(target === 'mesa' && h.id === 'plato' && h.state === 'tortilla') return serveResolve();
+    if(target === 'fogon' && st && h.id !== 'plato') return pourResolve(h.id);
+    return {station: target, run(){ return reach(() => { place(h, target); say(`Dejo ${h.label(h)} en ${STATIONS[target].name}.`); }); }};
+  });
+}
+function cutTask(){
+  return task(() => {
+    const p = I.patatas;
+    if(p.state === 'cortadas') return {err:'Las patatas ya están cortadas.'};
+    if(p.at !== 'hand' && p.at !== 'encimera') return needInHand('patatas', cutTask);
+    return {station:'encimera', run(){
+      if(p.at === 'hand'){ place(p, 'encimera'); }
+      return chop(1.5, () => { p.state = 'cortadas'; refreshItemLooks(); say('Pelo y corto en rodajas finas. ¡Listas!'); markDone('corta'); });
+    }};
+  });
+}
+function beatTask(){
+  return task(() => {
+    const e = I.huevos, b = I.cuenco;
+    if(b.state === 'batido') return {err:'Los huevos ya están batidos.'};
+    if(e.at !== 'hand' && e.at !== 'encimera') return needInHand('huevos', beatTask);
+    return {station:'encimera', run(){
+      return whisk(1.6, () => { place(e, null); b.state = 'batido'; refreshItemLooks(); say('Casco, una pizca de sal y bato, bato, bato. ¡Listo!'); markDone('bate'); });
+    }};
+  });
+}
+function fireTask(on){
+  return task(() => {
+    if(on === G.fire) return {err: on ? 'El fuego ya está encendido.' : 'El fuego ya está apagado.'};
+    return {station:'fogon', run(){ return reach(() => {
+      G.fire = on; refreshItemLooks();
+      if(on){ say('Fuego medio. ¡Que se caliente la sartén!'); markDone('fuego'); }
+      else { say('Fuego apagado.'); }
+    }, 0.4); }};
+  });
+}
+function pourResolve(id){
+  const h = heldItem();
+  if(!id) id = h ? h.id : null;
+  if(!id) return {err:'¿Qué echo? Por ejemplo «echa aceite».'};
+  if(id === 'huevos'){ if(I.cuenco.state === 'batido') id = 'cuenco'; else return {err:'Primero hay que batir los huevos en el cuenco.'}; }
+  const it = I[id];
+  if(id === 'plato') return {err:'¿El plato a la sartén? Mejor «dale la vuelta» o «emplata».'};
+  if(id === 'patatas' && it.state !== 'cortadas') return {err:'Primero hay que pelarlas y cortarlas en la tabla.'};
+  if(id === 'patatas' && !PAN.oil) return {err:'Sin aceite se pegarían. Echa aceite primero.'};
+  if(id === 'patatas' && PAN.stage !== 'vacia') return {err:'La sartén ya está ocupada.'};
+  if(id === 'aceite' && PAN.oil) return {err:'La sartén ya tiene aceite.'};
+  if(id === 'cuenco' && it.state !== 'batido') return {err:'El cuenco está vacío. Bate los huevos primero.'};
+  if(id === 'cuenco' && PAN.stage === 'friendo') return {err:'Las patatas aún no están doradas. Espera un poco.'};
+  if(id === 'cuenco' && PAN.stage !== 'doradas') return {err:'Antes hay que freír las patatas.'};
+  if(it.at !== 'hand') return needInHand(id, () => pourTask(id));
+  return {station:'fogon', run(){
+    return pourAnim(0.9, () => {
+      if(id === 'aceite'){ PAN.oil = true; say('Un buen chorro de aceite de oliva.'); markDone('aceite'); }
+      else if(id === 'patatas'){ place(it, null); PAN.stage = 'friendo'; PAN.t = 0; G.coldWarned = false; say(G.fire ? '¡Chssss! A freír.' : 'Las patatas están en la sartén, pero el fuego está apagado.', G.fire ? 'bot' : 'warn'); }
+      else if(id === 'cuenco'){ it.state = 'vacio'; PAN.stage = 'cuajando'; PAN.t = 0; eggMat.color.set('#ffe680'); tortillaTopMat.color.set('#ffe680'); say('Vierto el huevo sobre las patatas.'); }
+      refreshItemLooks();
+    });
+  }};
+}
+function pourTask(id){ return task(() => pourResolve(id)); }
+function stirTask(){
+  return task(() => {
+    if(PAN.stage !== 'friendo') return {err: PAN.stage === 'vacia' ? 'No hay nada que remover.' : 'Ahora no hace falta remover.'};
+    return {station:'fogon', run(){ return whisk(1.0, () => { PAN.t = Math.min(FRY, PAN.t + 1.2); say('Remuevo para que no se peguen.'); award('remueve'); }); }};
+  });
+}
+function flipTask(){
+  return task(() => {
+    if(PAN.stage === 'cuajando') return {err:'Todavía está líquida por arriba. Espera un poco.'};
+    if(PAN.stage === 'cuajando2' || PAN.stage === 'lista') return {err:'Ya le he dado la vuelta.'};
+    if(PAN.stage !== 'lado1') return {err:'Todavía no hay tortilla a la que dar la vuelta.'};
+    const p = I.plato;
+    if(p.state === 'tortilla') return {err:'El plato ya tiene una tortilla.'};
+    if(p.at !== 'hand') return needInHand('plato', flipTask);
+    return {station:'fogon', run(){
+      PAN.stage = 'volteando';
+      return timed(1.3, t => {
+        P.posing = true; armL.rotation.x = armR.rotation.x = -1.5;
+        const k = Math.min(1, t/1.1);
+        tortilla.position.y = 0.14 + Math.sin(k*Math.PI) * 0.9;
+        tortilla.rotation.x = k * Math.PI;
+      }, () => {
+        tortilla.rotation.x = 0; tortilla.position.y = 0.14;
+        // la cara de abajo (dorada) pasa a estar arriba
+        const below = eggMat.color.clone(); tortillaTopMat.color.copy(below); eggMat.color.set('#ffe680');
+        PAN.stage = 'cuajando2'; PAN.t = 0; refreshItemLooks();
+        say('¡Hop! Vuelta y vuelta.'); markDone('vuelta');
+      });
+    }};
+  });
+}
+function plateTask(){
+  return task(() => {
+    if(PAN.stage === 'cuajando2') return {err:'Le falta un poco por este lado. Espera.'};
+    if(PAN.stage !== 'lista') return {err: I.plato.state === 'tortilla' ? 'La tortilla ya está en el plato.' : 'La tortilla aún no está hecha.'};
+    if(I.plato.state === 'tortilla') return {err:'El plato ya está ocupado.'};
+    if(I.plato.at !== 'hand') return needInHand('plato', plateTask);
+    return {station:'fogon', run(){ return reach(() => { PAN.stage = 'vacia'; PAN.oil = false; I.plato.state = 'tortilla'; plateTortilla.material.color.copy(tortillaTopMat.color); refreshItemLooks(); say('Tortilla al plato. ¡Qué buena pinta!'); }, 0.7); }};
+  });
+}
+function serveResolve(){
+  const p = I.plato;
+  if(p.state === 'tortilla' && p.at === 'mesa') return {err:'Ya está servida.'};
+  if(p.state === 'tortilla' && p.at !== 'hand') return needInHand('plato', serveTask);
+  if(p.state !== 'tortilla'){
+    if(PAN.stage === 'lista') return {run(){ return chain(plateTask(), serveTask()); }};
+    return {err:'Todavía no hay tortilla que servir.'};
+  }
+  if(G.fire) return {err:'Antes apaga el fuego, que la sartén está vacía.'};
+  return {station:'mesa', run(){ return reach(() => { place(p, 'mesa'); markDone('sirve'); say('¡A la mesa!'); win(); }, 0.7); }};
+}
+function serveTask(){ return task(serveResolve); }
+function waitTask(sec){
+  return { t:0, start(){ say(`Espero ${sec} segundos...`); award('espera'); }, update(dt){ this.t += dt; return this.t >= sec; } };
+}
+function jump(){
+  let t = 0;
+  return { start(){ P.airborne = true; }, update(dt){ t = Math.min(1, t + dt/0.6); P.y = Math.sin(Math.PI*t) * 0.9; if(t >= 1){ P.airborne = false; P.y = 0; return true; } return false; } };
+}
+function dance(){
+  return timed(2.4, t => {
+    P.posing = true; P.spinning = true; P.angle += 0.12; award('baila');
+    armL.rotation.z = 2.4 + Math.sin(t*10)*0.4; armR.rotation.z = -2.4 - Math.sin(t*10)*0.4; armL.rotation.x = armR.rotation.x = 0;
+    legL.rotation.x = Math.sin(t*12)*0.4; legR.rotation.x = -Math.sin(t*12)*0.4;
+    P.bob = Math.abs(Math.sin(t*8))*0.15;
+  }, () => { P.bob = 0; setFacing(0, 1); });
+}
+function wave(){
+  let said = false;
+  return { t:0, start(){ setFacing(0, 1); }, update(dt){ this.t += dt; P.posing = true; armR.rotation.z = -2.7 + Math.sin(this.t*14)*0.35; armR.rotation.x = 0; if(!said){ said = true; say('¡Hola!'); award('saluda'); } return this.t >= 1.6; } };
+}
+
+/* ================= Cocción ================= */
+const panWorld = new THREE.Vector3(1.4, COUNTER_Y + 0.2, -1.5);
+let steamT = 0;
+function cook(dt){
+  const heat = G.fire;
+  if(['friendo','cuajando','cuajando2'].includes(PAN.stage) && !heat && !G.coldWarned){ G.coldWarned = true; say('Con el fuego apagado esto no se cocina.', 'warn'); }
+  if(!heat) return;
+  if(PAN.stage === 'friendo'){
+    PAN.t += dt;
+    potatoMat.color.lerpColors(new THREE.Color('#f2dc8a'), new THREE.Color('#e3a640'), Math.min(1, PAN.t/FRY));
+    if(PAN.t >= FRY){ PAN.stage = 'doradas'; say('Las patatas ya están doradas. ¡Echa los huevos!'); markDone('frie'); }
+  } else if(PAN.stage === 'cuajando'){
+    PAN.t += dt;
+    eggMat.color.lerpColors(new THREE.Color('#ffe680'), new THREE.Color('#e8b04a'), Math.min(1, PAN.t/SET1));
+    tortillaTopMat.color.lerpColors(new THREE.Color('#fff09a'), new THREE.Color('#ffe27a'), Math.min(1, PAN.t/SET1));
+    if(PAN.t >= SET1){ PAN.stage = 'lado1'; PAN.overcook = 0; say('Ya ha cuajado por abajo. Toca darle la vuelta con un plato.'); markDone('huevos'); }
+  } else if(PAN.stage === 'cuajando2'){
+    PAN.t += dt;
+    eggMat.color.lerpColors(new THREE.Color('#ffe680'), new THREE.Color('#e8b04a'), Math.min(1, PAN.t/SET2));
+    if(PAN.t >= SET2){ PAN.stage = 'lista'; PAN.overcook = 0; G.burnWarned = false; say('¡Tortilla lista! Emplátala y apaga el fuego.'); }
+  } else if(PAN.stage === 'lado1' || PAN.stage === 'lista'){
+    PAN.overcook += dt;
+    if(PAN.overcook > 14){
+      const mat = PAN.stage === 'lado1' ? eggMat : tortillaTopMat;
+      mat.color.lerp(new THREE.Color('#6b3d1a'), dt*0.05);
+      if(!G.burnWarned){ G.burnWarned = true; say('¡Huele a quemado! Date prisa.', 'warn'); award('quemado'); }
+    }
+  }
+}
+function meterInfo(){
+  if(PAN.stage === 'friendo') return ['Friendo patatas', PAN.t/FRY];
+  if(PAN.stage === 'cuajando') return ['Cuajando por abajo', PAN.t/SET1];
+  if(PAN.stage === 'cuajando2') return ['Cuajando por arriba', PAN.t/SET2];
+  return null;
+}
+
+/* ================= Intérprete ================= */
+const NUMS = {un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, quince:15};
+const HELP = [
+  'Moverse: «derecha 3», «izquierda», «adelante», «atrás», «ve a la nevera», «ve al fogón», «corre a la mesa».',
+  'Cocinar: «coge las patatas», «córtalas», «bate los huevos», «enciende el fuego», «echa aceite», «echa las patatas», «remueve».',
+  'Más: «espera 5», «dale la vuelta», «emplata», «apaga el fuego», «sirve en la mesa», «deja el aceite».',
+  'Otros: «receta» te dice el siguiente paso; «rompe la comanda» / «imprime la comanda»; también «baila», «saluda», «salta», «reinicia».',
+];
+function normalize(s){ return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¡!¿?.]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function readNumber(words){ for(const w of words){ if(/^\d+(\.\d+)?$/.test(w)) return parseFloat(w); if(NUMS[w] !== undefined) return NUMS[w]; } return null; }
+function readDir(c){
+  if(/\bderecha\b/.test(c)) return [1, 0];
+  if(/\bizquierda\b/.test(c)) return [-1, 0];
+  if(/\b(adelante|delante|frente|hacia mi)\b/.test(c)) return [0, 1];
+  if(/\b(atras|detras|fondo)\b/.test(c)) return [0, -1];
+  return null;
+}
+function readItem(c){
+  if(/tortilla/.test(c)) return 'tortilla';
+  if(/aceite|botella/.test(c)) return 'aceite';
+  if(/patata/.test(c)) return 'patatas';
+  if(/cuenco|\bbol\b|batid/.test(c)) return 'cuenco';
+  if(/huevo/.test(c)) return I.huevos.at ? 'huevos' : 'cuenco';
+  if(/plato/.test(c)) return 'plato';
+  return null;
+}
+function readStation(c){
+  const m = c.match(/.*\b(?:en|a|al|hacia|hasta|junto)\b(.*)$/);
+  const tail = m ? m[1] : c;
+  for(const k in STATIONS) if(STATIONS[k].re.test(tail)) return k;
+  for(const k in STATIONS) if(STATIONS[k].re.test(c)) return k;
+  return null;
+}
+function hint(){
+  const s = currentStep();
+  if(!s){ say('¡Ya está todo hecho!'); return; }
+  say(`Paso ${STEPS.indexOf(s)+1}: ${s.t}. ${s.h}`);
+}
+
+function runClause(c){
+  if(!c) return true;
+  const words = c.split(' ');
+  const has = re => re.test(c);
+  const n = readNumber(words);
+  const dir = readDir(c);
+  const item = readItem(c);
+  const st = readStation(c);
+  const push = t => queue.push(t);
+
+  if(has(/\b(comanda|ticket)\b/) && has(/\b(romp|rasg|arranc|ocult|quit|escond|guard|recog|cierr)\w*/)){ if(!setTicketOpen(false, true)) log(ticketOpen ? 'Espera a que termine la impresora.' : 'La comanda ya está rota.', 'bot'); return true; }
+  if(has(/\b(comanda|ticket)\b/) && has(/\b(imprim|muestr|ensen|ver|abre|sac)\w*/)){ if(!setTicketOpen(true, true)) log(ticketOpen ? 'La comanda ya está a la vista.' : 'Espera a que termine la impresora.', 'bot'); return true; }
+  if(has(/\b(ayuda|comandos|instrucciones)\b/)){ HELP.forEach(h => log(h, 'bot')); return true; }
+  if(has(/\b(reinicia\w*|reset|empieza de nuevo)\b/)){ reset(); return true; }
+  if(has(/\b(receta|que hago|siguiente|pista|paso)\b/) && !has(/\b(camina|anda|avanza)\b/)){ push(instant(hint)); return true; }
+  if(has(/\bespera\w*\b/)){ push(waitTask(Math.min(15, Math.max(1, n || 3)))); return true; }
+  if(has(/tortilla/) && has(/vuelta|voltea|gira/) || has(/\b(dale|da|dar|darle)( la)? vuelta\b|\bvoltea(la)?\b/)){ push(flipTask()); return true; }
+  if(has(/\bemplat\w*/) || (has(/tortilla/) && has(/plato/)) || (has(/\b(sac|pas)\w*/) && has(/tortilla/))){ push(plateTask()); return true; }
+  if(has(/\b(sirv\w*|servir)\b/)){ push(serveTask()); return true; }
+  if(has(/\b(cog|agarr|tom|sac|pill|recog)\w*/)){
+    if(!item || item === 'tortilla'){ say(item ? 'Para sacar la tortilla di «emplata».' : '¿Qué cojo? Por ejemplo «coge los huevos».', 'warn'); return true; }
+    push(grabTask(item)); return true;
+  }
+  if(has(/\b(ech|viert|verter|anad|agreg|vacia)\w*/) || (has(/\b(pon|mete)\w*/) && st === 'fogon' && item !== 'plato')){ push(pourTask(item && item !== 'tortilla' ? item : null)); return true; }
+  if(has(/\b(cort|pel|trocea|pic)\w*/)){ push(cutTask()); return true; }
+  if(has(/\b(bat|bate)\w*/)){ push(beatTask()); return true; }
+  if(has(/\b(enciend|prend|encend)\w*/)){ push(fireTask(true)); return true; }
+  if(has(/\bapag\w*/)){ push(fireTask(false)); return true; }
+  if(has(/\b(remuev|remov|agit|mene)\w*/)){ push(stirTask()); return true; }
+  if(has(/\b(dej|suelt|pon|coloc)\w*/)){ push(dropTask(st)); return true; }
+  if(has(/\bbail\w*/)){ push(dance()); return true; }
+  if(has(/\b(salud\w*|hola)\b/)){ push(wave()); return true; }
+  if(has(/\b(salta|brinca)\b/)){ for(let i = 0; i < Math.min(4, Math.max(1, n || 1)); i++) push(jump()); return true; }
+  if(has(/\b(gira|girate|vuelta|voltea)\b/) && !dir){ push(instant(() => setFacing(-P.fx, -P.fz))); return true; }
+  if(has(/\b(mira|gira|girate)\b/) && dir){ push(instant(() => setFacing(dir[0], dir[1]))); return true; }
+  const speed = has(/\bcorr\w*/) ? 4.4 : 2.4;
+  if(st && has(/\b(ve|ir|vete|camina|anda|acercate|dirigete|corre|vuelve|regresa|avanza)\b/)){
+    push({ inner:null, start(){ this.inner = walkTo(STATIONS[st].x, st === 'mesa' ? 0.3 : STAND_Z); this.inner.start(); }, update(dt){ return this.inner.update(dt); } });
+    return true;
+  }
+  if(has(/\bretroced\w*/)){ const d = n || 1; push({ inner:null, start(){ this.inner = walk(-P.fx, -P.fz, d, {backwards:true, speed:1.4}); this.inner.start(); }, update(dt){ return this.inner.update(dt); } }); return true; }
+  if(dir || has(/\b(camina|anda|ve|avanza|muevete|mueve|paso|pasos|corre|desplazate)\b/)){
+    const d = Math.min(12, n || 1);
+    if(dir) push(walk(dir[0], dir[1], d, {speed}));
+    else push({ inner:null, start(){ this.inner = walk(P.fx, P.fz, d, {speed}); this.inner.start(); }, update(dt){ return this.inner.update(dt); } });
+    return true;
+  }
+  return false;
+}
+function command(text){
+  if(G.won) return;
+  const t = text.trim(); if(!t) return;
+  log(t, 'you');
+  if(!G.started) G.started = performance.now();
+  G.count++; $('#count').textContent = G.count;
+  const clauses = normalize(t).split(/\s*(?:,|;|\by luego\b|\bluego\b|\bdespues\b|\bentonces\b|\by\b)\s*/);
+  let ok = 0;
+  for(const cl of clauses){ if(runClause(cl)) ok++; else say(`No entiendo «${cl}». Prueba «receta» o «ayuda».`, 'warn'); }
+  if(ok) award('primera');
+  if(ok >= 3) award('frase');
+}
+
+/* ================= Partida ================= */
+function fmtTime(ms){ const s = Math.floor(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+function win(){
+  G.won = true; G.elapsed = performance.now() - G.started;
+  if(G.elapsed < 180000) award('expres');
+  setTimeout(() => {
+    $('#win-text').textContent = `Tortilla servida con ${G.count} ${G.count === 1 ? 'orden' : 'órdenes'} en ${fmtTime(G.elapsed)}.`;
+    $('#win').hidden = false; $('#again').focus();
+  }, 600);
+}
+function reset(){
+  queue.length = 0; current = null;
+  Object.assign(P, {x:-4.6, y:0, z:0.2, vy:0, fx:1, fz:0, angle:Math.PI/2, airborne:false, bob:0});
+  Object.assign(G, {fire:false, won:false, count:0, started:0, elapsed:0, burnWarned:false, coldWarned:false});
+  G.done.clear(); gotAch.clear();
+  Object.assign(PAN, {oil:false, stage:'vacia', t:0, overcook:0});
+  I.patatas.state = 'enteras'; place(I.patatas, 'despensa');
+  I.huevos.state = 'enteros'; place(I.huevos, 'nevera');
+  I.cuenco.state = 'vacio'; place(I.cuenco, 'encimera');
+  place(I.aceite, 'despensa');
+  I.plato.state = 'vacio'; place(I.plato, 'armario');
+  potatoMat.color.set('#f2dc8a'); eggMat.color.set('#ffe680'); tortillaTopMat.color.set('#ffe680');
+  tortilla.rotation.set(0,0,0); tortilla.position.y = 0.14; hand.rotation.set(0,0,0);
+  $('#count').textContent = '0'; $('#clock').textContent = '0:00';
+  $('#win').hidden = true;
+  refreshItemLooks(); renderSteps();
+  say('¡Hola! Hoy hacemos tortilla de patatas. ¿Por dónde empiezo?');
+}
+
+/* ================= Bucle ================= */
+const clock = new THREE.Clock();
+const tmp = new THREE.Vector3();
+let idleT = 0;
+function shortest(a, b){ let d = (b - a) % (Math.PI*2); if(d > Math.PI) d -= Math.PI*2; if(d < -Math.PI) d += Math.PI*2; return d; }
+function project(v){ tmp.copy(v).project(camera); return [(tmp.x + 1)/2 * innerWidth, (1 - tmp.y)/2 * innerHeight]; }
+
+function frame(){
+  const dt = Math.min(clock.getDelta(), 0.05);
+  idleT += dt;
+  P.walking = false; P.posing = false; P.spinning = false;
+
+  if(!current && queue.length){ current = queue.shift(); current.start && current.start(); }
+  if(current && current.update(dt)) current = null;
+  if(!G.won) cook(dt);
+
+  if(!P.spinning) P.angle += shortest(P.angle, Math.atan2(P.fx, P.fz)) * Math.min(1, dt*12);
+
+  const ease = Math.min(1, dt*10);
+  const carrying = !!heldItem();
+  const carryX = carrying ? -1.0 : 0;
+  if(P.airborne){
+    legL.rotation.x += (-0.9 - legL.rotation.x)*ease; legR.rotation.x += (0.3 - legR.rotation.x)*ease;
+    if(!carrying){ armL.rotation.x += (-2.4 - armL.rotation.x)*ease; armR.rotation.x += (-2.4 - armR.rotation.x)*ease; }
+  } else if(P.walking){
+    const s = Math.sin(P.walkPhase);
+    legL.rotation.x = s*0.7; legR.rotation.x = -s*0.7;
+    armL.rotation.x = carrying ? carryX : -s*0.6; armR.rotation.x = carrying ? carryX : s*0.6;
+  } else if(!P.posing){
+    legL.rotation.x += (0 - legL.rotation.x)*ease; legR.rotation.x += (0 - legR.rotation.x)*ease;
+    armL.rotation.x += (carryX - armL.rotation.x)*ease; armR.rotation.x += (carryX - armR.rotation.x)*ease;
+  }
+  if(!P.posing){ armL.rotation.z += (0 - armL.rotation.z)*ease; armR.rotation.z += (0 - armR.rotation.z)*ease; }
+  hero.position.set(P.x, P.y + (P.bob || 0) + (P.walking ? Math.abs(Math.sin(P.walkPhase))*0.06 : 0), P.z);
+  hero.rotation.y = P.angle;
+  torso.scale.y = reduceMotion ? 1 : 1 + Math.sin(idleT*2.2)*0.012;
+
+  // nevera
+  fridgeT = Math.max(0, fridgeT - dt);
+  const open = fridgeT > 0 ? Math.min(1, (1.4 - fridgeT) * 4, fridgeT * 3) : 0;
+  fridgeDoor.rotation.y = -1.4 * open; fridgeLight.intensity = 1.2 * open;
+
+  // fuego y vapor
+  if(G.fire){
+    const f = reduceMotion ? 1 : 0.85 + Math.sin(idleT*23)*0.08 + Math.sin(idleT*7)*0.07;
+    flames.scale.set(1, 1, f); fireLight.intensity = 0.9 * f;
+  } else fireLight.intensity = 0;
+  const steaming = G.fire && ['friendo','cuajando','cuajando2','lado1','lista'].includes(PAN.stage);
+  steamT -= dt;
+  if(steaming && steamT <= 0 && !reduceMotion){
+    steamT = 0.18;
+    const s = steam.find(s => !s.visible);
+    if(s){ s.visible = true; s.userData.life = 0; s.position.set(1.4 + (Math.random()-.5)*0.4, COUNTER_Y + 0.25, -1.5 + (Math.random()-.5)*0.3); }
+  }
+  steam.forEach(s => { if(!s.visible) return; s.userData.life += dt; s.position.y += dt*0.7; s.position.x += Math.sin(s.userData.life*3)*dt*0.1; const k = s.userData.life/1.6; s.scale.setScalar(1 + k*2); s.material.opacity = 0.45*(1-k); if(k >= 1) s.visible = false; });
+
+  // reloj
+  if(G.started && !G.won) $('#clock').textContent = fmtTime(performance.now() - G.started);
+
+  // overlays 2D
+  if(!bubble.hidden){
+    bubbleTimer -= dt; if(bubbleTimer <= 0) bubble.hidden = true;
+    const [x, y] = project(tmp.set(P.x, hero.position.y + 2.45, P.z));
+    bubble.style.left = x + 'px'; bubble.style.top = y + 'px';
+  }
+  const mi = meterInfo();
+  if(mi && !G.won){
+    meter.hidden = false;
+    $('#meter-label').textContent = `${mi[0]}${G.fire ? '' : ' (fuego apagado)'} · ${Math.round(Math.min(1, mi[1])*100)}%`;
+    $('#meter-bar').style.setProperty('--p', Math.round(Math.min(1, mi[1])*100) + '%');
+    const [x, y] = project(tmp.set(0.6, COUNTER_Y + 0.9, -1.5));
+    meter.style.left = x + 'px'; meter.style.top = y + 'px';
+  } else meter.hidden = true;
+
+  // seguir al cocinero si la pantalla no muestra toda la cocina
+  const half = VIEW.w/2, target = VIEW.w >= 14.4 ? 0 : Math.max(-7.2 + half, Math.min(7.2 - half, P.x));
+  VIEW.camX += (target - VIEW.camX) * Math.min(1, dt*4);
+  camera.position.x = VIEW.camX; camera.lookAt(VIEW.camX, 2.1, 0);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+/* ================= Entrada ================= */
+const input = $('#cmd-input');
+const history = []; let hIdx = -1;
+$('#cmd').addEventListener('submit', e => { e.preventDefault(); const v = input.value; if(v.trim()){ history.unshift(v); hIdx = -1; } command(v); input.value = ''; });
+input.addEventListener('keydown', e => {
+  if(e.key === 'ArrowUp' && history.length){ hIdx = Math.min(history.length-1, hIdx+1); input.value = history[hIdx]; e.preventDefault(); }
+  if(e.key === 'ArrowDown'){ hIdx = Math.max(-1, hIdx-1); input.value = hIdx < 0 ? '' : history[hIdx]; e.preventDefault(); }
+});
+$('#again').addEventListener('click', () => { reset(); input.focus(); });
+
+/* ---------- Ticket: se imprime al abrir y se rompe al cerrar ---------- */
+const ticket = $('#ticket'), chat = $('#chat'), stub = $('#stub'), tToggle = $('#ticket-toggle');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+let ticketOpen = true, ticketBusy = false;
+function setTicketOpen(open, animate){
+  if(open === ticketOpen || ticketBusy) return false;
+  ticketOpen = open;
+  tToggle.textContent = open ? 'ROMPER' : 'IMPRIMIR';
+  tToggle.setAttribute('aria-expanded', String(open));
+  store('cocina.ticketOpen', open);
+  if(!animate){ ticket.hidden = !open; stub.hidden = open; return true; }
+  ticketBusy = true;
+  if(open){
+    stub.hidden = true; ticket.hidden = false; ticket.classList.add('printing');
+    ticket.addEventListener('animationend', function done(){ ticket.classList.remove('printing'); ticketBusy = false; ticket.removeEventListener('animationend', done); });
+  } else {
+    stub.hidden = false; ticket.classList.add('tearing');
+    ticket.addEventListener('animationend', function done(){ ticket.classList.remove('tearing'); ticket.hidden = true; ticketBusy = false; ticket.removeEventListener('animationend', done); });
+  }
+  return true;
+}
+tToggle.addEventListener('click', () => setTicketOpen(!ticketOpen, true));
+// tocar la comanda la arranca
+ticket.addEventListener('click', () => setTicketOpen(false, true));
+ticket.title = 'Toca para romper la comanda';
+
+/* ---------- Chat flotante: mover y minimizar ---------- */
+function moveChat(x, y){
+  const r = chat.getBoundingClientRect();
+  chat.style.right = 'auto'; chat.style.bottom = 'auto';
+  chat.style.left = clamp(x, 8, Math.max(8, innerWidth - r.width - 8)) + 'px';
+  chat.style.top = clamp(y, 8, Math.max(8, innerHeight - r.height - 8)) + 'px';
+}
+function saveChat(){ const r = chat.getBoundingClientRect(); store('cocina.chat', {x:r.left, y:r.top}); }
+(function(){
+  const bar = $('#chat-bar'); let start = null, moved = false;
+  bar.addEventListener('pointerdown', e => {
+    if(e.button !== 0 || e.target.closest('#chat-min')) return;
+    const r = chat.getBoundingClientRect(); start = {x:e.clientX, y:e.clientY, l:r.left, t:r.top}; moved = false;
+    bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener('pointermove', e => {
+    if(!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if(!moved && Math.hypot(dx, dy) < 5) return;
+    moved = true; chat.classList.add('dragging'); moveChat(start.l + dx, start.t + dy);
+  });
+  const end = () => { if(!start) return; start = null; chat.classList.remove('dragging'); if(moved) saveChat(); };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 80 : 24, r = chat.getBoundingClientRect(); let x = r.left, y = r.top;
+    if(e.key === 'ArrowLeft') x -= step; else if(e.key === 'ArrowRight') x += step;
+    else if(e.key === 'ArrowUp') y -= step; else if(e.key === 'ArrowDown') y += step; else return;
+    e.preventDefault(); moveChat(x, y); saveChat();
+  });
+})();
+function setChatMin(min){
+  chat.classList.toggle('min', min);
+  $('#chat-min').textContent = min ? '+' : '–';
+  $('#chat-min').setAttribute('aria-expanded', String(!min));
+  $('#chat-min').setAttribute('aria-label', min ? 'Abrir chat' : 'Minimizar chat');
+  store('cocina.chatMin', min);
+  if(chat.style.top){ const r = chat.getBoundingClientRect(); moveChat(r.left, r.top); }
+}
+$('#chat-min').addEventListener('click', () => setChatMin(!chat.classList.contains('min')));
+
+addEventListener('resize', () => {
+  resize();
+  if(chat.style.top){ const r = chat.getBoundingClientRect(); moveChat(r.left, r.top); }
+});
+const cp = load('cocina.chat'); if(cp) moveChat(cp.x, cp.y);
+setChatMin(load('cocina.chatMin') === true);
+if(load('cocina.ticketOpen') === false) setTicketOpen(false, false);
+
+reset();
+log('Todo se hace escribiendo. «receta» te dice el siguiente paso; «rompe la comanda» o «imprime la comanda» la ocultan o la muestran.', 'bot');
+resize();
+if(matchMedia('(pointer:fine)').matches) input.focus();
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
