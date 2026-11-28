@@ -3,6 +3,15 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Antigravity (Gemini) — PR A de `web/`: base, login/registro, zona de alumnos y editor de bloques
+
+### Añadido
+- Proyecto `web/` (Vite + TypeScript + Three.js + `cocina-shared` local en `shared/build/dist/js/productionLibrary`), configurado en el puerto `5173`.
+- Cliente HTTP (`web/src/api/cliente.ts`, `auth.ts`, `recetas.ts`) con token JWT en `sessionStorage`, redirección al login ante `401` y mensajes claros para `400`, `403`, `409`, `429` y `503`.
+- Pantallas `intro.ts` (migrada de `prototipos/cocina-palabras/intro.html`) y `login.ts` (pestañas Entrar / Registrarse con ocultación automática si `404` y botones de acceso rápido para `ana`, `luis`, `sara` y `profe`).
+- Zona de alumnos (`web/src/pantallas/alumno.ts`) conectada a `GET /api/recetas` y `GET /api/recetas/{id}` (5 misiones de la tortilla + 2 del vaso, sin nivel de variables ni datos ficticios).
+- Editor de bloques sin texto libre (`web/src/editor/bloques.ts`) con arrastrar y soltar nativo HTML5, añadir/quitar/cambiar parámetros y soporte para bloques anidados (`repetir`, `repetir_hasta`, `si`, `aprender`, `usar_receta`) y acciones del mundo `vaso`.
+
 ## 2026-11-28 · Ivan + Claude Code — registro de alumnos y profesores (solo para la demo)
 
 ### Añadido
