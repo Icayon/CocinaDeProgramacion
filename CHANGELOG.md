@@ -3,6 +3,29 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Antigravity (Gemini) — PR 2 de `web/`: el juego 3D (`index.html`), selector Auth0 en `login.html` y `alumno.html` completo
+
+### Añadido / Cambiado
+- `index.html` + `web/src/paginas/juego.ts`: escena 3D completa del prototipo (cocina, cocinero, nevera, sartén, ingredientes, charcos, comanda que se imprime/rompe, carteles de logros y Little JetMouse), sustituyendo la entrada de texto por el editor de bloques (`web/src/editor/bloques.ts`), animación de trazas con `ejecutarJson` (`cocina-shared`, mundos `tortilla` y `vaso`), validación con `POST /api/intentos` y pistas con `POST /api/pistas`.
+- `login.html` + `web/src/paginas/login.ts`: recupera la tarjeta inicial «¿Cómo quieres entrar?» (estudiante / profesor) con estilo Auth0 antes de mostrar el formulario de entrar o registrarse.
+- `alumno.html` + `web/src/paginas/alumno.ts`: recupera bienvenida, barra de progreso, notas del profesor y cosas a mejorar (marcadas como `Datos de ejemplo`), selector de color de avatar y controles completos de cuenta/ajustes.
+
+## 2026-11-29 · Antigravity (Gemini) — PR 1 de `web/`: pantallas del prototipo (`intro`, `login`, `alumno`) conectadas al servidor
+
+### Cambiado
+- `web/` pasa a arquitectura multi-página de Vite reutilizando directamente el diseño y archivos de `prototipos/cocina-palabras/`: `intro.html`, `estilo.css`, `login.html` y `alumno.html`.
+- `login.html` (`web/src/paginas/login.ts`): mantiene el estilo Auth0 del prototipo conectado a `POST /api/auth/login` y `POST /api/auth/registro` (ocultando la pestaña si `404` y marcando errores por campo); los botones rápidos de demo solo se muestran con `VITE_MOSTRAR_USUARIOS_DEMO=true` (documentado en `.env.example`).
+- `alumno.html` (`web/src/paginas/alumno.ts`): mantiene rangos, prueba de nivel, cuenta y ajustes de idioma/tema del prototipo, alimentado con `GET /api/auth/yo` (inicial del avatar escapada con `escaparHtml`) y las 7 misiones reales de `GET /api/recetas`.
+
+## 2026-11-29 · Antigravity (Gemini) — PR A de `web/`: base, login/registro, zona de alumnos y editor de bloques
+
+### Añadido
+- Proyecto `web/` (Vite + TypeScript + Three.js + `cocina-shared` local en `shared/build/dist/js/productionLibrary`), configurado en el puerto `5173`.
+- Cliente HTTP (`web/src/api/cliente.ts`, `auth.ts`, `recetas.ts`) con token JWT en `sessionStorage`, redirección al login ante `401` y mensajes claros para `400`, `403`, `409`, `429` y `503`.
+- Pantallas `intro.ts` (migrada de `prototipos/cocina-palabras/intro.html`) y `login.ts` (pestañas Entrar / Registrarse con ocultación automática si `404` y botones de acceso rápido para `ana`, `luis`, `sara` y `profe`).
+- Zona de alumnos (`web/src/pantallas/alumno.ts`) conectada a `GET /api/recetas` y `GET /api/recetas/{id}` (5 misiones de la tortilla + 2 del vaso, sin nivel de variables ni datos ficticios).
+- Editor de bloques sin texto libre (`web/src/editor/bloques.ts`) con arrastrar y soltar nativo HTML5, añadir/quitar/cambiar parámetros y soporte para bloques anidados (`repetir`, `repetir_hasta`, `si`, `aprender`, `usar_receta`) y acciones del mundo `vaso`.
+
 ## 2026-11-28 · Ivan + Claude Code — registro de alumnos y profesores (solo para la demo)
 
 ### Añadido
