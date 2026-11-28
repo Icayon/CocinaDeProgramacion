@@ -2,13 +2,40 @@ package cocina.server
 
 import cocina.server.auth.Contrasenas
 import cocina.server.auth.TokensLocales
+import cocina.server.intentos.IntentoFallido
+import cocina.server.intentos.NuevoIntento
+import cocina.server.intentos.RepositorioIntentos
+import cocina.server.recetas.CatalogoRecetas
 import cocina.server.routes.DependenciasAuth
+import cocina.server.profesor.Estudio
+import cocina.server.profesor.FilaFallo
+import cocina.server.profesor.FilaIntento
+import cocina.server.profesor.FilaPista
+import cocina.server.profesor.GeneradorEstudios
+import cocina.server.profesor.InstruccionProfesor
+import cocina.server.profesor.IntentoCompleto
+import cocina.server.profesor.RepositorioProfesor
+import cocina.server.routes.DependenciasProfesor
+import cocina.server.routes.DependenciasTutor
+import cocina.server.tutor.ClienteGemini
+import cocina.server.tutor.FormatoRespuesta
+import cocina.server.tutor.NuevaPista
+import cocina.server.tutor.RepositorioTutor
+import cocina.server.tutor.Tutor
 import cocina.server.usuarios.NuevoUsuario
 import cocina.server.usuarios.RepositorioUsuarios
+import cocina.server.usuarios.Rol
 import cocina.server.usuarios.Usuario
 import cocina.server.usuarios.UsuariosDePrueba
+import io.ktor.server.application.Application
+import java.io.File
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 // Valores de mentira: nunca claves reales en los tests.
 const val SECRETO_DE_PRUEBA = "secreto-de-prueba-de-al-menos-32-caracteres"
@@ -26,6 +53,8 @@ class RepositorioUsuariosEnMemoria : RepositorioUsuarios {
     override fun buscarPorId(id: UUID) = porId[id]
 
     override fun buscarPorAuth0Sub(auth0Sub: String) = porId.values.firstOrNull { it.auth0Sub == auth0Sub }
+
+    override fun listarAlumnos() = porId.values.filter { it.rol == Rol.ALUMNO }.sortedBy { it.nombreVisible.lowercase() }
 
     @Synchronized
     override fun crearSiNoExiste(nuevo: NuevoUsuario): Boolean {
@@ -51,3 +80,144 @@ fun authDePrueba(
     usuarios: RepositorioUsuarios = repositorioConUsuariosDePrueba(),
     loginPruebaActivo: Boolean = true,
 ) = DependenciasAuth(usuarios, contrasenasDePrueba, TokensLocales(SECRETO_DE_PRUEBA), loginPruebaActivo)
+
+/** Repositorio de intentos en memoria para no necesitar Tiger en los tests. */
+class RepositorioIntentosEnMemoria : RepositorioIntentos {
+    val intentos = CopyOnWriteArrayList<NuevoIntento>()
+
+    /** Cuándo se guardó cada intento (en Tiger lo pone la base de datos). */
+    val fechas = ConcurrentHashMap<UUID, Instant>()
+
+    override fun guardar(intento: NuevoIntento) {
+        fechas[intento.id] = ahoraDePrueba()
+        intentos += intento
+    }
+
+    override fun contarFallos(alumnoId: UUID, recetaId: String) =
+        intentos.count { it.alumnoId == alumnoId && it.recetaId == recetaId && it.fallo != null }
+
+    override fun ultimoFallido(alumnoId: UUID, recetaId: String) =
+        intentos.lastOrNull { it.alumnoId == alumnoId && it.recetaId == recetaId && it.fallo != null }
+            ?.let { IntentoFallido(it.id, it.programaJson, it.fallo!!.tipo, it.fallo.paso, it.fallo.mensaje) }
+}
+
+/** Carpeta levels/ del repositorio (la pasa Gradle en server/build.gradle.kts). */
+val carpetaNiveles = File(System.getProperty("cocina.nivelesDir") ?: "../levels")
+
+/** Las recetas reales de levels/. */
+fun catalogoDePrueba() = CatalogoRecetas.cargar(carpetaNiveles)
+
+/** El módulo con dependencias de prueba: usuarios e intentos en memoria y las recetas de levels/. */
+fun Application.moduloDePrueba(
+    auth: DependenciasAuth = authDePrueba(),
+    recetas: CatalogoRecetas = catalogoDePrueba(),
+    intentos: RepositorioIntentos = RepositorioIntentosEnMemoria(),
+    tutor: DependenciasTutor = tutorDePrueba(),
+    profesor: DependenciasProfesor = profesorDePrueba(auth.usuarios, intentos, tutor.repositorio),
+    comprobarBaseDeDatos: () -> Unit = {},
+) = modulo("http://localhost:5173", auth, recetas, intentos, tutor, profesor, comprobarBaseDeDatos)
+
+/** Gemini de mentira: devuelve lo que se le diga y guarda los prompts que recibe. */
+class GeminiFalso(
+    var respuesta: () -> String = { """{"pista":"¿Dónde está la mano cuando cae el agua?","concepto":"secuencia"}""" },
+) : ClienteGemini {
+    val sistemas = CopyOnWriteArrayList<String>()
+    val prompts = CopyOnWriteArrayList<String>()
+    val formatos = CopyOnWriteArrayList<FormatoRespuesta>()
+
+    override fun generar(instruccionSistema: String, prompt: String, formato: FormatoRespuesta): String {
+        formatos += formato
+        sistemas += instruccionSistema
+        prompts += prompt
+        return respuesta()
+    }
+}
+
+/** Instrucciones del profesor y pistas en memoria. */
+class RepositorioTutorEnMemoria : RepositorioTutor {
+    val instrucciones = ConcurrentHashMap<UUID, String>()
+    val pistas = CopyOnWriteArrayList<NuevaPista>()
+    val fechasPistas = ConcurrentHashMap<UUID, Instant>()
+
+    override fun instruccionesDe(alumnoId: UUID) = instrucciones[alumnoId]
+
+    override fun guardarPista(pista: NuevaPista) {
+        fechasPistas[pista.id] = ahoraDePrueba()
+        pistas += pista
+    }
+}
+
+fun tutorDePrueba(
+    gemini: ClienteGemini = GeminiFalso(),
+    repositorio: RepositorioTutor = RepositorioTutorEnMemoria(),
+    tiempoMaximo: Duration = 10.seconds,
+) = DependenciasTutor(Tutor(gemini, tiempoMaximo), repositorio)
+
+private val relojDePrueba = AtomicLong(Instant.parse("2026-11-28T10:00:00Z").toEpochMilli())
+
+/** Un instante distinto y posterior en cada llamada: así el orden por fecha de los tests no depende del reloj. */
+fun ahoraDePrueba(): Instant = Instant.ofEpochMilli(relojDePrueba.addAndGet(1_000))
+
+/**
+ * El panel del profesor sobre los mismos datos en memoria que escriben las rutas de intentos y pistas.
+ * Una instrucción guardada aquí también la ve el tutor (como en Tiger, donde es la misma tabla).
+ */
+class RepositorioProfesorEnMemoria(
+    private val intentos: RepositorioIntentosEnMemoria,
+    private val tutor: RepositorioTutorEnMemoria,
+) : RepositorioProfesor {
+    val historialInstrucciones = CopyOnWriteArrayList<InstruccionProfesor>()
+    val estudiosGuardados = CopyOnWriteArrayList<Pair<Estudio, String>>()
+
+    override fun intentos(alumnoId: UUID?) = intentos.intentos
+        .filter { alumnoId == null || it.alumnoId == alumnoId }
+        .map { FilaIntento(it.id, it.alumnoId, it.recetaId, it.exito, intentos.fechas.getValue(it.id)) }
+
+    override fun fallos(alumnoId: UUID?) = intentos.intentos
+        .filter { (alumnoId == null || it.alumnoId == alumnoId) && it.fallo != null }
+        .map {
+            val f = it.fallo!!
+            FilaFallo(it.id, it.alumnoId, it.recetaId, f.tipo, f.paso, f.mensaje, f.concepto, intentos.fechas.getValue(it.id))
+        }
+
+    override fun intentosCompletos(alumnoId: UUID, limite: Int) = intentos.intentos
+        .filter { it.alumnoId == alumnoId }
+        .map { IntentoCompleto(it.id, it.recetaId, it.exito, intentos.fechas.getValue(it.id), it.programaJson, it.trazaJson) }
+        .sortedByDescending { it.creadoEn }
+        .take(limite)
+
+    override fun pistas(alumnoId: UUID) = tutor.pistas
+        .filter { it.alumnoId == alumnoId }
+        .map { FilaPista(it.recetaId, it.intentoId, it.nivel, it.texto, it.concepto, it.origen, tutor.fechasPistas.getValue(it.id)) }
+        .sortedByDescending { it.creadoEn }
+
+    override fun instruccionesActuales() =
+        // reversed: si dos tienen el mismo instante, gana la última guardada.
+        historialInstrucciones.reversed().sortedByDescending { it.creadoEn }.distinctBy { it.alumnoId }.associateBy { it.alumnoId }
+
+    override fun guardarInstruccion(instruccion: InstruccionProfesor) {
+        historialInstrucciones += instruccion
+        tutor.instrucciones[instruccion.alumnoId] = instruccion.texto
+    }
+
+    override fun estudios(alumnoId: UUID) =
+        estudiosGuardados.map { it.first }.filter { it.alumnoId == alumnoId }.sortedByDescending { it.creadoEn }
+
+    override fun guardarEstudio(estudio: Estudio, datosJson: String) {
+        estudiosGuardados += estudio to datosJson
+    }
+}
+
+fun profesorDePrueba(
+    usuarios: RepositorioUsuarios,
+    intentos: RepositorioIntentos,
+    tutor: RepositorioTutor,
+    gemini: ClienteGemini = GeminiFalso(),
+) = DependenciasProfesor(
+    usuarios,
+    RepositorioProfesorEnMemoria(
+        intentos as? RepositorioIntentosEnMemoria ?: RepositorioIntentosEnMemoria(),
+        tutor as? RepositorioTutorEnMemoria ?: RepositorioTutorEnMemoria(),
+    ),
+    GeneradorEstudios(gemini),
+)

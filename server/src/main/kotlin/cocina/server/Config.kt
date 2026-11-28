@@ -33,10 +33,17 @@ class Config(
     val jwtSecret: String,
     /** Si es false, POST /api/auth/login no existe y no se crean los usuarios de prueba. */
     val loginPruebaActivo: Boolean,
+    /** Carpeta con las recetas (`*.json`). Relativa a la carpeta desde la que arranca el servidor. */
+    val nivelesDir: String,
+    /**
+     * Si es true (y también [loginPruebaActivo]), al arrancar se cargan los datos de demo de ana, luis y sara
+     * si aún no están (`demo/DatosDemo.kt`). Por defecto false.
+     */
+    val datosDemo: Boolean = false,
 ) {
     override fun toString() =
         "Config(baseDeDatos=${baseDeDatos.destino}, geminiModel=$geminiModel, puerto=$puerto, clientUrl=$clientUrl, " +
-            "loginPruebaActivo=$loginPruebaActivo)"
+            "loginPruebaActivo=$loginPruebaActivo, nivelesDir=$nivelesDir, datosDemo=$datosDemo)"
 
     companion object {
         private val OBLIGATORIAS = listOf("GEMINI_API_KEY", "DATABASE_URL", "JWT_SECRET")
@@ -85,23 +92,26 @@ class Config(
                 )
             }
 
-            val loginPruebaTexto = valor("LOGIN_PRUEBA_ACTIVO") ?: "true"
-            val loginPruebaActivo = when (loginPruebaTexto.lowercase()) {
-                "true" -> true
-                "false" -> false
-                else -> throw ConfigException(
-                    "LOGIN_PRUEBA_ACTIVO debe ser true o false (ahora vale \"$loginPruebaTexto\").",
-                )
+            fun booleano(nombre: String, porDefecto: Boolean): Boolean {
+                val texto = valor(nombre) ?: return porDefecto
+                return when (texto.lowercase()) {
+                    "true" -> true
+                    "false" -> false
+                    else -> throw ConfigException("$nombre debe ser true o false (ahora vale \"$texto\").")
+                }
             }
+            val loginPruebaActivo = booleano("LOGIN_PRUEBA_ACTIVO", porDefecto = true)
 
             return Config(
                 geminiApiKey = valor("GEMINI_API_KEY")!!,
                 baseDeDatos = convertirDatabaseUrl(valor("DATABASE_URL")!!),
-                geminiModel = valor("GEMINI_MODEL") ?: "gemini-2.5-flash",
+                geminiModel = valor("GEMINI_MODEL") ?: "gemini-3.1-flash-lite",
                 puerto = puerto,
                 clientUrl = (valor("CLIENT_URL") ?: "http://localhost:5173").trimEnd('/'),
                 jwtSecret = jwtSecret,
                 loginPruebaActivo = loginPruebaActivo,
+                nivelesDir = valor("NIVELES_DIR") ?: "levels",
+                datosDemo = booleano("DATOS_DEMO", porDefecto = false),
             )
         }
 

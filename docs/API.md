@@ -108,7 +108,284 @@ Respuesta **200** `{"status":"ok"}`.
 
 Respuesta **200** `{"status":"ok","db":"up"}` o **503** `{"status":"error","db":"down","error":"…"}`.
 
-## Rutas de profesor
+## Recetas e intentos
 
-Las rutas solo para profesores (las de `/api/profesor/…`, cuando existan) devuelven **401** sin token
+> **Nota para la web:** usa `ejecutarJson` (el simulador de `shared/` compilado a JavaScript) para
+> **animar al instante**, sin esperar al servidor, y `POST /api/intentos` para **guardar y validar**.
+> La respuesta de `POST /api/intentos` es la que vale: el servidor vuelve a ejecutar el programa
+> con el mismo simulador y no se fía de lo que diga la web.
+
+```ts
+const { receta, programaInicial } = await (await fetch(`${API}/api/recetas/verter_200ml`, { headers })).json();
+// programa: lo que ha montado el alumno en Blockly (al empezar, programaInicial).
+// 1) Animar ya: la receta va tal cual a ejecutarJson.
+const traza = JSON.parse(cocina.shared.ejecutarJson(JSON.stringify(receta), JSON.stringify(programa)));
+animar(traza);
+// 2) Guardar y validar (solo alumnos).
+const r = await fetch(`${API}/api/intentos`, {
+  method: "POST",
+  headers: { ...headers, "Content-Type": "application/json" },
+  body: JSON.stringify({ recetaId: receta.id, programa }),
+});
+const { exito, fallosEnEstaReceta } = await r.json();
+```
+
+Los formatos de receta, programa y traza están en [`ARQUITECTURA.md`](ARQUITECTURA.md#formato-json-frontera-con-la-web).
+Las recetas se leen de `levels/*.json` al arrancar el servidor (carpeta configurable con `NIVELES_DIR`).
+
+### `GET /api/recetas` — lista de recetas 🔒
+
+Cualquier rol. Respuesta **200**, ordenada por `id`:
+```json
+[
+  { "id": "medir_200ml", "titulo": "Mide justo 200 ml con un vaso de 300 ml", "conceptos": ["secuencia", "medir"] },
+  { "id": "verter_200ml", "titulo": "Echa 200 ml de agua en la cazuela", "conceptos": ["secuencia", "precondiciones"] }
+]
+```
+
+### `GET /api/recetas/{id}` — una receta 🔒
+
+Cualquier rol. Respuesta **200**: la receta tal como está en el archivo (para pasarla a `ejecutarJson`)
+y el programa con el que empieza el alumno, que **tiene un error a propósito**. La solución nunca se envía.
+```json
+{
+  "receta": {
+    "id": "verter_200ml",
+    "titulo": "Echa 200 ml de agua en la cazuela",
+    "mundoInicial": { "mano": { "posicion": "reposo", "…": "…" }, "vaso": { "posicion": "mesa", "ml": 250 }, "cazuela": { "ml": 0 } },
+    "objetivo": { "cazuelaMl": 200, "vasoPosicion": "mesa", "manoPosicion": "reposo" },
+    "instruccionesDisponibles": ["moverMano", "abrirMano", "…"],
+    "conceptos": ["secuencia", "precondiciones"]
+  },
+  "programaInicial": { "instrucciones": [
+    { "nombre": "moverMano", "destino": "vaso" },
+    { "nombre": "cerrarMano" },
+    { "nombre": "levantarMano" },
+    { "nombre": "inclinarMano" },
+    "…"
+  ] }
+}
+```
+Errores: **404** `{"error":"Esa receta no existe"}`.
+
+### `POST /api/intentos` — guardar y validar un intento 🔒 (solo alumnos)
+
+Petición:
+```json
+{ "recetaId": "verter_200ml", "programa": { "instrucciones": [ { "nombre": "moverMano", "destino": "vaso" }, "…" ] } }
+```
+
+El servidor ejecuta el programa con el simulador, guarda el intento en `intentos` y, si falla,
+el fallo en `fallos`. Respuesta **200** (también cuando el programa falla: un fallo del robot no es un error de la API):
+```json
+{
+  "intentoId": "276c951b-93ed-4241-b19d-27cae797051c",
+  "traza": {
+    "recetaId": "verter_200ml",
+    "pasos": [ "… uno por instrucción ejecutada; el último lleva el error …" ],
+    "mundoFinal": { "mano": { "…": "…" }, "vaso": { "posicion": "mano", "ml": 0 }, "cazuela": { "ml": 0 } },
+    "objetivoCumplido": false,
+    "error": { "tipo": "vaso_derramado", "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "paso": 3 }
+  },
+  "exito": false,
+  "fallosEnEstaReceta": 1
+}
+```
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `intentoId` | string (UUID) | Id del intento guardado |
+| `traza` | Traza | La traza calculada por el servidor (misma forma que la de `ejecutarJson`) |
+| `exito` | boolean | `true` si cumple el objetivo (igual que `traza.objetivoCumplido`) |
+| `fallosEnEstaReceta` | number | Intentos fallidos del alumno en esta receta, contando este |
+
+Una instrucción que no existe no es un 400: es un intento fallido con `instruccion_desconocida`.
+
+Errores:
+- **400** si falta `recetaId` o `programa`, si el programa no tiene la forma `{"instrucciones": [...]}`
+  o si tiene más de 200 instrucciones.
+- **401** sin token válido; **403** `{"error":"Solo para el rol alumno"}` con el token de un profesor.
+- **404** `{"error":"Esa receta no existe"}`.
+- **503** si Tiger no responde (el intento no se ha guardado: se puede reintentar).
+
+## Tutor
+
+### `POST /api/pistas` — pedir una pista 🔒 (solo alumnos)
+
+Da una pista sobre el **último intento fallido** del alumno en la receta. La escribe Gemini, que nunca
+decide si el programa está bien (eso ya lo ha hecho el simulador) y nunca da la solución.
+Cuantos más fallos lleva el alumno en esa receta, más directa es la pista:
+
+| Fallos del alumno en la receta | `nivel` | Cómo es la pista |
+|---|---|---|
+| 1–2 | 1 | Una pregunta general que le haga pensar |
+| 3–4 | 2 | Más concreta, sobre el tipo de error |
+| 5 o más | 3 | Le dice qué paso revisar (como mucho nombra una instrucción) |
+
+Si Gemini falla, tarda más de 10 segundos o su pista se parece demasiado a la solución (nombra 3 o
+más instrucciones), el servidor responde con una **pista predefinida** (`"origen": "predefinida"`).
+La petición no se queda colgada nunca. Cada pista se guarda en la tabla `pistas`.
+
+Petición:
+```json
+{ "recetaId": "verter_200ml" }
+```
+
+Respuesta **200**:
+```json
+{
+  "pista": "¿Dónde tiene que estar el vaso justo en el momento en que cae el agua?",
+  "nivel": 1,
+  "concepto": "secuencia",
+  "origen": "gemini"
+}
+```
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `pista` | string | Texto para mostrar al alumno, en español |
+| `nivel` | 1 \| 2 \| 3 | Lo directa que es la pista |
+| `concepto` | string \| ausente | Concepto de la receta con el que tiene que ver el error (`secuencia`, `precondiciones`…) |
+| `origen` | `"gemini"` \| `"predefinida"` | Quién la ha escrito |
+
+Errores:
+- **400** si falta `recetaId`.
+- **401** sin token válido; **403** `{"error":"Solo para el rol alumno"}` con el token de un profesor.
+- **404** `{"error":"Esa receta no existe"}`.
+- **409** `{"error":"Aún no tienes ningún intento fallido en esta receta: prueba tu programa y, si el robot se equivoca, pide una pista."}`:
+  el alumno no ha fallado nunca en esa receta. Lo normal es que la web solo muestre el botón de pista
+  después de un `POST /api/intentos` con `"exito": false`.
+- **503** si Tiger no responde.
+
+```ts
+const r = await fetch(`${API}/api/pistas`, {
+  method: "POST",
+  headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  body: JSON.stringify({ recetaId: "verter_200ml" }),
+});
+if (r.status === 409) { /* todavía no hay fallos: no hay nada que explicar */ }
+const { pista, nivel } = await r.json();
+```
+
+## Panel del profesor
+
+Todas las rutas de `/api/profesor/…` son **solo para el rol profesor**: devuelven **401** sin token
 válido y **403** `{"error":"Solo para el rol profesor"}` con el token de un alumno.
+De momento cualquier profesor ve a todos los alumnos (la relación profesor–alumno llegará más adelante).
+
+La IA ayuda al profesor a **decidir**, no decide por él: el estudio da opciones, y el resumen de la
+clase no usa IA. Las fechas van en ISO 8601 UTC. `paso` es el índice del paso, como en la traza (0, 1, 2…).
+
+Con un `{id}` que no es un UUID o que no es de un alumno: **404** `{"error":"Ese alumno no existe"}`.
+
+### `GET /api/profesor/alumnos` — lista de alumnos 🔒
+
+Respuesta **200**, ordenada por nombre:
+```json
+[
+  {
+    "id": "f4405cfa-4ff8-4dc1-bc06-ce80f744f4fa",
+    "usuario": "ana",
+    "nombre": "Ana",
+    "intentos": 2,
+    "fallos": 1,
+    "recetasResueltas": 1,
+    "ultimoIntento": "2026-11-28T16:28:34.165784Z",
+    "instruccion": { "texto": "Frases cortas y ejemplos de la cocina de casa.", "creadoEn": "2026-11-28T17:07:10.993797Z" }
+  },
+  { "id": "e8081f1f-…", "usuario": "luis", "nombre": "Luis", "intentos": 0, "fallos": 0, "recetasResueltas": 0 }
+]
+```
+`ultimoIntento` e `instruccion` no aparecen si el alumno no tiene.
+
+### `GET /api/profesor/alumnos/{id}` — detalle de un alumno 🔒
+
+Respuesta **200**:
+```json
+{
+  "alumno": { "id": "f4405cfa-…", "usuario": "ana", "nombre": "Ana", "rol": "alumno" },
+  "instruccion": { "texto": "…", "creadoEn": "…" },
+  "intentos": [
+    { "id": "2545…", "recetaId": "verter_200ml", "exito": true, "creadoEn": "…",
+      "programa": { "instrucciones": [ "…" ] }, "traza": { "pasos": [ "…" ], "objetivoCumplido": true, "…": "…" } }
+  ],
+  "fallos": [
+    { "intentoId": "276c…", "recetaId": "verter_200ml", "tipo": "vaso_derramado", "paso": 3,
+      "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "concepto": "secuencia", "creadoEn": "…" }
+  ],
+  "pistas": [
+    { "recetaId": "verter_200ml", "intentoId": "276c…", "nivel": 1, "pista": "¿Dónde tiene que estar el vaso…?",
+      "concepto": "secuencia", "origen": "predefinida", "creadoEn": "…" }
+  ],
+  "estudios": [ { "…": "como en POST …/estudio" } ],
+  "resumen": { "intentos": 2, "fallos": 1, "porTipoDeError": [ { "clave": "vaso_derramado", "veces": 1 } ], "…": "…" }
+}
+```
+- `intentos`: los **50 más recientes**, del más nuevo al más antiguo, con `programa` y `traza` en el mismo
+  formato que `ejecutarJson`: la web puede **repetir la animación** sin volver a ejecutar nada.
+- `fallos`, `pistas` y `estudios`: del más nuevo al más antiguo.
+- `resumen`: los mismos datos agregados que recibe Gemini para el estudio (ver abajo).
+
+### `PUT /api/profesor/alumnos/{id}/instrucciones` — instrucción para Gemini sobre un alumno 🔒
+
+Petición:
+```json
+{ "texto": "Le cuesta leer: frases muy cortas y ejemplos de la cocina de casa." }
+```
+Guarda una instrucción nueva: **desde ese momento**, las pistas de ese alumno la tienen en cuenta
+(vale la más reciente; las anteriores se quedan como historial). Gemini sigue sin poder dar la solución
+aunque la instrucción se lo pida.
+
+Respuesta **200**: `{ "texto": "…", "creadoEn": "2026-11-28T17:07:10.993796700Z" }`.
+Errores: **400** si `texto` está vacío o pasa de 1000 caracteres.
+
+### `POST /api/profesor/alumnos/{id}/estudio` — estudio del alumno con IA 🔒
+
+Sin cuerpo. Gemini recibe **solo datos agregados** del alumno (intentos y fallos por receta, por tipo de
+error, por paso y por concepto, las pistas por nivel y la instrucción actual del profesor). Nunca recibe
+trazas, programas ni el nombre del alumno. El estudio se guarda en la tabla `estudios`.
+
+Respuesta **200** (ejemplo real de la prueba con `gemini-3.1-flash-lite`):
+```json
+{
+  "id": "7c531074-450e-44c6-9c65-9409b7b93c01",
+  "origen": "gemini",
+  "resumen": "El alumno ha completado con éxito la receta de verter agua tras dos intentos. …",
+  "dificultades": ["Se produjo un error de vaso derramado durante el cuarto paso de la secuencia.", "…"],
+  "fortalezas": ["Logró resolver la receta en su segundo intento.", "…"],
+  "recomendaciones": ["Una opción es repasar el concepto de secuencia lógica mediante ejemplos cotidianos…", "…"],
+  "creadoEn": "2026-11-28T17:07:19.249872Z"
+}
+```
+- `recomendaciones` son **opciones** para el profesor («Podrías…», «Una opción es…»), no órdenes.
+- `origen`: `"gemini"`, o `"datos"` si Gemini falla, tarda más de 10 s o responde algo que no vale (resumen
+  vacío, sin recomendaciones, textos demasiado largos). Entonces el estudio se calcula **sin IA**, solo con los
+  datos, p. ej. `"resumen": "Ha hecho 3 intentos en 1 receta(s) y ha resuelto 1. Tiene 2 fallos."`.
+
+Errores: **409** `{"error":"Este alumno aún no tiene intentos: no hay datos para hacer un estudio."}`.
+
+### `GET /api/profesor/clase` — resumen de la clase, sin IA 🔒
+
+Por cada receta: cuántos alumnos la han intentado y resuelto, y los **5 fallos más repetidos** (tipo y paso),
+ordenados por cuántos alumnos distintos los tienen. Es lo que permite ver «8 alumnos fallan en el mismo paso».
+
+Respuesta **200**:
+```json
+{
+  "alumnos": 3,
+  "recetas": [
+    {
+      "recetaId": "verter_200ml",
+      "titulo": "Echa 200 ml de agua en la cazuela",
+      "alumnosQueLaIntentan": 3,
+      "alumnosQueLaResuelven": 1,
+      "fallosMasRepetidos": [
+        { "tipo": "vaso_derramado", "paso": 3,
+          "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "alumnos": 3, "veces": 4 },
+        { "tipo": "vaso_roto", "paso": 3, "mensaje": "Has abierto la mano con el vaso levantado: …", "alumnos": 1, "veces": 1 }
+      ]
+    }
+  ]
+}
+```
+`alumnos` (en cada fallo) son alumnos distintos; `veces`, el total. `mensaje` es el más frecuente de ese fallo.
