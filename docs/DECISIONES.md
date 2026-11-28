@@ -63,3 +63,10 @@ prompts) no se graban; las de Claude lanzado desde Air, sí.
 **Coste asumido:** `entire status` no lista Claude Code (busca el texto original de los hooks).
 Si alguien ejecuta `entire enable` y marca Claude Code, Entire volvería a añadir los hooks sin el filtro:
 hay que no marcarlo (los hooks ya están en el repositorio).
+
+### D13 · Entire tapa los correos electrónicos de las sesiones — 2026-11-28
+**Decisión de Ivan.** Las transcripciones de Claude incluyen el correo de la cuenta de quien la usa,
+y se suben al repositorio con cada checkpoint.
+**Cómo:** regla de redacción de Entire en `.entire/settings.json` que sustituye cualquier correo por
+`REDACTED`. Es genérica para no publicar el correo de nadie en la propia regla.
+**Límite:** la redacción de Entire es "best effort"; las claves siguen fuera de los prompts (D9).

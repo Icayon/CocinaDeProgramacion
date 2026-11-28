@@ -26,6 +26,15 @@ Formato: fecha · autor · qué cambió y por qué.
     con origen `claude-desktop` se ignora.
   - Efecto secundario: `entire status` ya no lista "Claude Code" entre los agentes, porque busca los
     hooks con su texto original. Es esperable; los hooks siguen funcionando.
+- **Entire tapa los correos electrónicos** de las sesiones antes de guardarlas: regla
+  `redaction.custom_redactions.correo_electronico` en `.entire/settings.json`. Cualquier correo pasa a
+  `REDACTED` (Entire no permite elegir otro texto). Es una regla genérica: no contiene el correo de nadie.
+- Limpieza del historial de Entire:
+  - Borrados los 3 checkpoints que había grabado la sesión de la app de escritorio (commits `0df2691`,
+    `aea09ff` y `e0e4023`); esos commits conservan su línea `Entire-Checkpoint`, que ya no apunta a nada.
+  - Adjuntadas con `entire session attach` las 2 sesiones de Claude en Air que no se habían grabado:
+    la del esqueleto, enlazada al merge del pull request #1 (`d168837`), y la del puerto, enlazada a
+    `99b16f9`. Comprobado en los checkpoints subidos: ningún correo, 57 datos tapados en el primero.
 
 ## 2026-11-28 (noche) · Ivan + Claude Code — rama `feat/backend-esqueleto`
 
