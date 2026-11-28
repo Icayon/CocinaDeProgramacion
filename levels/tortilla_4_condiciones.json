@@ -1,0 +1,47 @@
+{
+  "receta": {
+    "id": "tortilla_4_condiciones",
+    "titulo": "Si pasa esto, haz aquello",
+    "mundo": "tortilla",
+    "nivel": 4,
+    "concepto": "Condiciones",
+    "conceptos": ["condicion", "bucle", "secuencia"],
+    "chef": {
+      "explicacion": "Una condición hace que una instrucción solo ocurra si algo es verdad. «si la tortilla está cuajada, dale la vuelta»: si es verdad la voltea; si no, no hace nada y sigue.",
+      "analogia": "«Si está dorado, sácalo» = condición (if)",
+      "fin": "¡Perfecto! Con las condiciones el programa decide qué hacer según lo que está pasando. Todos los programas toman decisiones así."
+    },
+    "mundoInicial": {
+      "cocinero": { "lugar": "fogon", "manos": "cuenco" },
+      "patatas": { "posicion": "sarten", "cortadas": true },
+      "huevos": { "posicion": "usado" },
+      "cuenco": { "posicion": "manos", "batido": true },
+      "aceite": { "posicion": "fogon" },
+      "plato": { "posicion": "fogon" },
+      "fuegoEncendido": true,
+      "sarten": { "aceite": true, "patatas": true, "coccionPatatas": 6 }
+    },
+    "objetivo": { "tortillaLista": true, "estructurasObligatorias": [["si", "repetir_hasta"]] },
+    "instruccionesDisponibles": ["ir_a", "coger", "dejar", "echar", "esperar", "dar_la_vuelta",
+                                 "encender_fuego", "apagar_fuego", "repetir", "repetir_hasta", "si"]
+  },
+  "programaInicial": {
+    "instrucciones": [
+      { "nombre": "echar", "objeto": "huevos" },
+      { "nombre": "dejar" },
+      { "nombre": "coger", "objeto": "plato" },
+      { "nombre": "dar_la_vuelta" },
+      { "nombre": "esperar", "segundos": 3 }
+    ]
+  },
+  "solucion": {
+    "instrucciones": [
+      { "nombre": "echar", "objeto": "huevos" },
+      { "nombre": "dejar" },
+      { "nombre": "coger", "objeto": "plato" },
+      { "nombre": "repetir_hasta", "condicion": "tortilla_cuajada", "cuerpo": [] },
+      { "nombre": "dar_la_vuelta" },
+      { "nombre": "repetir_hasta", "condicion": "tortilla_lista", "cuerpo": [] }
+    ]
+  }
+}

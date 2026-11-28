@@ -1,0 +1,46 @@
+{
+  "receta": {
+    "id": "tortilla_1_secuencia",
+    "titulo": "Paso a paso",
+    "mundo": "tortilla",
+    "nivel": 1,
+    "concepto": "Secuencia",
+    "conceptos": ["secuencia"],
+    "chef": {
+      "explicacion": "Un programa es una lista de instrucciones que se siguen una detrás de otra, en orden. Y el cocinero es como un ordenador: muy literal. Solo hace lo que le dices y donde está; no va solo a ningún sitio. Para coger los huevos primero hay que decirle «ve a la nevera», luego «abre la nevera» y luego «coge los huevos». Si se te olvida un paso, te lo dirá.",
+      "analogia": "Receta = programa · Paso = instrucción",
+      "fin": "¡Muy bien! Has dado instrucciones una a una, en orden y sin saltarte ninguna, ni siquiera ir de un sitio a otro. Eso es una secuencia, la base de todo programa."
+    },
+    "mundoInicial": {},
+    "objetivo": { "patatasCortadas": true, "huevosBatidos": true, "neveraCerrada": true },
+    "instruccionesDisponibles": ["ir_a", "coger", "dejar", "cortar", "batir", "abrir", "cerrar"]
+  },
+  "programaInicial": {
+    "instrucciones": [
+      { "nombre": "ir_a", "lugar": "despensa" },
+      { "nombre": "coger", "objeto": "patatas" },
+      { "nombre": "ir_a", "lugar": "encimera" },
+      { "nombre": "cortar" },
+      { "nombre": "batir" },
+      { "nombre": "ir_a", "lugar": "nevera" },
+      { "nombre": "abrir" },
+      { "nombre": "coger", "objeto": "huevos" },
+      { "nombre": "cerrar" },
+      { "nombre": "ir_a", "lugar": "encimera" }
+    ]
+  },
+  "solucion": {
+    "instrucciones": [
+      { "nombre": "ir_a", "lugar": "despensa" },
+      { "nombre": "coger", "objeto": "patatas" },
+      { "nombre": "ir_a", "lugar": "encimera" },
+      { "nombre": "cortar" },
+      { "nombre": "ir_a", "lugar": "nevera" },
+      { "nombre": "abrir" },
+      { "nombre": "coger", "objeto": "huevos" },
+      { "nombre": "cerrar" },
+      { "nombre": "ir_a", "lugar": "encimera" },
+      { "nombre": "batir" }
+    ]
+  }
+}

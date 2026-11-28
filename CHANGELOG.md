@@ -3,6 +3,56 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — misiones de la tortilla, parte B (recetas y servidor)
+
+### Añadido
+- **Cinco misiones** en `levels/tortilla_*.json`, una por nivel de `niveles.json` (título, `concepto` y textos
+  del chef), cada una con un programa inicial con el error de su concepto y su solución.
+- **`estructurasObligatorias`** en el objetivo: si la receta sale bien pero no se ejecuta la estructura de la
+  misión → `objetivo_no_cumplido` con `estructurasQueFaltan` («…esta misión es para practicar los bucles: usa
+  «repetir hasta»»). `repetir 3 { remover }` ya no vale en la misión de bucles.
+- **Migración V6**: amplía el `CHECK` de `fallos.tipo_error` con los tipos nuevos y añade `fallos.bloque` ("6.1").
+  El resumen de la clase y los agregados agrupan por bloque.
+- Tutor: filtro anti-solución con las 16 acciones de la tortilla, pistas predefinidas por mundo, pistas que
+  explican el concepto cuando falta una estructura, prompt con bloques numerados y bloque/vuelta del fallo.
+- Datos de demo de la tortilla: los tres alumnos queman las patatas en el bloque 6.1 de la misión de bucles.
+- `GET /api/recetas` devuelve `mundo`; el límite de 200 cuenta los bloques de dentro.
+
+### Cambiado
+- `Nivel` vale para los dos mundos (`vaso` / `tortilla`) y valida con `simular()`; `POST /api/intentos`
+  devuelve la traza del mundo de la receta.
+- Conceptos de los errores por lista de prioridad (`intentos/Conceptos.kt`).
+
+## 2026-11-28 · Ivan + Claude Code — misiones de la tortilla, parte A (`shared/`)
+
+### Añadido
+- **Segundo mundo, "tortilla"**, en el simulador (`Cocina.kt`, `RecetaTortilla.kt`, `SimuladorTortilla.kt`),
+  con los mismos nombres que `prototipos/cocina-palabras/acciones.json` para que la web anime la cocina 3D
+  del prototipo sin traducir nada: 6 lugares, patatas, huevos, cuenco, aceite, dos platos, nevera, fuego,
+  sartén, charcos y raciones servidas; las 16 acciones (`ir_a`, `coger`, `dejar`, `cortar`, `batir`,
+  `encender_fuego`, `apagar_fuego`, `echar`, `remover`, `esperar`, `dar_la_vuelta`, `emplatar`, `servir`,
+  `abrir`, `cerrar`, `limpiar`) con las reglas del cocinero literal, y las 7 condiciones.
+- **Cocción por tics**: cada acción dura 1 tic, `esperar(s)` s tics y `remover` fríe uno más. Patatas doradas a
+  los 6 tics y quemadas a los 12; la tortilla cuaja a los 4 y está lista por el otro lado a los 3; con 8 tics
+  de más al fuego se quema. Los tiempos están en `Tiempos`.
+- **Bloques con estructura** (`Bloques.kt`): `repetir`, `repetir_hasta`, `si`, `aprender` y `usar_receta`, con
+  límites para que nada se cuelgue (`Limites`): `repetir` de 1 a 10 veces, `repetir_hasta` hasta 20 vueltas,
+  5 recetas anidadas, receta que se usa a sí misma y 500 pasos como mucho → `bucle_sin_fin`.
+- **Traza con ruta**: cada paso dice qué bloque es (`ruta`, p. ej. `[2, 0]`), en qué `vuelta` del bucle va,
+  desde qué `usar_receta` se ha llamado (`llamada`) y, al comprobar una condición, su `resultado`. El error
+  también lleva la `ruta`.
+- **Errores nuevos**: `lugar_equivocado`, `manos_ocupadas`, `objeto_no_disponible`, `comida_quemada`,
+  `tortilla_rota` y `bucle_sin_fin`, con mensajes cortos como los del prototipo, y sus pistas predefinidas
+  en el tutor (hacían falta para que sus tests sigan en verde; se repasan en la parte B).
+- `simular(recetaJson, programa)` y `contarBloques()` en `shared/` para el servidor.
+- 53 tests nuevos (`SimuladorTortillaTest`), en JVM y JS, incluidas las cinco misiones resueltas con pocos bloques.
+
+### Cambiado
+- `ejecutarJson` elige el mundo según el campo `mundo` de la receta (`"tortilla"`; sin él, el del vaso).
+  Su firma no cambia.
+- `Traza` y `Paso` pasan a ser `TrazaDe<M>` y `PasoDe<M>` (con alias para los dos mundos). En el mundo del vaso
+  el JSON es el mismo de antes, con `ruta` de más en los pasos y en el error.
+
 ## 2026-11-28 · Eidur + Claude Code — rama `feat/prototipo-cocina-palabras`
 
 ### Añadido

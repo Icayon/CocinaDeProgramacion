@@ -57,6 +57,7 @@ private object FallosDemo : Table("fallos") {
     val paso = integer("paso").nullable()
     val mensaje = text("mensaje")
     val concepto = text("concepto").nullable()
+    val bloque = text("bloque").nullable() // V6
     val creadoEn = timestampWithTimeZone("creado_en")
 }
 
@@ -98,6 +99,7 @@ class RepositorioDemoExposed(private val database: Database) : RepositorioDemo {
                 this[FallosDemo.paso] = fallo.paso
                 this[FallosDemo.mensaje] = fallo.mensaje
                 this[FallosDemo.concepto] = fallo.concepto
+                this[FallosDemo.bloque] = fallo.bloque
                 this[FallosDemo.creadoEn] = creadoEn.atOffset(ZoneOffset.UTC)
             }
             PistasDemo.batchInsert(paquete.pistas) { (pista, creadoEn) ->

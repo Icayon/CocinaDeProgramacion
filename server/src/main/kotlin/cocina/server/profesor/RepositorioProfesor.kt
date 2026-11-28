@@ -39,6 +39,8 @@ data class FilaFallo(
     val mensaje: String,
     val concepto: String?,
     val creadoEn: Instant,
+    /** Bloque donde falla ("6.1"), desde V6. */
+    val bloque: String? = null,
 )
 
 /** Un intento con su programa y su traza (JSON en texto), para que la web repita la animación. */
@@ -149,7 +151,7 @@ class RepositorioProfesorExposed(private val database: Database) : RepositorioPr
                 FilaFallo(
                     it[TablaFallos.intentoId], it[TablaFallos.alumnoId], it[TablaFallos.recetaId],
                     tipoErrorDesde(it[TablaFallos.tipoError]), it[TablaFallos.paso], it[TablaFallos.mensaje],
-                    it[TablaFallos.concepto], it[TablaFallos.creadoEn].toInstant(),
+                    it[TablaFallos.concepto], it[TablaFallos.creadoEn].toInstant(), it[TablaFallos.bloque],
                 )
             }
     }

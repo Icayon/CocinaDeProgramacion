@@ -3,14 +3,11 @@ package cocina.server.routes
 import cocina.server.RespuestaError
 import cocina.server.auth.UsuarioAutenticado
 import cocina.server.auth.soloAlumno
-import cocina.server.intentos.NuevoFallo
-import cocina.server.intentos.NuevoIntento
 import cocina.server.intentos.RepositorioIntentos
-import cocina.server.intentos.conceptoDe
+import cocina.server.intentos.validarIntento
 import cocina.server.recetas.CatalogoRecetas
 import cocina.shared.Programa
-import cocina.shared.Traza
-import cocina.shared.ejecutar
+import cocina.shared.contarBloques
 import cocina.shared.jsonCocina
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
@@ -31,13 +28,17 @@ data class PeticionIntento(val recetaId: String = "", val programa: JsonElement?
 @Serializable
 data class RespuestaIntento(
     val intentoId: String,
-    val traza: Traza,
+    /** La traza del mundo de la receta (vaso o tortilla), como la de `ejecutarJson`. */
+    val traza: JsonElement,
     val exito: Boolean,
     /** Fallos del alumno en esta receta, contando este intento si ha fallado. */
     val fallosEnEstaReceta: Int,
 )
 
-/** Límite para no guardar trazas enormes. El programa correcto de verter_200ml tiene 11. */
+/**
+ * Límite de bloques (contando los de dentro de bucles, condiciones y recetas) para no guardar programas
+ * enormes. El programa correcto de verter_200ml tiene 11. El simulador además para a los 500 pasos.
+ */
 const val MAX_INSTRUCCIONES = 200
 
 /**
@@ -75,7 +76,7 @@ fun Route.rutasDeIntentos(recetas: CatalogoRecetas, intentos: RepositorioIntento
                 )
                 return@post
             }
-            if (programa.instrucciones.size > MAX_INSTRUCCIONES) {
+            if (programa.contarBloques() > MAX_INSTRUCCIONES) {
                 call.respond(
                     HttpStatusCode.BadRequest,
                     RespuestaError("El programa tiene demasiadas instrucciones (máximo $MAX_INSTRUCCIONES)"),
@@ -84,22 +85,12 @@ fun Route.rutasDeIntentos(recetas: CatalogoRecetas, intentos: RepositorioIntento
             }
 
             val alumno = call.principal<UsuarioAutenticado>()!!
-            val traza = ejecutar(nivel.receta, programa)
-            val error = traza.error
-            val intento = NuevoIntento(
-                id = UUID.randomUUID(),
-                alumnoId = alumno.id,
-                recetaId = nivel.id,
-                programaJson = jsonCocina.encodeToString(programa),
-                trazaJson = jsonCocina.encodeToString(traza),
-                exito = traza.objetivoCumplido,
-                fallo = error?.let { NuevoFallo(it.tipo, it.paso, it.mensaje, conceptoDe(it.tipo, nivel.conceptos)) },
-            )
+            val (intento, simulacion) = validarIntento(UUID.randomUUID(), alumno.id, nivel, programa)
             val fallos = consultar {
                 intentos.guardar(intento)
                 intentos.contarFallos(alumno.id, nivel.id)
             }
-            call.respond(RespuestaIntento(intento.id.toString(), traza, traza.objetivoCumplido, fallos))
+            call.respond(RespuestaIntento(intento.id.toString(), simulacion.traza, simulacion.objetivoCumplido, fallos))
         }
     }
 }

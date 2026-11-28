@@ -117,8 +117,10 @@ class DatosDemoTest {
     fun luisVaBienYSaraSeAtascaEnLaSegundaReceta() {
         val (paquete, e) = paquete()
         fun de(alumno: String) = paquete.intentos.map { it.intento }.filter { e.nombreDe(it.alumnoId) == alumno }
-        assertEquals(setOf(DatosDemo.VERTER, DatosDemo.MEDIR), de("luis").filter { it.exito }.map { it.recetaId }.toSet())
-        assertTrue(de("luis").count { it.fallo != null } <= 2)
+        val vaso = setOf(DatosDemo.VERTER, DatosDemo.MEDIR)
+        val luisEnElVaso = de("luis").filter { it.recetaId in vaso }
+        assertEquals(vaso, luisEnElVaso.filter { it.exito }.map { it.recetaId }.toSet())
+        assertTrue(luisEnElVaso.count { it.fallo != null } <= 2)
 
         val saraMidiendo = de("sara").filter { it.recetaId == DatosDemo.MEDIR }
         assertTrue(saraMidiendo.size >= 4)
@@ -241,6 +243,40 @@ class DatosDemoTest {
             assertEquals(TipoError.OBJETIVO_NO_CUMPLIDO, atasco.tipo)
             assertEquals(2, atasco.alumnos)
         }
+    }
+
+    @Test
+    fun enLaTortillaLosTresQuemanLasPatatasEnElMismoBloque() {
+        val e = Entorno()
+        e.cargador.cargarSiFalta(ahora)
+        val clase = cocina.server.profesor.resumirClase(
+            e.usuarios.listarAlumnos().map { it.id }.toSet(),
+            e.repoProfesor.intentos(null), e.repoProfesor.fallos(null), catalogoDePrueba(),
+        )
+        val bucles = clase.recetas.single { it.recetaId == DatosDemo.T3 }
+        assertEquals(3, bucles.alumnosQueLaIntentan)
+        assertEquals(2, bucles.alumnosQueLaResuelven) // sara sigue atascada
+        val atasco = bucles.fallosMasRepetidos.first()
+        assertEquals(TipoError.COMIDA_QUEMADA, atasco.tipo)
+        assertEquals("6.1", atasco.bloque)
+        assertEquals(3, atasco.alumnos)
+        assertTrue(atasco.veces >= 4)
+        // las cinco misiones salen en el panel con algún intento
+        for (id in listOf(DatosDemo.T1, DatosDemo.T2, DatosDemo.T3, DatosDemo.T4, DatosDemo.T5)) {
+            assertTrue(clase.recetas.single { it.recetaId == id }.alumnosQueLaIntentan > 0, id)
+        }
+    }
+
+    @Test
+    fun laPistaDeRepetir3VecesExplicaLosBuclesSinDarLaSolucion() {
+        val (paquete, e) = paquete()
+        val repetir3 = paquete.intentos.map { it.intento }.single {
+            e.nombreDe(it.alumnoId) == "ana" && it.recetaId == DatosDemo.T3 && it.fallo?.tipo == TipoError.OBJETIVO_NO_CUMPLIDO
+        }
+        assertEquals("bucle", repetir3.fallo?.concepto)
+        val pista = paquete.pistas.single { it.pista.intentoId == repetir3.id }.pista
+        assertTrue("bucles" in pista.texto, pista.texto)
+        assertEquals(emptySet(), cocina.server.tutor.instruccionesNombradas(pista.texto, cocina.shared.MUNDO_TORTILLA))
     }
 
     private fun nombresDePrueba() = cocina.server.usuarios.UsuariosDePrueba.lista.map { it.usuario }

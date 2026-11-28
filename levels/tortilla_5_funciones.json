@@ -1,0 +1,61 @@
+{
+  "receta": {
+    "id": "tortilla_5_funciones",
+    "titulo": "Guárdalo y repítelo",
+    "mundo": "tortilla",
+    "nivel": 5,
+    "concepto": "Funciones",
+    "conceptos": ["funcion", "secuencia"],
+    "chef": {
+      "explicacion": "Hay dos comensales, Ana y Luis, y hay que servirles lo mismo. Cuando sirvas a Ana, pulsa «Guardar» junto a esa orden y ponle un nombre: acabas de crear una función, un grupo de instrucciones con nombre. Para Luis no hace falta escribirlo todo otra vez: pulsa tu receta en «Mis recetas» o escribe su nombre.",
+      "analogia": "Receta guardada con nombre = función",
+      "fin": "¡Has creado y usado tu primera función! Escribiste las instrucciones una vez, les pusiste nombre y las repetiste con un clic. Los programadores hacen lo mismo para no repetirse."
+    },
+    "mundoInicial": {
+      "cocinero": { "lugar": "fogon" },
+      "patatas": { "posicion": "sarten", "cortadas": true },
+      "huevos": { "posicion": "usado" },
+      "cuenco": { "posicion": "fogon" },
+      "aceite": { "posicion": "fogon" },
+      "fuegoEncendido": true,
+      "sarten": { "aceite": true, "patatas": true, "coccionPatatas": 6, "huevo": true, "cuajado": 4,
+                  "volteada": true, "coccionVuelta": 3 }
+    },
+    "objetivo": { "racionesServidas": 2, "fuegoEncendido": false,
+                  "estructurasObligatorias": ["aprender", "usar_receta"] },
+    "instruccionesDisponibles": ["ir_a", "coger", "dejar", "esperar", "apagar_fuego", "encender_fuego",
+                                 "emplatar", "servir", "repetir", "repetir_hasta", "si",
+                                 "aprender", "usar_receta"]
+  },
+  "programaInicial": {
+    "instrucciones": [
+      { "nombre": "apagar_fuego" },
+      { "nombre": "ir_a", "lugar": "armario" },
+      { "nombre": "coger", "objeto": "plato" },
+      { "nombre": "ir_a", "lugar": "fogon" },
+      { "nombre": "emplatar" },
+      { "nombre": "ir_a", "lugar": "mesa" },
+      { "nombre": "servir" },
+      { "nombre": "ir_a", "lugar": "armario" },
+      { "nombre": "coger", "objeto": "plato" },
+      { "nombre": "emplatar" },
+      { "nombre": "ir_a", "lugar": "mesa" },
+      { "nombre": "servir" }
+    ]
+  },
+  "solucion": {
+    "instrucciones": [
+      { "nombre": "apagar_fuego" },
+      { "nombre": "aprender", "receta": "servir racion", "cuerpo": [
+        { "nombre": "ir_a", "lugar": "armario" },
+        { "nombre": "coger", "objeto": "plato" },
+        { "nombre": "ir_a", "lugar": "fogon" },
+        { "nombre": "emplatar" },
+        { "nombre": "ir_a", "lugar": "mesa" },
+        { "nombre": "servir" }
+      ] },
+      { "nombre": "usar_receta", "receta": "servir racion" },
+      { "nombre": "usar_receta", "receta": "servir racion" }
+    ]
+  }
+}

@@ -14,8 +14,8 @@ fun ejecutar(receta: Receta, programa: Programa): Traza {
 
     programa.instrucciones.forEachIndexed { indice, instruccion ->
         val (despues, error) = ejecutarPaso(mundo, instruccion, receta.instruccionesDisponibles)
-        val errorConPaso = error?.copy(paso = indice)
-        pasos += Paso(indice, instruccion, mundo, despues, errorConPaso)
+        val errorConPaso = error?.copy(paso = indice, ruta = listOf(indice))
+        pasos += Paso(indice, instruccion, mundo, despues, errorConPaso, ruta = listOf(indice))
         mundo = despues
         if (errorConPaso != null) {
             return Traza(receta.id, pasos, mundo, objetivoCumplido = false, error = errorConPaso)

@@ -11,9 +11,25 @@ import java.util.UUID
 @Serializable
 data class Cuenta(val clave: String, val veces: Int)
 
-/** Un fallo repetido en un paso concreto. `numeroDePaso` empieza en 1, como lo ve el alumno. */
+/**
+ * Un fallo repetido en un paso concreto. `numeroDePaso` empieza en 1, como lo ve el alumno. En el mundo
+ * tortilla se agrupa por `bloque` ("6.1"), porque con bucles el número de paso cambia de un intento a otro;
+ * `numeroDePaso` es entonces el más frecuente.
+ */
 @Serializable
-data class CuentaPaso(val recetaId: String, val numeroDePaso: Int?, val tipoError: String, val veces: Int)
+data class CuentaPaso(
+    val recetaId: String,
+    val numeroDePaso: Int?,
+    val tipoError: String,
+    val veces: Int,
+    val bloque: String? = null,
+)
+
+/** Clave para agrupar fallos iguales: el bloque si lo hay; si no, el paso. */
+private fun FilaFallo.dondeFalla(): Any? = bloque ?: paso
+
+/** El valor más repetido (el primero si empatan). */
+private fun <T> List<T>.masFrecuente(): T = groupingBy { it }.eachCount().maxBy { it.value }.key
 
 @Serializable
 data class DatosRecetaAlumno(
@@ -64,7 +80,7 @@ fun agregarAlumno(
         val primerAcierto = ordenados.indexOfFirst { it.exito }
         DatosRecetaAlumno(
             recetaId = recetaId,
-            titulo = recetas.buscar(recetaId)?.receta?.titulo ?: recetaId,
+            titulo = recetas.buscar(recetaId)?.titulo ?: recetaId,
             intentos = suyos.size,
             fallos = suyos.count { !it.exito },
             resuelta = primerAcierto >= 0,
@@ -72,8 +88,10 @@ fun agregarAlumno(
         )
     }.sortedBy { it.recetaId }
 
-    val porPaso = fallos.groupBy { Triple(it.recetaId, it.paso, it.tipo) }
-        .map { (clave, lista) -> CuentaPaso(clave.first, clave.second?.plus(1), clave.third.valorJson, lista.size) }
+    val porPaso = fallos.groupBy { Triple(it.recetaId, it.dondeFalla(), it.tipo) }
+        .map { (clave, lista) ->
+            CuentaPaso(clave.first, lista.map { it.paso }.masFrecuente()?.plus(1), clave.third.valorJson, lista.size, lista.first().bloque)
+        }
         .sortedWith(compareByDescending<CuentaPaso> { it.veces }.thenBy { it.recetaId }.thenBy { it.numeroDePaso ?: Int.MAX_VALUE })
 
     return AgregadosAlumno(
@@ -93,11 +111,15 @@ fun agregarAlumno(
 
 // ── Resumen de la clase (sin IA) ──────────────────────────────────────────────────────────────
 
-/** Un fallo que se repite en la clase. `paso` es el índice del paso, como en la traza (0, 1, 2...). */
+/**
+ * Un fallo que se repite en la clase. `paso` es el índice del paso, como en la traza (0, 1, 2...).
+ * Si hay `bloque` ("6.1", contando desde 1), se agrupa por él y `paso` es el más frecuente.
+ */
 @Serializable
 data class FalloRepetido(
     val tipo: TipoError,
     val paso: Int? = null,
+    val bloque: String? = null,
     /** El mensaje más frecuente de ese fallo. */
     val mensaje: String,
     /** Alumnos distintos que lo tienen. */
@@ -133,12 +155,13 @@ fun resumirClase(
     val porReceta = recetas.todos.map { nivel ->
         val intentosReceta = suyos.filter { it.recetaId == nivel.id }
         val repetidos = susFallos.filter { it.recetaId == nivel.id }
-            .groupBy { it.tipo to it.paso }
+            .groupBy { it.tipo to it.dondeFalla() }
             .map { (clave, lista) ->
                 FalloRepetido(
                     tipo = clave.first,
-                    paso = clave.second,
-                    mensaje = lista.groupingBy { it.mensaje }.eachCount().maxBy { it.value }.key,
+                    paso = lista.map { it.paso }.masFrecuente(),
+                    bloque = lista.first().bloque,
+                    mensaje = lista.map { it.mensaje }.masFrecuente(),
                     alumnos = lista.map { it.alumnoId }.distinct().size,
                     veces = lista.size,
                 )
@@ -147,7 +170,7 @@ fun resumirClase(
             .take(MAX_FALLOS_REPETIDOS)
         ResumenRecetaClase(
             recetaId = nivel.id,
-            titulo = nivel.receta.titulo,
+            titulo = nivel.titulo,
             alumnosQueLaIntentan = intentosReceta.map { it.alumnoId }.distinct().size,
             alumnosQueLaResuelven = intentosReceta.filter { it.exito }.map { it.alumnoId }.distinct().size,
             fallosMasRepetidos = repetidos,

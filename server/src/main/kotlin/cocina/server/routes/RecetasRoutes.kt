@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
-data class ResumenReceta(val id: String, val titulo: String, val conceptos: List<String>)
+data class ResumenReceta(val id: String, val titulo: String, val conceptos: List<String>, val mundo: String)
 
 /** Lo que la web necesita para una receta. La solución no está aquí a propósito. */
 @Serializable
@@ -29,7 +29,7 @@ fun Route.rutasDeRecetas(recetas: CatalogoRecetas) {
     conUsuario {
         route("/api/recetas") {
             get {
-                call.respond(recetas.todos.map { ResumenReceta(it.id, it.receta.titulo, it.conceptos) })
+                call.respond(recetas.todos.map { ResumenReceta(it.id, it.titulo, it.conceptos, it.mundo) })
             }
             get("/{id}") {
                 val nivel = recetas.buscar(call.parameters["id"].orEmpty())

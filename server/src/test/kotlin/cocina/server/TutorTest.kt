@@ -7,7 +7,10 @@ import cocina.server.tutor.Tutor
 import cocina.server.tutor.instruccionesNombradas
 import cocina.server.tutor.motivoParaDescartar
 import cocina.server.tutor.nivelDePista
+import cocina.shared.AccionesTortilla
 import cocina.shared.Instrucciones
+import cocina.shared.MUNDO_TORTILLA
+import cocina.shared.MUNDO_VASO
 import cocina.shared.TipoError
 import cocina.shared.jsonCocina
 import kotlinx.coroutines.runBlocking
@@ -158,15 +161,93 @@ class TutorTest {
 
     @Test
     fun lasPredefinidasExistenParaCadaErrorYNivelYPasanElFiltro() {
-        for (tipo in TipoError.entries) {
-            for (nivelPista in 1..3) {
-                val texto = Predefinidas.para(tipo, nivelPista, paso = 3)
-                assertTrue(texto.isNotBlank())
-                assertNull(motivoParaDescartar(texto), "$tipo nivel $nivelPista: $texto")
-                if (nivelPista < 3) assertEquals(emptySet(), instruccionesNombradas(texto), "$tipo nivel $nivelPista: $texto")
-                assertTrue("{paso}" !in texto)
+        // En la tortilla no hay vaso: sus errores nunca salen allí.
+        val porMundo = mapOf(
+            MUNDO_VASO to TipoError.entries,
+            MUNDO_TORTILLA to TipoError.entries.filterNot { it == TipoError.VASO_ROTO || it == TipoError.VASO_DERRAMADO },
+        )
+        for ((mundo, tipos) in porMundo) {
+            for (tipo in tipos) {
+                for (nivelPista in 1..3) {
+                    val texto = Predefinidas.para(tipo, nivelPista, paso = 3, mundo = mundo, bloque = "6.1".takeIf { mundo == MUNDO_TORTILLA })
+                    assertTrue(texto.isNotBlank())
+                    assertNull(motivoParaDescartar(texto, mundo), "$mundo $tipo nivel $nivelPista: $texto")
+                    if (nivelPista < 3) assertEquals(emptySet(), instruccionesNombradas(texto, mundo), "$mundo $tipo nivel $nivelPista: $texto")
+                    assertTrue("{donde}" !in texto)
+                }
             }
         }
         assertTrue("paso 4" in Predefinidas.para(TipoError.VASO_ROTO, 3, paso = 3))
+        assertTrue("el bloque 6.1" in Predefinidas.para(TipoError.COMIDA_QUEMADA, 3, paso = 9, mundo = MUNDO_TORTILLA, bloque = "6.1"))
+        assertTrue("cocinero" in Predefinidas.para(TipoError.OBJETIVO_NO_CUMPLIDO, 1, null, MUNDO_TORTILLA))
+    }
+
+    @Test
+    fun lasPistasDeEstructuraExplicanElConceptoSinDarLaSolucion() {
+        val casos = mapOf("bucle" to listOf("repetir_hasta"), "condicion" to listOf("si", "repetir_hasta"), "funcion" to listOf("aprender", "usar_receta"))
+        assertEquals(casos.keys, Predefinidas.conceptosDeEstructura)
+        for ((concepto, faltan) in casos) {
+            val textos = (1..3).map { Predefinidas.para(TipoError.OBJETIVO_NO_CUMPLIDO, it, null, MUNDO_TORTILLA, null, faltan) }
+            val palabra = mapOf("bucle" to "bucle", "condicion" to "condici", "funcion" to "funci")
+            assertTrue(textos.all { palabra.getValue(concepto) in it.lowercase() }, "$concepto: $textos")
+            // ninguna nombra acciones (ni da bloques que poner)
+            textos.forEach { assertEquals(emptySet(), instruccionesNombradas(it, MUNDO_TORTILLA), it) }
+            assertTrue(textos.none { "{" in it })
+        }
+    }
+
+    @Test
+    fun elFiltroReconoceLasAccionesDeLaTortilla() {
+        assertEquals(
+            setOf(AccionesTortilla.IR_A, AccionesTortilla.COGER, AccionesTortilla.ECHAR),
+            instruccionesNombradas("Ve a la despensa, coge el aceite y échalo.", MUNDO_TORTILLA),
+        )
+        assertEquals(setOf(AccionesTortilla.DAR_LA_VUELTA), instruccionesNombradas("¿Está cuajada antes de voltearla?", MUNDO_TORTILLA))
+        assertEquals(setOf(AccionesTortilla.REMOVER), instruccionesNombradas("¿Cuántas veces remueves?", MUNDO_TORTILLA))
+        assertNotNull(motivoParaDescartar("Ve al fogón, enciende el fuego, coge el aceite y échalo.", MUNDO_TORTILLA))
+        assertNull(motivoParaDescartar("¿Dónde está el cocinero cuando usa echar?", MUNDO_TORTILLA))
+        // en el vaso, las raíces son las de antes
+        assertEquals(emptySet(), instruccionesNombradas("¿Cuántas veces remueves?"))
+    }
+
+    @Test
+    fun elPromptDeLaTortillaNumeraLosBloquesYDiceDondeFalla() {
+        val bucles = catalogoDePrueba().buscar("tortilla_3_bucles")!!
+        val fallo = IntentoFallido(
+            intentoId = UUID.randomUUID(),
+            programaJson = jsonCocina.encodeToString(bucles.programaInicial),
+            tipo = TipoError.COMIDA_QUEMADA,
+            paso = 10,
+            mensaje = "Las patatas han estado demasiado tiempo al fuego y se han quemado.",
+        )
+        val gemini = GeminiFalso { """{"pista":"¿Cómo sabe el cocinero cuándo parar?","concepto":"bucle"}""" }
+        val resultado = runBlocking { Tutor(gemini).pista(bucles, fallo, 1, null) }
+        val prompt = gemini.prompts.single()
+        assertTrue("6. repetir(6 veces)" in prompt && "   6.1. remover" in prompt, prompt)
+        assertTrue("BLOQUE DONDE FALLA: 6.1 (en la vuelta 6 del bucle)" in prompt, prompt)
+        assertTrue("acabar con las patatas doradas, usando repetir_hasta" in prompt, prompt)
+        assertEquals(OrigenPista.GEMINI, resultado.origen)
+        assertEquals("bucle", resultado.concepto)
+        // con 5 fallos y Gemini sin responder, la predefinida de nivel 3 dice qué bloque revisar
+        val predefinida = runBlocking { Tutor(GeminiFalso { "no" }).pista(bucles, fallo, 5, null) }
+        assertTrue("el bloque 6.1" in predefinida.texto, predefinida.texto)
+        assertTrue("bloques dentro de otros" in gemini.sistemas.single())
+    }
+
+    @Test
+    fun siFaltaLaEstructuraElPromptLoDiceYLaPredefinidaExplicaElConcepto() {
+        val bucles = catalogoDePrueba().buscar("tortilla_3_bucles")!!
+        val repetir3 = bucles.programaInicial.instrucciones.map { if (it.nombre == "repetir") it.copy(veces = 3) else it }
+        val fallo = IntentoFallido(
+            UUID.randomUUID(), jsonCocina.encodeToString(cocina.shared.Programa(repetir3)), TipoError.OBJETIVO_NO_CUMPLIDO, null,
+            "La receta sale bien, pero esta misión es para practicar los bucles: usa «repetir hasta».",
+        )
+        val gemini = GeminiFalso { "esto no es json" } // Gemini falla: sale la predefinida
+        val resultado = runBlocking { Tutor(gemini).pista(bucles, fallo, 1, null) }
+        assertTrue("FALTA USAR: repetir_hasta" in gemini.prompts.single())
+        assertEquals(OrigenPista.PREDEFINIDA, resultado.origen)
+        assertEquals(Predefinidas.para(TipoError.OBJETIVO_NO_CUMPLIDO, 1, null, MUNDO_TORTILLA, null, listOf("repetir_hasta")), resultado.texto)
+        assertTrue("bucles" in resultado.texto)
+        assertEquals("bucle", resultado.concepto)
     }
 }

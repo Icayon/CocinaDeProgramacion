@@ -33,6 +33,8 @@ data class NuevoFallo(
     val paso: Int?,
     val mensaje: String,
     val concepto: String?,
+    /** Bloque donde falla, como lo ve el alumno ("6.1"). Null si el fallo es del final. */
+    val bloque: String? = null,
 )
 
 /**
@@ -79,6 +81,7 @@ object TablaFallos : Table("fallos") {
     val paso = integer("paso").nullable()
     val mensaje = text("mensaje")
     val concepto = text("concepto").nullable()
+    val bloque = text("bloque").nullable() // V6
     val creadoEn = timestampWithTimeZone("creado_en").databaseGenerated()
 }
 
@@ -103,6 +106,7 @@ class RepositorioIntentosExposed(private val database: Database) : RepositorioIn
                     it[paso] = fallo.paso
                     it[mensaje] = fallo.mensaje
                     it[concepto] = fallo.concepto
+                    it[bloque] = fallo.bloque
                 }
             }
         }
