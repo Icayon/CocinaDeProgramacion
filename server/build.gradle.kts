@@ -55,3 +55,13 @@ tasks.test {
 tasks.named<JavaExec>("run") {
     workingDir = rootDir
 }
+
+// Antes de presentar: borra la actividad (nunca los usuarios) y vuelve a cargar los datos de demo.
+// Necesita LOGIN_PRUEBA_ACTIVO=true y DATOS_DEMO=true. Ver docs/DEMO.md.
+tasks.register<JavaExec>("recargarDemo") {
+    group = "demo"
+    description = "Borra intentos, fallos, pistas, estudios e instrucciones y vuelve a cargar los datos de demo."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("cocina.server.demo.RecargarDemoKt")
+    workingDir = rootDir
+}

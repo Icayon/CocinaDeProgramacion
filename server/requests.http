@@ -301,3 +301,75 @@ Authorization: Bearer {{token_alumno}}
         client.assert(response.status === 403, "status " + response.status);
     });
 %}
+
+### ═══════════════ Demo en directo (docs/DEMO.md): sara en medir_200ml ═══════════════
+### Antes: ./gradlew :server:recargarDemo y el servidor con DATOS_DEMO=true. Login del profesor hecho.
+
+### 1. Login de sara (guarda el token en {{token_sara}})
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "usuario": "sara", "contrasena": "Cocina-Alumno-2026" }
+
+> {%
+    client.test("login de sara", () => {
+        client.assert(response.status === 200, "status " + response.status);
+    });
+    client.global.set("token_sara", response.body.token);
+    client.global.set("id_sara", response.body.usuario.id);
+%}
+
+### 2. Sara vuelve a probar con 5 segundos → objetivo_no_cumplido (la cazuela acaba con 250 ml)
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_sara}}
+Content-Type: application/json
+
+{ "recetaId": "medir_200ml", "programa": { "instrucciones": [
+  { "nombre": "moverMano", "destino": "vaso" }, { "nombre": "cerrarMano" }, { "nombre": "levantarMano" },
+  { "nombre": "moverMano", "destino": "cazuela" }, { "nombre": "inclinarMano" }, { "nombre": "esperar", "segundos": 5 },
+  { "nombre": "enderezarMano" }, { "nombre": "moverMano", "destino": "mesa" }, { "nombre": "bajarMano" },
+  { "nombre": "abrirMano" }, { "nombre": "moverMano", "destino": "reposo" }
+] } }
+
+> {%
+    client.test("falla por medir mal", () => {
+        client.assert(response.body.exito === false, JSON.stringify(response.body));
+        client.assert(response.body.traza.mundoFinal.cazuela.ml === 250, "ml " + response.body.traza.mundoFinal.cazuela.ml);
+    });
+%}
+
+### 3. El profesor da una instrucción a Gemini sobre sara
+PUT {{host}}/api/profesor/alumnos/{{id_sara}}/instrucciones
+Authorization: Bearer {{token_profe}}
+Content-Type: application/json
+
+{ "texto": "Le ayudan las cuentas: pregúntale cuántos ml caen en cada segundo." }
+
+### 4. Sara pide una pista (Gemini, con la instrucción del profesor; nivel 3 porque lleva muchos fallos)
+POST {{host}}/api/pistas
+Authorization: Bearer {{token_sara}}
+Content-Type: application/json
+
+{ "recetaId": "medir_200ml" }
+
+### 5. Sara lo resuelve esperando 4 segundos
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_sara}}
+Content-Type: application/json
+
+{ "recetaId": "medir_200ml", "programa": { "instrucciones": [
+  { "nombre": "moverMano", "destino": "vaso" }, { "nombre": "cerrarMano" }, { "nombre": "levantarMano" },
+  { "nombre": "moverMano", "destino": "cazuela" }, { "nombre": "inclinarMano" }, { "nombre": "esperar", "segundos": 4 },
+  { "nombre": "enderezarMano" }, { "nombre": "moverMano", "destino": "mesa" }, { "nombre": "bajarMano" },
+  { "nombre": "abrirMano" }, { "nombre": "moverMano", "destino": "reposo" }
+] } }
+
+> {%
+    client.test("resuelto", () => {
+        client.assert(response.body.exito === true, JSON.stringify(response.body.traza.error));
+    });
+%}
+
+### 6. Estudio de sara con Gemini, en directo
+POST {{host}}/api/profesor/alumnos/{{id_sara}}/estudio
+Authorization: Bearer {{token_profe}}

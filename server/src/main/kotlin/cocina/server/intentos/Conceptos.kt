@@ -21,9 +21,15 @@ private val CONCEPTO_POR_ERROR = mapOf(
     TipoError.INSTRUCCION_DESCONOCIDA to "secuencia",
 )
 
-/** El concepto del error, solo si la receta trabaja ese concepto; si no, null. */
-fun conceptoDe(tipo: TipoError, conceptosDeLaReceta: List<String>): String? =
-    CONCEPTO_POR_ERROR[tipo]?.takeIf { it in conceptosDeLaReceta }
+/**
+ * El concepto del error, solo si la receta trabaja ese concepto; si no, null.
+ * Excepción: en una receta de **medir**, acabar sin el objetivo es casi siempre medir mal
+ * (esperar de más o de menos), así que `objetivo_no_cumplido` cuenta como `medir`.
+ */
+fun conceptoDe(tipo: TipoError, conceptosDeLaReceta: List<String>): String? {
+    if (tipo == TipoError.OBJETIVO_NO_CUMPLIDO && "medir" in conceptosDeLaReceta) return "medir"
+    return CONCEPTO_POR_ERROR[tipo]?.takeIf { it in conceptosDeLaReceta }
+}
 
 /** De `vaso_roto` (base de datos) a [TipoError.VASO_ROTO]. */
 fun tipoErrorDesde(valor: String): TipoError =

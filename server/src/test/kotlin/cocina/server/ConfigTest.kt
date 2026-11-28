@@ -106,4 +106,12 @@ class ConfigTest {
         assertTrue(Config.desde((minimas + ("LOGIN_PRUEBA_ACTIVO" to "TRUE"))::get).loginPruebaActivo)
         assertFailsWith<ConfigException> { Config.desde((minimas + ("LOGIN_PRUEBA_ACTIVO" to "si"))::get) }
     }
+
+    @Test
+    fun datosDemoEstaDesactivadoPorDefecto() {
+        assertFalse(Config.desde(minimas::get).datosDemo)
+        assertTrue(Config.desde((minimas + ("DATOS_DEMO" to "true"))::get).datosDemo)
+        val error = assertFailsWith<ConfigException> { Config.desde((minimas + ("DATOS_DEMO" to "1"))::get) }
+        assertTrue("DATOS_DEMO" in error.message!!)
+    }
 }

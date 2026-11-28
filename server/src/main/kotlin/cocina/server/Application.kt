@@ -3,6 +3,9 @@ package cocina.server
 import cocina.server.auth.Contrasenas
 import cocina.server.auth.TokensLocales
 import cocina.server.auth.configurarAutenticacion
+import cocina.server.demo.CargadorDemo
+import cocina.server.demo.RepositorioDemoExposed
+import cocina.server.demo.ResultadoCarga
 import cocina.server.intentos.RepositorioIntentos
 import cocina.server.intentos.RepositorioIntentosExposed
 import cocina.server.plugins.configurarCors
@@ -77,6 +80,9 @@ fun main() {
         log.warn("Login de prueba ACTIVO (LOGIN_PRUEBA_ACTIVO=true): sus contraseñas son públicas. " +
             "Desactívalo en una demo abierta.")
         crearUsuariosDePrueba(auth, migrado)
+        if (config.datosDemo) cargarDatosDemo(auth, recetas, baseDeDatos, migrado)
+    } else if (config.datosDemo) {
+        log.warn("DATOS_DEMO=true no hace nada sin LOGIN_PRUEBA_ACTIVO=true: la demo es de los usuarios de prueba.")
     }
 
     // El tutor: pistas con Gemini (GEMINI_API_KEY y GEMINI_MODEL); si no responde en 10 s, predefinidas.
@@ -130,6 +136,25 @@ private fun crearUsuariosDePrueba(auth: DependenciasAuth, migrado: Boolean) {
         log.info("Usuarios de prueba: {} creados, {} ya existían.", creados, UsuariosDePrueba.lista.size - creados)
     } catch (e: Exception) {
         log.warn("No se pudieron crear los usuarios de prueba: {}", e.message)
+    }
+}
+
+/** DATOS_DEMO=true: carga los intentos y pistas de ana, luis y sara si aún no están (docs/DEMO.md). */
+private fun cargarDatosDemo(auth: DependenciasAuth, recetas: CatalogoRecetas, baseDeDatos: BaseDeDatos, migrado: Boolean) {
+    if (!migrado) {
+        log.warn("No se cargan los datos de demo porque las migraciones no se aplicaron.")
+        return
+    }
+    try {
+        when (val r = CargadorDemo(RepositorioDemoExposed(baseDeDatos.database), auth.usuarios, recetas).cargarSiFalta()) {
+            is ResultadoCarga.Cargada ->
+                log.info("Datos de demo cargados: {} intentos, {} fallos y {} pistas.", r.intentos, r.fallos, r.pistas)
+            ResultadoCarga.YaEstaba -> log.info("Datos de demo: ya estaban cargados, no se toca nada.")
+            is ResultadoCarga.FaltanUsuarios ->
+                log.warn("No se cargan los datos de demo: faltan los usuarios {}.", r.usuarios.joinToString())
+        }
+    } catch (e: Exception) {
+        log.warn("No se pudieron cargar los datos de demo: {}", e.message)
     }
 }
 
