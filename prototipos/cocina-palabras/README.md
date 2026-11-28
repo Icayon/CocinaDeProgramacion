@@ -1,4 +1,8 @@
-# Prototipo: La Cocina que Escucha
+# Prototipo: Cooking Code
+
+> Guía completa para unirlo con `web/` y el servidor (qué hay, qué falta y dónde va cada cosa):
+> [`docs/FRONTEND.md`](../../docs/FRONTEND.md). El **sistema de profesores no está implementado**: la sala del
+> profesorado es solo interfaz con datos de ejemplo.
 
 Prototipo independiente (un solo HTML con Three.js desde CDN, sin compilar) para probar otra forma
 de enseñar a programar: el alumno **escribe órdenes en español** y un cocinero 3D las ejecuta para
@@ -15,7 +19,18 @@ cd prototipos/cocina-palabras
 npx serve .
 ```
 
-y abrir la dirección que muestre (por ejemplo http://localhost:3000).
+y abrir la dirección que muestre (por ejemplo http://localhost:3000). Para empezar por la intro, abrir `intro.html`.
+
+**Intro** (`intro.html`): fondo casi negro, «Hello World» durante 2 s, después el saludo en 30 idiomas en 3 s
+(el catalán, el primero), el logo de JetBrains que aparece y se difumina, y el fondo se funde con el color de la
+siguiente pantalla antes de pasar a ella. Se puede saltar con el botón, un clic, Intro o Escape. La siguiente
+pantalla está en la constante `SIGUIENTE`: el login temporal. El logo es una
+versión dibujada y se puede cambiar por el SVG oficial.
+
+**Login temporal** (`login.html`): fondo oscuro como la intro, «Auth0» arriba y dos botones, «Entrar como estudiante» y «Entrar como
+profesor». No pide usuario ni contraseña; guarda el papel elegido en `sessionStorage` (`cocina.rol`) para las salas.
+Los destinos están en `DESTINOS`: de momento el estudiante va al juego y la sala del profesor avisa de que está en
+construcción. Se sustituirá por el login real de Auth0.
 
 ## Qué enseña
 
@@ -102,6 +117,10 @@ y cada animación en `TRUCOS_ANIM` de `index.html`.
 
 | Archivo | Contenido |
 |---|---|
+| `intro.html` | Intro: «Hello World», 30 idiomas (el catalán primero), logo y fundido hacia la siguiente pantalla |
+| `estilo.css` | Estilo minimalista compartido por la zona de alumnos y la sala del profesorado (tokens, tarjetas, botones, cajas 2D) |
+| `profesor.html` | Sala del profesorado (datos de ejemplo): clases, seguimiento general, alumnos con nivel 1–10 y niveles adaptados |
+| `login.html` | Login temporal: marca «Auth0» arriba y botones de estudiante y profesor |
 | `index.html` | Juego: escena 3D, ticket de comanda, chat, chef, logros e intérprete |
 | `acciones.json` | Todo lo que sabe hacer el cocinero: acciones, vocabulario, condiciones y estructuras (bucles, condiciones, funciones) |
 | `niveles.json` | Los 5 niveles: pasos, reto, explicación y textos del chef |
