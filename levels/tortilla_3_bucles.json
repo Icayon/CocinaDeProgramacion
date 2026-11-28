@@ -7,7 +7,7 @@
     "concepto": "Bucles",
     "conceptos": ["bucle", "secuencia"],
     "chef": {
-      "explicacion": "Un bucle repite una instrucción sin tener que escribirla otra vez. «remueve 3 veces» repite tres veces. «espera hasta que estén doradas» repite hasta que algo se cumple.",
+      "explicacion": "Un bucle repite una instrucción sin tener que escribirla otra vez. «remueve las patatas 3 veces» repite tres veces. «espera hasta que estén doradas» repite hasta que algo se cumple. También vale una variable: «remueve las patatas vueltas veces».",
       "analogia": "«Remover 3 veces» = bucle que se repite 3 veces",
       "fin": "¡Bucle conseguido! Los programas repiten cosas constantemente: en vez de escribir lo mismo diez veces, se escribe una vez dentro de un bucle."
     },

@@ -86,3 +86,23 @@ y se suben al repositorio con cada checkpoint.
 usuarios con contraseñas públicas; y que Auth0 sea un añadido, no una reescritura.
 **Coste asumido:** `JWT_SECRET` es obligatoria (cada uno la añade a su `.env`). Un token no se puede
 anular antes de que caduque, salvo borrando el usuario (`/api/auth/yo` comprueba que sigue existiendo).
+
+### D15 · Registro abierto solo para la demo, hasta Auth0 — 2026-11-28
+**Decisión de Ivan.** Desde la pantalla de login, cualquiera puede crearse una cuenta de alumno o de
+profesor (`POST /api/auth/registro`), **sin ningún código**, para que quien pruebe la demo vea las dos caras.
+**Cómo:**
+- Mismo almacenamiento que los usuarios de prueba: tabla `usuarios`, contraseña solo en bcrypt,
+  `auth0_sub` nulo. Devuelve el mismo token que el login (proveedor `"local"`), así que el resto del
+  sistema no distingue a un registrado de un usuario de prueba.
+- Interruptores: `REGISTRO_ACTIVO` (con `false` la ruta no existe) y `REGISTRO_PROFESOR_ACTIVO`
+  (con `false` solo alumnos, 403). Los dos `true` por defecto; con el de profesores abierto, WARN al arrancar.
+- Límite de `REGISTRO_LIMITE_POR_IP` registros (10) por IP cada 15 minutos, en memoria. Se usa la IP de la
+  conexión, no `X-Forwarded-For`: detrás de un proxy todos compartirían el límite (aceptable en la demo).
+- `POST /api/auth/login` existe si `LOGIN_PRUEBA_ACTIVO` **o** `REGISTRO_ACTIVO` está activo: si no, quien
+  se registra no podría volver a entrar cuando caduque su token.
+**Motivo:** probar la demo sin repartir contraseñas, y poder cerrarlo sin tocar código.
+**Coste asumido:** con el registro de profesores abierto, cualquiera ve todos los alumnos. Con el login de
+prueba apagado y el registro abierto, los usuarios de prueba que sigan en la base de datos pueden entrar con
+sus contraseñas públicas: hay que borrarlos. Es temporal: cuando llegue Auth0 (D14) se cierra el registro
+(`REGISTRO_ACTIVO=false`) y las cuentas registradas se enlazan a Auth0 (`auth0_sub`) o se borran; las rutas
+y el resto del sistema no cambian.

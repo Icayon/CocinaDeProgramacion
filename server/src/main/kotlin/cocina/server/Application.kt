@@ -14,6 +14,7 @@ import cocina.server.recetas.CatalogoRecetas
 import cocina.server.recetas.ErrorDeReceta
 import cocina.server.profesor.GeneradorEstudios
 import cocina.server.profesor.RepositorioProfesorExposed
+import cocina.server.routes.ConfigRegistro
 import cocina.server.routes.DependenciasAuth
 import cocina.server.routes.DependenciasProfesor
 import cocina.server.routes.DependenciasTutor
@@ -75,7 +76,9 @@ fun main() {
         contrasenas = Contrasenas(),
         tokens = TokensLocales(config.jwtSecret),
         loginPruebaActivo = config.loginPruebaActivo,
+        registro = config.registro,
     )
+    avisarDelRegistro(config.registro, config.loginPruebaActivo)
     if (config.loginPruebaActivo) {
         log.warn("Login de prueba ACTIVO (LOGIN_PRUEBA_ACTIVO=true): sus contraseñas son públicas. " +
             "Desactívalo en una demo abierta.")
@@ -124,6 +127,25 @@ fun main() {
     }
     log.info("Servidor en http://localhost:{}", config.puerto)
     Thread.currentThread().join()
+}
+
+/** Registro abierto de la demo (D15): deja claro en el log qué está abierto. */
+private fun avisarDelRegistro(registro: ConfigRegistro, loginPruebaActivo: Boolean) {
+    if (!registro.activo) {
+        log.info("Registro de usuarios cerrado (REGISTRO_ACTIVO=false).")
+        return
+    }
+    val limite = if (registro.limitePorIp > 0) "${registro.limitePorIp} por IP cada 15 minutos" else "sin límite por IP"
+    if (registro.profesorActivo) {
+        log.warn("Registro de PROFESORES ABIERTO (REGISTRO_PROFESOR_ACTIVO=true): cualquiera puede crearse una cuenta " +
+            "de profesor y ver todos los alumnos. Ciérralo en una demo abierta ({}).", limite)
+    } else {
+        log.info("Registro abierto solo para alumnos ({}).", limite)
+    }
+    if (!loginPruebaActivo) {
+        log.warn("POST /api/auth/login sigue activo para los usuarios registrados (REGISTRO_ACTIVO=true). Si la base " +
+            "de datos aún tiene los usuarios de prueba, sus contraseñas públicas siguen valiendo: bórralos.")
+    }
 }
 
 private fun crearUsuariosDePrueba(auth: DependenciasAuth, migrado: Boolean) {
