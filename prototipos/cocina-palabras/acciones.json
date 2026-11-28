@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "descripcion": "Catálogo de todo lo que el cocinero sabe hacer. Hoy lo usa un intérprete local (palabras clave). En el futuro se enviará a Gemini: cada acción ya tiene 'nombre', 'descripcion' y 'parametros' con el formato de una function declaration, y Gemini devolverá llamadas {nombre, args} que el juego ejecuta igual que ahora. Los campos que empiezan por 'local_' solo los usa el intérprete local.",
+
+  "vocabulario": {
+    "objetos": {
+      "tortilla": ["tortilla"],
+      "aceite": ["aceite", "botella"],
+      "patatas": ["patata"],
+      "cuenco": ["cuenco", "bol$", "batid"],
+      "huevos": ["huevo"],
+      "plato": ["plato"]
+    },
+    "lugares": {
+      "nevera": ["nevera", "frigo", "refri", "heladera"],
+      "despensa": ["despensa", "alacena", "cesta"],
+      "encimera": ["encimera", "tabla", "cuenco", "bol$", "mostrador"],
+      "fogon": ["fogon", "cocina$", "sarten", "fuego", "hornilla", "estufa"],
+      "armario": ["armario", "fregadero", "plato", "escurridor", "pila$"],
+      "mesa": ["mesa", "comedor"]
+    },
+    "direcciones": {
+      "derecha": ["derecha"],
+      "izquierda": ["izquierda"],
+      "adelante": ["adelante", "delante", "frente", "hacia mi"],
+      "atras": ["atras", "detras", "fondo"]
+    },
+    "numeros": {
+      "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5,
+      "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "quince": 15
+    },
+    "separadores": [",", ";", "y luego", "luego", "despues", "y"]
+  },
+
+  "estructuras": [
+    {
+      "nombre": "repetir",
+      "concepto": "bucle",
+      "descripcion": "Repite una o varias acciones un número fijo de veces.",
+      "parametros": {
+        "type": "object",
+        "properties": {
+          "veces": { "type": "integer", "description": "Cuántas veces repetir (1-10)." },
+          "cuerpo": { "type": "array", "description": "Acciones que se repiten." }
+        },
+        "required": ["veces", "cuerpo"]
+      },
+      "ejemplos": ["remueve 3 veces", "repite 2 veces salta"]
+    },
+    {
+      "nombre": "repetir_hasta",
+      "concepto": "bucle",
+      "descripcion": "Repite una acción hasta que una condición sea verdadera (o mientras lo sea).",
+      "parametros": {
+        "type": "object",
+        "properties": {
+          "condicion": { "type": "string", "description": "Nombre de una condición de la lista 'condiciones'." },
+          "negada": { "type": "boolean" },
+          "cuerpo": { "type": "array", "description": "Acciones que se repiten. Si está vacío, espera un segundo en cada vuelta." }
+        },
+        "required": ["condicion"]
+      },
+      "ejemplos": ["espera hasta que estén doradas", "remueve hasta que estén doradas", "mientras no esté cuajada espera"]
+    },
+    {
+      "nombre": "si",
+      "concepto": "condicion",
+      "descripcion": "Ejecuta acciones solo si una condición es verdadera. Si es falsa no hace nada.",
+      "parametros": {
+        "type": "object",
+        "properties": {
+          "condicion": { "type": "string" },
+          "negada": { "type": "boolean", "description": "true para «si no …»." },
+          "cuerpo": { "type": "array" }
+        },
+        "required": ["condicion", "cuerpo"]
+      },
+      "ejemplos": ["si las patatas están doradas, echa los huevos", "si la tortilla está cuajada, dale la vuelta", "si el fuego está apagado enciende el fuego"]
+    },
+    {
+      "nombre": "aprender",
+      "concepto": "funcion",
+      "descripcion": "Guarda una lista de acciones con un nombre (una función). Después basta con decir el nombre para ejecutarlas todas.",
+      "parametros": {
+        "type": "object",
+        "properties": {
+          "nombre": { "type": "string" },
+          "cuerpo": { "type": "string", "description": "Las órdenes, tal cual las escribiría el jugador." }
+        },
+        "required": ["nombre", "cuerpo"]
+      },
+      "local_palabras": ["aprende", "define", "ensena"],
+      "ejemplos": ["aprende servir todo: emplata, apaga el fuego, sirve en la mesa", "servir todo"]
+    }
+  ],
+
+  "condiciones": [
+    { "nombre": "manos_vacias",    "descripcion": "El cocinero no lleva nada en las manos.", "local_palabras": ["manos vacias", "no llevo nada", "no tengo nada"] },
+    { "nombre": "patatas_doradas", "descripcion": "Las patatas ya están fritas y doradas.", "local_palabras": ["dorad"] },
+    { "nombre": "tortilla_cuajada","descripcion": "La tortilla ha cuajado por abajo y se le puede dar la vuelta.", "local_palabras": ["cuajad"] },
+    { "nombre": "tortilla_lista",  "descripcion": "La tortilla está hecha por los dos lados.", "local_palabras": ["lista", "hecha"] },
+    { "nombre": "fuego_encendido", "descripcion": "El fuego está encendido.", "local_palabras": ["encendid", "prendid"] },
+    { "nombre": "fuego_apagado",   "descripcion": "El fuego está apagado.", "local_palabras": ["apagad"] },
+    { "nombre": "tengo_objeto",    "descripcion": "El cocinero lleva ese objeto en las manos.", "local_palabras": ["tengo", "llevo"], "parametro": "objeto" }
+  ],
+
+  "acciones": [
+    {
+      "nombre": "romper_comanda", "inmediata": true,
+      "descripcion": "Arranca el ticket de la comanda para ocultarlo.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["rompe la comanda"],
+      "local_patrones": [ { "todas": [["comanda", "ticket"], ["romp", "rasg", "arranc", "ocult", "quit", "escond", "guard", "recog", "cierr"]] } ]
+    },
+    {
+      "nombre": "imprimir_comanda", "inmediata": true,
+      "descripcion": "Vuelve a imprimir el ticket de la comanda.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["imprime la comanda"],
+      "local_patrones": [ { "todas": [["comanda", "ticket"], ["imprim", "muestr", "ensen", "ver$", "abre", "sac"]] } ]
+    },
+    {
+      "nombre": "ayuda", "inmediata": true,
+      "descripcion": "Muestra ejemplos de órdenes que el cocinero entiende.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["ayuda"],
+      "local_patrones": [ { "todas": [["ayuda$", "comandos", "instrucciones"]] } ]
+    },
+    {
+      "nombre": "reiniciar", "inmediata": true,
+      "descripcion": "Empieza la partida desde el principio.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["reinicia"],
+      "local_patrones": [ { "todas": [["reinicia", "reset$", "empieza de nuevo"]] } ]
+    },
+    {
+      "nombre": "pedir_pista", "inmediata": true,
+      "descripcion": "Pide al chef que explique cómo seguir.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["pista", "¿cómo sigo?", "chef"],
+      "local_patrones": [ { "todas": [["pista", "chef", "como sigo", "que hago", "siguiente", "receta$", "ayudame", "no se"]] } ]
+    },
+    {
+      "nombre": "esperar",
+      "descripcion": "Espera unos segundos sin hacer nada.",
+      "parametros": { "type": "object", "properties": { "segundos": { "type": "integer", "description": "1 a 15. Por defecto 3." } } },
+      "ejemplos": ["espera 5"],
+      "local_patrones": [ { "todas": [["espera"]] } ]
+    },
+    {
+      "nombre": "dar_la_vuelta",
+      "descripcion": "Da la vuelta a la tortilla con la ayuda de un plato.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["dale la vuelta"],
+      "local_patrones": [
+        { "todas": [["tortilla"], ["vuelta", "volte", "gira"]] },
+        { "todas": [["dale la vuelta", "da la vuelta", "dar la vuelta", "darle la vuelta", "dale vuelta", "voltea$", "voltealo", "voltealo"]] }
+      ]
+    },
+    {
+      "nombre": "emplatar",
+      "descripcion": "Pasa la tortilla de la sartén a un plato.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["emplata"],
+      "local_patrones": [
+        { "todas": [["emplat"]] },
+        { "todas": [["tortilla"], ["plato"]] },
+        { "todas": [["sac", "pas"], ["tortilla"]] }
+      ]
+    },
+    {
+      "nombre": "servir",
+      "descripcion": "Lleva el plato con la tortilla a la mesa.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["sirve en la mesa"],
+      "local_patrones": [ { "todas": [["sirv", "servir"]] } ]
+    },
+    {
+      "nombre": "coger",
+      "descripcion": "Coge un objeto con las manos. Si lleva otra cosa, la deja antes.",
+      "parametros": { "type": "object", "properties": { "objeto": { "type": "string", "enum": ["patatas", "huevos", "aceite", "cuenco", "plato"] } }, "required": ["objeto"] },
+      "ejemplos": ["coge las patatas"],
+      "local_patrones": [ { "todas": [["cog", "agarr", "tom", "sac", "pill", "recog"]] } ]
+    },
+    {
+      "nombre": "echar",
+      "descripcion": "Echa a la sartén lo que lleva en las manos (aceite, patatas cortadas o huevo batido).",
+      "parametros": { "type": "object", "properties": { "objeto": { "type": "string", "enum": ["aceite", "patatas", "huevos"] } } },
+      "ejemplos": ["echa aceite", "echa las patatas", "echa los huevos"],
+      "local_patrones": [
+        { "todas": [["ech", "viert", "verter", "anad", "agreg", "vacia"]] },
+        { "todas": [["pon", "mete"]], "lugar": "fogon", "sin_objeto": "plato" }
+      ]
+    },
+    {
+      "nombre": "cortar",
+      "descripcion": "Pela y corta las patatas en la tabla de la encimera.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["córtalas"],
+      "local_patrones": [ { "todas": [["cort", "pel", "trocea", "pic"]] } ]
+    },
+    {
+      "nombre": "batir",
+      "descripcion": "Casca y bate los huevos en el cuenco.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["bate los huevos"],
+      "local_patrones": [ { "todas": [["bat"]] } ]
+    },
+    {
+      "nombre": "encender_fuego",
+      "descripcion": "Enciende el fogón.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["enciende el fuego"],
+      "local_patrones": [ { "todas": [["enciend", "prend", "encend"]] } ]
+    },
+    {
+      "nombre": "apagar_fuego",
+      "descripcion": "Apaga el fogón.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["apaga el fuego"],
+      "local_patrones": [ { "todas": [["apag"]] } ]
+    },
+    {
+      "nombre": "remover",
+      "descripcion": "Remueve lo que hay en la sartén para que se haga antes.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["remueve"],
+      "local_patrones": [ { "todas": [["remuev", "remov", "agit", "mene"]] } ]
+    },
+    {
+      "nombre": "dejar",
+      "descripcion": "Deja lo que lleva en las manos en un lugar (o donde está).",
+      "parametros": { "type": "object", "properties": { "lugar": { "type": "string", "enum": ["nevera", "despensa", "encimera", "fogon", "armario", "mesa"] } } },
+      "ejemplos": ["deja el aceite", "deja el plato en la mesa"],
+      "local_patrones": [ { "todas": [["dej", "suelt", "pon", "coloc"]] } ]
+    },
+    {
+      "nombre": "bailar",
+      "descripcion": "Baila un poco.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["baila"],
+      "local_patrones": [ { "todas": [["bail"]] } ]
+    },
+    {
+      "nombre": "saludar",
+      "descripcion": "Saluda al público.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["saluda"],
+      "local_patrones": [ { "todas": [["salud", "hola$"]] } ]
+    },
+    {
+      "nombre": "saltar",
+      "descripcion": "Salta en el sitio.",
+      "parametros": { "type": "object", "properties": { "veces": { "type": "integer" } } },
+      "ejemplos": ["salta"],
+      "local_patrones": [ { "todas": [["salta$", "brinca$"]] } ]
+    },
+    {
+      "nombre": "girarse",
+      "descripcion": "Se da la vuelta.",
+      "parametros": { "type": "object", "properties": {} },
+      "ejemplos": ["date la vuelta"],
+      "local_patrones": [ { "todas": [["gira$", "girate", "vuelta$", "voltea$"]], "sin": ["direccion"] } ]
+    },
+    {
+      "nombre": "mirar",
+      "descripcion": "Mira hacia una dirección.",
+      "parametros": { "type": "object", "properties": { "direccion": { "type": "string", "enum": ["derecha", "izquierda", "adelante", "atras"] } }, "required": ["direccion"] },
+      "ejemplos": ["mira a la izquierda"],
+      "local_patrones": [ { "todas": [["mira", "gira$", "girate"]], "necesita": ["direccion"] } ]
+    },
+    {
+      "nombre": "ir_a",
+      "descripcion": "Camina hasta un lugar de la cocina.",
+      "parametros": { "type": "object", "properties": { "lugar": { "type": "string", "enum": ["nevera", "despensa", "encimera", "fogon", "armario", "mesa"] }, "correr": { "type": "boolean" } }, "required": ["lugar"] },
+      "ejemplos": ["ve a la nevera", "corre a la mesa"],
+      "local_patrones": [ { "todas": [["ve$", "ir$", "vete", "camina", "anda", "acercate", "dirigete", "corr", "vuelve", "regresa", "avanza"]], "necesita": ["lugar"] } ]
+    },
+    {
+      "nombre": "retroceder",
+      "descripcion": "Da pasos hacia atrás sin girarse.",
+      "parametros": { "type": "object", "properties": { "pasos": { "type": "integer" } } },
+      "ejemplos": ["retrocede 2"],
+      "local_patrones": [ { "todas": [["retroced"]] } ]
+    },
+    {
+      "nombre": "mover",
+      "descripcion": "Camina unos pasos en una dirección (o hacia donde mira).",
+      "parametros": { "type": "object", "properties": { "direccion": { "type": "string", "enum": ["derecha", "izquierda", "adelante", "atras"] }, "pasos": { "type": "integer" }, "correr": { "type": "boolean" } } },
+      "ejemplos": ["derecha 3", "avanza 2"],
+      "local_patrones": [
+        { "necesita": ["direccion"] },
+        { "todas": [["camina$", "anda$", "ve$", "avanza", "muevete", "mueve$", "paso$", "pasos$", "corre$", "desplazate"]] }
+      ]
+    }
+  ]
+}

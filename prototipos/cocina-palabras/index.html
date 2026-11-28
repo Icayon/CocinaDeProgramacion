@@ -218,6 +218,32 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 .notes-input{display:flex;gap:8px}
 .notes-input input{flex:1;min-width:0;font:inherit;font-size:14px;background:rgba(8,11,22,.4);color:var(--muted);border:1px dashed var(--glass-line);border-radius:8px;padding:9px 12px;cursor:not-allowed}
 
+/* ---- Chef Bigotes (rata) ---- */
+.tabs{display:flex;gap:6px;align-items:center}
+.tab{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--glass-line)}
+.tab.on{color:var(--ink);background:rgba(255,201,60,.12);border-color:rgba(255,201,60,.45)}
+.tab.off{color:#6d769a;cursor:not-allowed;display:flex;align-items:center;gap:6px}
+.chef{display:grid;grid-template-columns:92px 1fr;gap:10px;height:262px;min-height:0}
+.rat{align-self:end;height:132px;transform-origin:50% 100%;animation:rat-idle 3.2s ease-in-out infinite}
+.rat .eyes{transform-origin:60px 64px;animation:blink 4.5s infinite}
+.rat .mouth-open{display:none}
+.rat.talking .mouth-open{display:block;animation:talk .22s steps(2) infinite}
+.rat.talking .mouth-closed{display:none}
+.rat.talking .spoon{transform-origin:88px 120px;animation:stir .6s ease-in-out infinite alternate}
+@keyframes rat-idle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-1.5deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes talk{0%{transform:scaleY(1)}100%{transform:scaleY(.3)}}
+@keyframes stir{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+.chef-talk{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+.chef-level{display:flex;flex-direction:column;gap:1px;font-size:11px;color:var(--muted)}
+.chef-level b{color:var(--yolk);font-weight:600;letter-spacing:.08em}
+.chef-log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+.chef-log .msg{background:rgba(255,255,255,.06);border:1px solid var(--glass-line);border-radius:4px 10px 10px 10px;padding:7px 10px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.chef-log .msg.now{color:var(--ink);background:rgba(255,255,255,.1)}
+.chef-log .msg.hint.now{border-color:rgba(255,201,60,.5)}
+.chef-log .msg.ok.now{border-color:rgba(116,230,201,.55)}
+@media (prefers-reduced-motion: reduce){ .rat,.rat .eyes,.rat.talking .mouth-open,.rat.talking .spoon{animation:none} }
+
 /* ---- overlays 2D sobre la escena 3D ---- */
 .bubble{
   position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:10;
@@ -244,8 +270,9 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 @media (max-width:760px){
   .chat-body{grid-template-columns:1fr}
   .pane + .pane{border-left:0;border-top:1px solid var(--glass-line)}
-  .notes{height:auto}
-  .notes .ghost:nth-child(n+2){display:none}
+  .chef{height:auto;grid-template-columns:64px 1fr}
+  .rat{height:92px}
+  .chef-log{max-height:120px}
   .log{height:110px}
   .signs{right:auto;left:16px;width:200px}
   .board strong{font-size:17px}
@@ -269,7 +296,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
   </div>
   <div class="stub" id="stub" hidden></div>
   <section class="ticket" id="ticket" aria-label="Comanda: tortilla de patatas">
-    <div class="ticket-head"><span>MESA 4</span><span>Nº 0427</span></div>
+    <div class="ticket-head"><span id="ticket-level">NIVEL 1/5</span><span id="ticket-concept">SECUENCIA</span></div>
     <hr>
     <div class="dish">1x TORTILLA DE PATATAS</div>
     <hr>
@@ -301,15 +328,43 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
         <button type="submit">Decir</button>
       </form>
     </div>
-    <div class="pane disabled" aria-disabled="true">
-      <div class="pane-title">Comentarios de comandos <span class="badge">Próximamente</span></div>
-      <div class="notes">
-        <p>Aquí podrás comentar las órdenes que vayas usando. Por ahora está desactivado.</p>
-        <div class="ghost"><b>› córtalas</b><br>Sin comentarios todavía.</div>
-        <div class="ghost"><b>› echa los huevos</b><br>Sin comentarios todavía.</div>
-        <div class="ghost"><b>› dale la vuelta</b><br>Sin comentarios todavía.</div>
+    <div class="pane chef-pane">
+      <div class="tabs">
+        <span class="tab on">Chef Bigotes</span>
+        <span class="tab off" aria-disabled="true" title="Próximamente">Comentarios <span class="badge">Próximamente</span></span>
       </div>
-      <div class="notes-input"><input id="note-input" type="text" disabled placeholder="Escribe un comentario…" aria-label="Comentario (desactivado)"></div>
+      <div class="chef">
+        <div class="rat" id="rat" aria-hidden="true">
+          <svg viewBox="0 0 120 150" width="100%" height="100%">
+            <path class="tail" d="M88 128 C 112 128, 116 104, 102 96 C 92 90, 86 102, 96 106" fill="none" stroke="#e6a3a8" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="60" cy="118" rx="30" ry="27" fill="#8a7d72"/>
+            <ellipse cx="60" cy="124" rx="18" ry="17" fill="#d9cdbf"/>
+            <ellipse cx="44" cy="143" rx="10" ry="5" fill="#e6a3a8"/>
+            <ellipse cx="76" cy="143" rx="10" ry="5" fill="#e6a3a8"/>
+            <g class="spoon"><rect x="86" y="80" width="5" height="44" rx="2" fill="#a8743f" transform="rotate(18 88 102)"/><ellipse cx="96" cy="78" rx="8" ry="11" fill="#c08a52" transform="rotate(18 96 78)"/></g>
+            <ellipse cx="88" cy="110" rx="8" ry="7" fill="#9a8c80"/>
+            <ellipse cx="32" cy="110" rx="8" ry="7" fill="#9a8c80"/>
+            <path d="M42 92 L78 92 L60 108 Z" fill="#ffc93c"/>
+            <circle cx="33" cy="50" r="15" fill="#9a8c80"/><circle cx="33" cy="50" r="9" fill="#e6a3a8"/>
+            <circle cx="87" cy="50" r="15" fill="#9a8c80"/><circle cx="87" cy="50" r="9" fill="#e6a3a8"/>
+            <ellipse cx="60" cy="68" rx="27" ry="24" fill="#9a8c80"/>
+            <ellipse cx="60" cy="80" rx="14" ry="10" fill="#b8ab9f"/>
+            <g class="eyes"><circle cx="50" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="70" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="51.5" cy="62.5" r="1.3" fill="#fff"/><circle cx="71.5" cy="62.5" r="1.3" fill="#fff"/></g>
+            <ellipse cx="60" cy="75" rx="4.5" ry="3.5" fill="#d9707c"/>
+            <g stroke="#5b5048" stroke-width="1.2" stroke-linecap="round"><path d="M50 78 L30 74"/><path d="M50 81 L29 83"/><path d="M70 78 L90 74"/><path d="M70 81 L91 83"/></g>
+            <path class="mouth-closed" d="M55 85 Q60 89 65 85" fill="none" stroke="#5b5048" stroke-width="1.6" stroke-linecap="round"/>
+            <ellipse class="mouth-open" cx="60" cy="86.5" rx="4" ry="3" fill="#5b2a32"/>
+            <rect x="42" y="34" width="36" height="12" rx="3" fill="#fffcf3" stroke="#d7d2c4"/>
+            <circle cx="47" cy="27" r="10" fill="#fffcf3" stroke="#d7d2c4"/>
+            <circle cx="73" cy="27" r="10" fill="#fffcf3" stroke="#d7d2c4"/>
+            <circle cx="60" cy="20" r="13" fill="#fffcf3" stroke="#d7d2c4"/>
+          </svg>
+        </div>
+        <div class="chef-talk">
+          <div class="chef-level"><b id="chef-level">NIVEL 1 · SECUENCIA</b><span id="chef-analogy"></span></div>
+          <div class="chef-log" id="chef-log" aria-live="polite"></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -329,24 +384,10 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 const $ = s => document.querySelector(s);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ================= Receta ================= */
-const STEPS = [
-  {id:'corta',  t:'Cortar patatas',     h:'Despensa → tabla. Escribe «coge las patatas» y «córtalas».'},
-  {id:'bate',   t:'Batir huevos',       h:'Nevera → cuenco. Escribe «bate los huevos».'},
-  {id:'fuego',  t:'Encender fuego',     h:'Escribe «enciende el fuego».'},
-  {id:'aceite', t:'Aceite a la sartén', h:'Escribe «echa aceite».'},
-  {id:'frie',   t:'Freír patatas',      h:'«echa las patatas», luego «remueve» o «espera 5».'},
-  {id:'huevos', t:'Añadir huevo',       h:'«echa los huevos» y deja que cuaje.'},
-  {id:'vuelta', t:'Dar la vuelta',      h:'Con un plato: «dale la vuelta».'},
-  {id:'sirve',  t:'Emplatar y servir',  h:'«emplata», «apaga el fuego», «sirve en la mesa».'},
-];
+/* ================= Datos (acciones.json + niveles.json) ================= */
+let ACCIONES = null, NIVELES = null;   // se cargan al arrancar
+let STEPS = [], STEP_LEVEL = {};       // pasos de la receta y nivel de cada uno
 const stepsEl = $('#steps');
-STEPS.forEach((s, i) => {
-  const li = document.createElement('li'); li.dataset.id = s.id;
-  li.innerHTML = `<span class="box">[ ]</span><span class="t"></span><span class="h"></span>`;
-  li.querySelector('.t').textContent = `${i+1}. ${s.t}`; li.querySelector('.h').textContent = '› ' + s.h;
-  stepsEl.appendChild(li);
-});
 
 /* ================= Three.js ================= */
 const stage = $('#stage');
@@ -628,7 +669,8 @@ const hand = new THREE.Group(); hand.position.set(0, 1.0, 0.42); hero.add(hand);
 /* ================= Estado ================= */
 const LIMITS = {x0:-6.3, x1:5.15, z0:STAND_Z - 0.05, z1:1.5};
 const P = {x:-4.6, y:0, z:0.2, vy:0, fx:1, fz:0, angle:Math.PI/2, walking:false, posing:false, spinning:false, airborne:false, walkPhase:0};
-const G = {fire:false, won:false, count:0, started:0, elapsed:0, done:new Set(), burnWarned:false, coldWarned:false};
+const G = {fire:false, won:false, count:0, started:0, elapsed:0, done:new Set(), burnWarned:false, coldWarned:false,
+  level:1, reto:{}, funcs:{}, leveling:false, nagged:false, lastAct:0, idleHinted:false};
 const PAN = {oil:false, stage:'vacia', t:0, overcook:0};
 const FRY = 7, SET1 = 5, SET2 = 4;
 const queue = []; let current = null;
@@ -661,17 +703,29 @@ function refreshItemLooks(){
 function markDone(id){
   if(G.done.has(id)) return;
   G.done.add(id); award(id);
-  renderSteps();
+  renderSteps(); checkLevel();
 }
-function currentStep(){ return STEPS.find(s => !G.done.has(s.id)) || null; }
+function currentStep(){ return NIVELES ? levelData().pasos.find(s => !G.done.has(s.id)) || null : null; }
 function renderSteps(){
-  const cur = currentStep();
-  stepsEl.querySelectorAll('li').forEach(li => {
-    li.classList.toggle('done', G.done.has(li.dataset.id));
-    li.classList.toggle('current', !!cur && cur.id === li.dataset.id);
-    li.querySelector('.box').textContent = G.done.has(li.dataset.id) ? '[X]' : (cur && cur.id === li.dataset.id ? '[>]' : '[ ]');
-  });
-  const stamp = $('#stamp'); stamp.textContent = cur ? '** MARCHANDO **' : '** SERVIDO **'; stamp.classList.toggle('served', !cur);
+  if(!NIVELES) return;
+  const L = levelData(), cur = currentStep();
+  $('#ticket-level').textContent = `NIVEL ${L.id}/${NIVELES.niveles.length}`;
+  $('#ticket-concept').textContent = L.concepto.toUpperCase();
+  stepsEl.innerHTML = '';
+  const add = (id, text, hint, done, isCur) => {
+    const li = document.createElement('li'); li.dataset.id = id;
+    li.innerHTML = '<span class="box"></span><span class="t"></span><span class="h"></span>';
+    li.querySelector('.box').textContent = done ? '[X]' : (isCur ? '[>]' : '[ ]');
+    li.querySelector('.t').textContent = text; li.querySelector('.h').textContent = '› ' + hint;
+    li.classList.toggle('done', done); li.classList.toggle('current', isCur);
+    stepsEl.appendChild(li);
+  };
+  L.pasos.forEach((p, i) => add(p.id, `${i+1}. ${p.t}`, p.h, G.done.has(p.id), !!cur && cur.id === p.id));
+  if(L.reto.tipo !== 'ninguno') add('reto', 'Reto: ' + L.reto.texto, L.reto.ejemplo, retoDone(), !cur && !retoDone());
+  const stamp = $('#stamp');
+  const complete = L.pasos.every(p => G.done.has(p.id)) && retoDone();
+  stamp.textContent = G.won ? '** SERVIDO **' : complete ? '** NIVEL SUPERADO **' : '** MARCHANDO **';
+  stamp.classList.toggle('served', G.won || complete);
 }
 
 /* ---------- Logros: carteles de madera ---------- */
@@ -692,6 +746,9 @@ const ACH = {
   frase:   ['Pico de oro', 'Tres órdenes en una frase'],
   quemado: ['Huele a quemado', 'Casi se quema...'],
   expres:  ['Chef exprés', 'Servida en menos de 3 minutos'],
+  bucle:   ['Primer bucle', 'Repetiste sin repetirte'],
+  condicion:['Primera condición', 'El cocinero decide'],
+  funcion: ['Primera función', 'Una receta con nombre'],
 };
 const gotAch = new Set(), achQueue = []; let achBusy = false;
 function award(id){
@@ -817,6 +874,7 @@ function dropTask(st){
 }
 function cutTask(){
   return task(() => {
+    const lk = bloqueado('corta'); if(lk) return lk;
     const p = I.patatas;
     if(p.state === 'cortadas') return {err:'Las patatas ya están cortadas.'};
     if(p.at !== 'hand' && p.at !== 'encimera') return needInHand('patatas', cutTask);
@@ -828,6 +886,7 @@ function cutTask(){
 }
 function beatTask(){
   return task(() => {
+    const lk = bloqueado('bate'); if(lk) return lk;
     const e = I.huevos, b = I.cuenco;
     if(b.state === 'batido') return {err:'Los huevos ya están batidos.'};
     if(e.at !== 'hand' && e.at !== 'encimera') return needInHand('huevos', beatTask);
@@ -838,6 +897,7 @@ function beatTask(){
 }
 function fireTask(on){
   return task(() => {
+    if(on){ const lk = bloqueado('fuego'); if(lk) return lk; }
     if(on === G.fire) return {err: on ? 'El fuego ya está encendido.' : 'El fuego ya está apagado.'};
     return {station:'fogon', run(){ return reach(() => {
       G.fire = on; refreshItemLooks();
@@ -852,6 +912,7 @@ function pourResolve(id){
   if(!id) return {err:'¿Qué echo? Por ejemplo «echa aceite».'};
   if(id === 'huevos'){ if(I.cuenco.state === 'batido') id = 'cuenco'; else return {err:'Primero hay que batir los huevos en el cuenco.'}; }
   const it = I[id];
+  const lk = bloqueado({aceite:'aceite', patatas:'frie', cuenco:'huevos'}[id]); if(lk) return lk;
   if(id === 'plato') return {err:'¿El plato a la sartén? Mejor «dale la vuelta» o «emplata».'};
   if(id === 'patatas' && it.state !== 'cortadas') return {err:'Primero hay que pelarlas y cortarlas en la tabla.'};
   if(id === 'patatas' && !PAN.oil) return {err:'Sin aceite se pegarían. Echa aceite primero.'};
@@ -879,6 +940,7 @@ function stirTask(){
 }
 function flipTask(){
   return task(() => {
+    const lk = bloqueado('vuelta'); if(lk) return lk;
     if(PAN.stage === 'cuajando') return {err:'Todavía está líquida por arriba. Espera un poco.'};
     if(PAN.stage === 'cuajando2' || PAN.stage === 'lista') return {err:'Ya le he dado la vuelta.'};
     if(PAN.stage !== 'lado1') return {err:'Todavía no hay tortilla a la que dar la vuelta.'};
@@ -904,6 +966,7 @@ function flipTask(){
 }
 function plateTask(){
   return task(() => {
+    const lk = bloqueado('sirve'); if(lk) return lk;
     if(PAN.stage === 'cuajando2') return {err:'Le falta un poco por este lado. Espera.'};
     if(PAN.stage !== 'lista') return {err: I.plato.state === 'tortilla' ? 'La tortilla ya está en el plato.' : 'La tortilla aún no está hecha.'};
     if(I.plato.state === 'tortilla') return {err:'El plato ya está ocupado.'};
@@ -912,6 +975,7 @@ function plateTask(){
   });
 }
 function serveResolve(){
+  const lk = bloqueado('sirve'); if(lk) return lk;
   const p = I.plato;
   if(p.state === 'tortilla' && p.at === 'mesa') return {err:'Ya está servida.'};
   if(p.state === 'tortilla' && p.at !== 'hand') return needInHand('plato', serveTask);
@@ -920,11 +984,11 @@ function serveResolve(){
     return {err:'Todavía no hay tortilla que servir.'};
   }
   if(G.fire) return {err:'Antes apaga el fuego, que la sartén está vacía.'};
-  return {station:'mesa', run(){ return reach(() => { place(p, 'mesa'); markDone('sirve'); say('¡A la mesa!'); win(); }, 0.7); }};
+  return {station:'mesa', run(){ return reach(() => { place(p, 'mesa'); markDone('sirve'); say('¡A la mesa!'); }, 0.7); }};
 }
 function serveTask(){ return task(serveResolve); }
-function waitTask(sec){
-  return { t:0, start(){ say(`Espero ${sec} segundos...`); award('espera'); }, update(dt){ this.t += dt; return this.t >= sec; } };
+function waitTask(sec, quiet){
+  return { t:0, start(){ if(!quiet) say(`Espero ${sec} segundos...`); award('espera'); }, update(dt){ this.t += dt; return this.t >= sec; } };
 }
 function jump(){
   let t = 0;
@@ -979,114 +1043,379 @@ function meterInfo(){
   return null;
 }
 
-/* ================= Intérprete ================= */
-const NUMS = {un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, quince:15};
-const HELP = [
-  'Moverse: «derecha 3», «izquierda», «adelante», «atrás», «ve a la nevera», «ve al fogón», «corre a la mesa».',
-  'Cocinar: «coge las patatas», «córtalas», «bate los huevos», «enciende el fuego», «echa aceite», «echa las patatas», «remueve».',
-  'Más: «espera 5», «dale la vuelta», «emplata», «apaga el fuego», «sirve en la mesa», «deja el aceite».',
-  'Otros: «receta» te dice el siguiente paso; «rompe la comanda» / «imprime la comanda»; también «baila», «saluda», «salta», «reinicia».',
-];
-function normalize(s){ return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¡!¿?.]/g, ' ').replace(/\s+/g, ' ').trim(); }
-function readNumber(words){ for(const w of words){ if(/^\d+(\.\d+)?$/.test(w)) return parseFloat(w); if(NUMS[w] !== undefined) return NUMS[w]; } return null; }
-function readDir(c){
-  if(/\bderecha\b/.test(c)) return [1, 0];
-  if(/\bizquierda\b/.test(c)) return [-1, 0];
-  if(/\b(adelante|delante|frente|hacia mi)\b/.test(c)) return [0, 1];
-  if(/\b(atras|detras|fondo)\b/.test(c)) return [0, -1];
-  return null;
+/* ================= Intérprete =================
+   El texto del jugador se convierte en un pequeño programa: una lista de nodos
+     {tipo:'accion', nombre, args}            una acción de acciones.json
+     {tipo:'repetir', veces, cuerpo}          bucle de N veces
+     {tipo:'hasta', condicion, negada, cuerpo} bucle hasta que se cumpla algo
+     {tipo:'si', condicion, negada, cuerpo}   condición
+     {tipo:'aprender', nombre, cuerpo}        definir una función
+     {tipo:'llamar', nombre}                  usar una función
+   Hoy lo genera interpretarLocal() con el vocabulario de acciones.json.
+   Cuando haya acceso a Gemini, interpretar() le enviará el texto junto con
+   acciones.json (function declarations) y recibirá estos mismos nodos; el resto
+   del juego no tiene que cambiar. */
+const GEMINI = { activo:false, modelo:null };   // sin acceso a la API por ahora
+const DIRS = {derecha:[1,0], izquierda:[-1,0], adelante:[0,1], atras:[0,-1]};
+let VOC = null;
+
+function esc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function stemRe(list, wholeWord){
+  return new RegExp('(?:' + list.map(s => s.endsWith('$') ? `\\b${esc(s.slice(0,-1))}\\b` : `\\b${esc(s)}${wholeWord ? '\\w*' : ''}`).join('|') + ')');
 }
+function prepararDatos(){
+  const v = ACCIONES.vocabulario;
+  const seps = v.separadores.map(s => /^\w/.test(s) ? `\\b${esc(s)}\\b` : esc(s));
+  const aprender = ACCIONES.estructuras.find(e => e.nombre === 'aprender');
+  VOC = {
+    objetos: Object.entries(v.objetos).map(([k, l]) => [k, stemRe(l, true)]),
+    lugares: Object.entries(v.lugares).map(([k, l]) => [k, stemRe(l)]),
+    direcciones: Object.entries(v.direcciones).map(([k, l]) => [k, stemRe(l)]),
+    numeros: v.numeros,
+    split: new RegExp(`\\s*(?:${seps.join('|')})\\s*`),
+    aprender: new RegExp(`^(?:${aprender.local_palabras.map(esc).join('|')})\\s+(?:a\\s+)?(?:la receta\\s+)?([a-z0-9ñ ]+?)\\s*:\\s*(.+)$`),
+    acciones: ACCIONES.acciones.map(a => ({a, pats:(a.local_patrones || []).map(p => Object.assign({}, p, {res:(p.todas || []).map(l => stemRe(l))}))})),
+    condiciones: ACCIONES.condiciones.map(c => ({c, re:stemRe(c.local_palabras, true)})),
+  };
+  STEPS = NIVELES.niveles.flatMap(n => n.pasos);
+  STEP_LEVEL = {};
+  NIVELES.niveles.forEach(n => n.pasos.forEach(p => { STEP_LEVEL[p.id] = n.id; }));
+  NIVELES.niveles.forEach(n => { ACH['nivel' + n.id] = [`Nivel ${n.id} superado`, n.concepto]; });
+}
+
+function normalize(s){ return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¡!¿?.«»"]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function readNumber(c){ for(const w of c.split(' ')){ if(/^\d+$/.test(w)) return parseInt(w, 10); if(VOC.numeros[w] !== undefined) return VOC.numeros[w]; } return null; }
+function readDir(c){ for(const [k, re] of VOC.direcciones) if(re.test(c)) return k; return null; }
 function readItem(c){
-  if(/tortilla/.test(c)) return 'tortilla';
-  if(/aceite|botella/.test(c)) return 'aceite';
-  if(/patata/.test(c)) return 'patatas';
-  if(/cuenco|\bbol\b|batid/.test(c)) return 'cuenco';
-  if(/huevo/.test(c)) return I.huevos.at ? 'huevos' : 'cuenco';
-  if(/plato/.test(c)) return 'plato';
+  for(const [k, re] of VOC.objetos) if(re.test(c)) return (k === 'huevos' && !I.huevos.at) ? 'cuenco' : k;
   return null;
 }
 function readStation(c){
   const m = c.match(/.*\b(?:en|a|al|hacia|hasta|junto)\b(.*)$/);
   const tail = m ? m[1] : c;
-  for(const k in STATIONS) if(STATIONS[k].re.test(tail)) return k;
-  for(const k in STATIONS) if(STATIONS[k].re.test(c)) return k;
+  for(const [k, re] of VOC.lugares) if(re.test(tail)) return k;
+  for(const [k, re] of VOC.lugares) if(re.test(c)) return k;
   return null;
 }
-function hint(){
-  const s = currentStep();
-  if(!s){ say('¡Ya está todo hecho!'); return; }
-  say(`Paso ${STEPS.indexOf(s)+1}: ${s.t}. ${s.h}`);
+function matchAction(c){
+  const ctx = {objeto:readItem(c), lugar:readStation(c), direccion:readDir(c), numero:readNumber(c), correr:/\bcorr/.test(c)};
+  for(const {a, pats} of VOC.acciones){
+    for(const p of pats){
+      if(!p.res.length && !(p.necesita && p.necesita.length)) continue;
+      if(p.res.some(re => !re.test(c))) continue;
+      if(p.necesita && p.necesita.some(k => !ctx[k])) continue;
+      if(p.sin && p.sin.some(k => ctx[k])) continue;
+      if(p.lugar && ctx.lugar !== p.lugar) continue;
+      if(p.sin_objeto && ctx.objeto === p.sin_objeto) continue;
+      const args = {};
+      Object.keys((a.parametros && a.parametros.properties) || {}).forEach(k => {
+        if(k === 'segundos' || k === 'pasos' || k === 'veces') args[k] = ctx.numero;
+        else args[k] = ctx[k];
+      });
+      return {tipo:'accion', nombre:a.nombre, args};
+    }
+  }
+  return null;
+}
+// Busca una condición en el texto. Devuelve {condicion, negada, objeto, resto}.
+function parseCond(t){
+  for(const {c, re} of VOC.condiciones){
+    const m = re.exec(t);
+    if(!m) continue;
+    let end = m.index + m[0].length, objeto = null;
+    if(c.parametro === 'objeto'){
+      const after = t.slice(end);
+      for(const [k, ore] of VOC.objetos){ const om = ore.exec(after); if(om){ objeto = k; end += om.index + om[0].length; break; } }
+      if(!objeto) continue;
+    }
+    const negada = c.nombre !== 'manos_vacias' && /^no\b/.test(t);
+    const resto = t.slice(end).replace(/^\s*(?:,|entonces)?\s*/, '').trim();
+    return {condicion:c.nombre, negada, objeto, resto};
+  }
+  return null;
+}
+// Interpreta una cláusula. Puede tomar prestada la siguiente (p. ej. «si …, haz esto»).
+function parseClause(c, next){
+  if(!c) return {nodes:[]};
+  let m;
+  // función guardada: «servir todo» o «haz servir todo»
+  const call = c.replace(/^(?:haz|prepara|usa|ejecuta)\s+(?:la receta\s+)?/, '');
+  if(G.funcs[call]) return {nodes:[{tipo:'llamar', nombre:call}]};
+  // bucle «… hasta que <condición>»
+  if((m = c.match(/^(?:repite\s+)?(.*?)\s*\bhasta que\b\s*(.+)$/))){
+    const cond = parseCond(m[2]);
+    if(cond){
+      const body = m[1] && !/^espera/.test(m[1]) ? parseClause(m[1]).nodes : [];
+      return {nodes:[{tipo:'hasta', condicion:cond.condicion, negada:cond.negada, objeto:cond.objeto, cuerpo:body}]};
+    }
+  }
+  // bucle «mientras <condición> <acción>»
+  if((m = c.match(/^mientras\s+(.+)$/))){
+    const cond = parseCond(m[1]);
+    if(cond){
+      let used = false, bodyText = cond.resto;
+      if(!bodyText && next){ bodyText = next; used = true; }
+      const body = bodyText && !/^espera/.test(bodyText) ? parseClause(bodyText).nodes : [];
+      return {nodes:[{tipo:'hasta', condicion:cond.condicion, negada:!cond.negada, objeto:cond.objeto, cuerpo:body}], usedNext:used};
+    }
+  }
+  // condición «si <condición> <acción>»
+  if((m = c.match(/^si\s+(.+)$/))){
+    const cond = parseCond(m[1]);
+    if(cond){
+      let used = false, bodyText = cond.resto;
+      if(!bodyText && next){ bodyText = next; used = true; }
+      const body = bodyText ? parseClause(bodyText).nodes : [];
+      if(body.length && body.every(n => n.tipo !== 'desconocido'))
+        return {nodes:[{tipo:'si', condicion:cond.condicion, negada:cond.negada, objeto:cond.objeto, cuerpo:body}], usedNext:used};
+    }
+    return {nodes:[{tipo:'desconocido', texto:c}]};
+  }
+  // bucle «remueve 3 veces» / «repite 3 veces remueve»
+  const nums = Object.keys(VOC.numeros).join('|');
+  if((m = c.match(new RegExp(`\\b(\\d+|${nums})\\s+veces\\b`)))){
+    const veces = Math.min(10, Math.max(1, /^\d+$/.test(m[1]) ? parseInt(m[1], 10) : VOC.numeros[m[1]]));
+    let rest = (c.slice(0, m.index) + ' ' + c.slice(m.index + m[0].length)).replace(/\brepite\b/, '').replace(/:/g, ' ').replace(/\s+/g, ' ').trim();
+    let used = false;
+    if(!rest && next){ rest = next; used = true; }
+    const body = rest ? parseClause(rest).nodes : [];
+    if(body.length && body.every(n => n.tipo !== 'desconocido')) return {nodes:[{tipo:'repetir', veces, cuerpo:body}], usedNext:used};
+  }
+  const a = matchAction(c);
+  return {nodes:[a || {tipo:'desconocido', texto:c}]};
+}
+function interpretarLocal(texto){
+  const n = normalize(texto);
+  const fm = n.match(VOC.aprender);
+  if(fm) return [{tipo:'aprender', nombre:fm[1].trim(), cuerpo:fm[2]}];
+  const clauses = n.split(VOC.split).map(s => s.trim()).filter(Boolean);
+  const out = [];
+  for(let i = 0; i < clauses.length; i++){
+    const r = parseClause(clauses[i], clauses[i+1]);
+    if(r.usedNext) i++;
+    out.push(...r.nodes);
+  }
+  return out;
+}
+function interpretar(texto){
+  // Futuro: if(GEMINI.activo) → enviar texto + acciones.json a Gemini y devolver sus llamadas como nodos.
+  return interpretarLocal(texto);
 }
 
-function runClause(c){
-  if(!c) return true;
-  const words = c.split(' ');
-  const has = re => re.test(c);
-  const n = readNumber(words);
-  const dir = readDir(c);
-  const item = readItem(c);
-  const st = readStation(c);
-  const push = t => queue.push(t);
-
-  if(has(/\b(comanda|ticket)\b/) && has(/\b(romp|rasg|arranc|ocult|quit|escond|guard|recog|cierr)\w*/)){ if(!setTicketOpen(false, true)) log(ticketOpen ? 'Espera a que termine la impresora.' : 'La comanda ya está rota.', 'bot'); return true; }
-  if(has(/\b(comanda|ticket)\b/) && has(/\b(imprim|muestr|ensen|ver|abre|sac)\w*/)){ if(!setTicketOpen(true, true)) log(ticketOpen ? 'La comanda ya está a la vista.' : 'Espera a que termine la impresora.', 'bot'); return true; }
-  if(has(/\b(ayuda|comandos|instrucciones)\b/)){ HELP.forEach(h => log(h, 'bot')); return true; }
-  if(has(/\b(reinicia\w*|reset|empieza de nuevo)\b/)){ reset(); return true; }
-  if(has(/\b(receta|que hago|siguiente|pista|paso)\b/) && !has(/\b(camina|anda|avanza)\b/)){ push(instant(hint)); return true; }
-  if(has(/\bespera\w*\b/)){ push(waitTask(Math.min(15, Math.max(1, n || 3)))); return true; }
-  if(has(/tortilla/) && has(/vuelta|voltea|gira/) || has(/\b(dale|da|dar|darle)( la)? vuelta\b|\bvoltea(la)?\b/)){ push(flipTask()); return true; }
-  if(has(/\bemplat\w*/) || (has(/tortilla/) && has(/plato/)) || (has(/\b(sac|pas)\w*/) && has(/tortilla/))){ push(plateTask()); return true; }
-  if(has(/\b(sirv\w*|servir)\b/)){ push(serveTask()); return true; }
-  if(has(/\b(cog|agarr|tom|sac|pill|recog)\w*/)){
-    if(!item || item === 'tortilla'){ say(item ? 'Para sacar la tortilla di «emplata».' : '¿Qué cojo? Por ejemplo «coge los huevos».', 'warn'); return true; }
-    push(grabTask(item)); return true;
+/* ---------- Ejecución de los nodos ---------- */
+function evalCond(nd){
+  let v = false;
+  switch(nd.condicion){
+    case 'manos_vacias':     v = !heldItem(); break;
+    case 'patatas_doradas':  v = PAN.stage === 'doradas'; break;
+    case 'tortilla_cuajada': v = PAN.stage === 'lado1'; break;
+    case 'tortilla_lista':   v = PAN.stage === 'lista'; break;
+    case 'fuego_encendido':  v = G.fire; break;
+    case 'fuego_apagado':    v = !G.fire; break;
+    case 'tengo_objeto': { let o = nd.objeto; if(o === 'huevos' && !I.huevos.at) o = 'cuenco'; const h = heldItem(); v = !!h && h.id === o; break; }
   }
-  if(has(/\b(ech|viert|verter|anad|agreg|vacia)\w*/) || (has(/\b(pon|mete)\w*/) && st === 'fogon' && item !== 'plato')){ push(pourTask(item && item !== 'tortilla' ? item : null)); return true; }
-  if(has(/\b(cort|pel|trocea|pic)\w*/)){ push(cutTask()); return true; }
-  if(has(/\b(bat|bate)\w*/)){ push(beatTask()); return true; }
-  if(has(/\b(enciend|prend|encend)\w*/)){ push(fireTask(true)); return true; }
-  if(has(/\bapag\w*/)){ push(fireTask(false)); return true; }
-  if(has(/\b(remuev|remov|agit|mene)\w*/)){ push(stirTask()); return true; }
-  if(has(/\b(dej|suelt|pon|coloc)\w*/)){ push(dropTask(st)); return true; }
-  if(has(/\bbail\w*/)){ push(dance()); return true; }
-  if(has(/\b(salud\w*|hola)\b/)){ push(wave()); return true; }
-  if(has(/\b(salta|brinca)\b/)){ for(let i = 0; i < Math.min(4, Math.max(1, n || 1)); i++) push(jump()); return true; }
-  if(has(/\b(gira|girate|vuelta|voltea)\b/) && !dir){ push(instant(() => setFacing(-P.fx, -P.fz))); return true; }
-  if(has(/\b(mira|gira|girate)\b/) && dir){ push(instant(() => setFacing(dir[0], dir[1]))); return true; }
-  const speed = has(/\bcorr\w*/) ? 4.4 : 2.4;
-  if(st && has(/\b(ve|ir|vete|camina|anda|acercate|dirigete|corre|vuelve|regresa|avanza)\b/)){
-    push({ inner:null, start(){ this.inner = walkTo(STATIONS[st].x, st === 'mesa' ? 0.3 : STAND_Z); this.inner.start(); }, update(dt){ return this.inner.update(dt); } });
-    return true;
+  return nd.negada ? !v : v;
+}
+const HANDLERS = {
+  romper_comanda:   () => { if(!setTicketOpen(false, true)) log(ticketOpen ? 'Espera a que termine la impresora.' : 'La comanda ya está rota.', 'bot'); },
+  imprimir_comanda: () => { if(!setTicketOpen(true, true)) log(ticketOpen ? 'La comanda ya está a la vista.' : 'Espera a que termine la impresora.', 'bot'); },
+  ayuda: () => {
+    log('Órdenes que entiendo: ' + ACCIONES.acciones.filter(a => !a.inmediata).flatMap(a => a.ejemplos.slice(0, 1)).map(e => `«${e}»`).join(' · '), 'bot');
+    log('Para programar: ' + ACCIONES.estructuras.flatMap(e => e.ejemplos.slice(0, 1)).map(e => `«${e}»`).join(' · '), 'bot');
+  },
+  reiniciar:      () => reset(),
+  pedir_pista:    () => chefSay(hintText(), 'hint'),
+  esperar:        a => waitTask(Math.min(15, Math.max(1, a.segundos || 3))),
+  dar_la_vuelta:  () => flipTask(),
+  emplatar:       () => plateTask(),
+  servir:         () => serveTask(),
+  coger:          a => {
+    if(!a.objeto || a.objeto === 'tortilla') return instant(() => say(a.objeto ? 'Para sacar la tortilla di «emplata».' : '¿Qué cojo? Por ejemplo «coge los huevos».', 'warn'));
+    return grabTask(a.objeto);
+  },
+  echar:          a => pourTask(a.objeto && a.objeto !== 'tortilla' ? a.objeto : null),
+  cortar:         () => cutTask(),
+  batir:          () => beatTask(),
+  encender_fuego: () => fireTask(true),
+  apagar_fuego:   () => fireTask(false),
+  remover:        () => stirTask(),
+  dejar:          a => dropTask(a.lugar || null),
+  bailar:         () => dance(),
+  saludar:        () => wave(),
+  saltar:         a => Array.from({length:Math.min(4, Math.max(1, a.veces || 1))}, () => jump()),
+  girarse:        () => instant(() => setFacing(-P.fx, -P.fz)),
+  mirar:          a => { const d = DIRS[a.direccion]; return instant(() => setFacing(d[0], d[1])); },
+  ir_a:           a => ({ inner:null, start(){ this.inner = walkTo(STATIONS[a.lugar].x, a.lugar === 'mesa' ? 0.3 : STAND_Z); this.inner.start(); }, update(dt){ return this.inner.update(dt); } }),
+  retroceder:     a => { const d = a.pasos || 1; return { inner:null, start(){ this.inner = walk(-P.fx, -P.fz, d, {backwards:true, speed:1.4}); this.inner.start(); }, update(dt){ return this.inner.update(dt); } }; },
+  mover:          a => {
+    const d = Math.min(12, a.pasos || 1), speed = a.correr ? 4.4 : 2.4;
+    if(a.direccion){ const v = DIRS[a.direccion]; return walk(v[0], v[1], d, {speed}); }
+    return { inner:null, start(){ this.inner = walk(P.fx, P.fz, d, {speed}); this.inner.start(); }, update(dt){ return this.inner.update(dt); } };
+  },
+};
+function compileNode(nd, depth){
+  switch(nd.tipo){
+    case 'accion': { const h = HANDLERS[nd.nombre]; const r = h ? h(nd.args || {}) : null; return r ? [].concat(r) : []; }
+    case 'repetir': { const out = []; for(let i = 0; i < nd.veces; i++) nd.cuerpo.forEach(x => out.push(...compileNode(x, depth))); return out; }
+    case 'hasta': return [untilTask(nd, 0, depth)];
+    case 'si': return [task(() => ({ run(){
+      if(evalCond(nd)){ say('La condición es verdadera: lo hago.'); return chain(...nd.cuerpo.flatMap(x => compileNode(x, depth))); }
+      say('La condición es falsa: no hago nada.', 'warn');
+      chefSay('La condición no se cumplía, así que el cocinero se saltó esa instrucción. Eso es justo lo que hace un «si». Prueba a esperar primero: «espera hasta que …».', 'hint');
+      return null;
+    }}))];
+    case 'aprender': {
+      G.funcs[nd.nombre] = nd.cuerpo;
+      log(`Receta «${nd.nombre}» guardada.`, 'bot');
+      chefSay(`¡Guardado! La función «${nd.nombre}» contiene: ${nd.cuerpo}. Ahora escribe solo «${nd.nombre}» para usarla.`, 'ok');
+      award('funcion');
+      return [];
+    }
+    case 'llamar': {
+      if(depth > 4) return [instant(() => say('Demasiadas recetas dentro de recetas.', 'warn'))];
+      const body = interpretarLocal(G.funcs[nd.nombre]);
+      return [instant(() => say(`Sigo mi receta «${nd.nombre}».`)), ...body.filter(x => x.tipo !== 'desconocido').flatMap(x => compileNode(x, depth + 1))];
+    }
   }
-  if(has(/\bretroced\w*/)){ const d = n || 1; push({ inner:null, start(){ this.inner = walk(-P.fx, -P.fz, d, {backwards:true, speed:1.4}); this.inner.start(); }, update(dt){ return this.inner.update(dt); } }); return true; }
-  if(dir || has(/\b(camina|anda|ve|avanza|muevete|mueve|paso|pasos|corre|desplazate)\b/)){
-    const d = Math.min(12, n || 1);
-    if(dir) push(walk(dir[0], dir[1], d, {speed}));
-    else push({ inner:null, start(){ this.inner = walk(P.fx, P.fz, d, {speed}); this.inner.start(); }, update(dt){ return this.inner.update(dt); } });
-    return true;
-  }
-  return false;
+  return [];
+}
+function untilTask(nd, count, depth){
+  return task(() => ({ run(){
+    if(evalCond(nd)){ say(count ? `¡Listo! Repetí ${count} ${count === 1 ? 'vez' : 'veces'}.` : 'La condición ya se cumple: no hace falta repetir.'); return null; }
+    if(count >= 20){
+      say('He repetido 20 veces y no se cumple. Paro el bucle.', 'warn');
+      chefSay('Un bucle que nunca termina es un error clásico. ¿Puede llegar a cumplirse la condición? Por ejemplo, sin fuego nada se dora.', 'hint');
+      return null;
+    }
+    const body = nd.cuerpo.length ? nd.cuerpo.flatMap(x => compileNode(x, depth)) : [waitTask(1, true)];
+    return chain(...body, untilTask(nd, count + 1, depth));
+  }}));
+}
+// Recorre el programa y apunta qué conceptos de programación se han usado.
+function scanConcepts(nodes){
+  const found = {bucle:false, condicion:false, funDef:false, funUse:false};
+  const walkN = list => list.forEach(n => {
+    if(n.tipo === 'repetir' || n.tipo === 'hasta') found.bucle = true;
+    if(n.tipo === 'si') found.condicion = true;
+    if(n.tipo === 'aprender') found.funDef = true;
+    if(n.tipo === 'llamar') found.funUse = true;
+    if(n.cuerpo && Array.isArray(n.cuerpo)) walkN(n.cuerpo);
+  });
+  walkN(nodes);
+  return found;
 }
 function command(text){
-  if(G.won) return;
+  if(G.won || !VOC) return;
   const t = text.trim(); if(!t) return;
   log(t, 'you');
+  G.lastAct = performance.now(); G.idleHinted = false;
   if(!G.started) G.started = performance.now();
   G.count++; $('#count').textContent = G.count;
-  const clauses = normalize(t).split(/\s*(?:,|;|\by luego\b|\bluego\b|\bdespues\b|\bentonces\b|\by\b)\s*/);
+  const nodes = interpretar(t);
   let ok = 0;
-  for(const cl of clauses){ if(runClause(cl)) ok++; else say(`No entiendo «${cl}». Prueba «receta» o «ayuda».`, 'warn'); }
+  for(const nd of nodes){
+    if(nd.tipo === 'desconocido'){
+      say(`No entiendo «${nd.texto}».`, 'warn');
+      chefSay(fill(NIVELES.chef.no_entiendo, {texto:nd.texto}), 'hint');
+      continue;
+    }
+    ok++;
+    compileNode(nd, 0).forEach(x => queue.push(x));
+  }
+  const f = scanConcepts(nodes);
   if(ok) award('primera');
-  if(ok >= 3) award('frase');
+  if(ok >= 3){ G.reto.frase = true; award('frase'); }
+  if(f.bucle){ G.reto.bucle = true; award('bucle'); }
+  if(f.condicion){ G.reto.condicion = true; award('condicion'); }
+  if(f.funDef) G.reto.funDef = true;
+  if(f.funUse) G.reto.funUse = true;
+  renderSteps(); checkLevel();
+}
+
+/* ================= Niveles ================= */
+function fill(s, o){ return s.replace(/\{(\w+)\}/g, (_, k) => o[k] !== undefined ? o[k] : ''); }
+function levelData(){ return NIVELES.niveles[G.level - 1]; }
+function retoDone(){
+  const r = levelData().reto;
+  if(r.tipo === 'frase') return G.reto.frase;
+  if(r.tipo === 'bucle') return G.reto.bucle;
+  if(r.tipo === 'condicion') return G.reto.condicion;
+  if(r.tipo === 'funcion') return G.reto.funDef && G.reto.funUse;
+  return true;
+}
+function bloqueado(stepId){
+  const n = STEP_LEVEL[stepId];
+  if(!n || n <= G.level) return null;
+  const L = NIVELES.niveles[n - 1], step = STEPS.find(s => s.id === stepId), cur = currentStep();
+  const msg = fill(NIVELES.chef.bloqueado, {paso:step.t.toLowerCase(), nivel:n, concepto:L.concepto, actual: cur ? cur.t.toLowerCase() : 'el reto del nivel'});
+  chefSay(msg, 'hint');
+  return {err:`Eso toca en el nivel ${n}.`};
+}
+function hintText(){
+  const L = levelData(), cur = currentStep();
+  if(cur){
+    if(cur.id === 'frie' && PAN.stage === 'friendo') return 'Las patatas se están friendo. Prueba un bucle: «espera hasta que estén doradas» o «remueve 3 veces».';
+    if(cur.id === 'frie' && !G.fire) return 'Sin fuego no se fríe nada. Escribe «enciende el fuego».';
+    if(cur.id === 'huevos' && PAN.stage === 'cuajando') return 'El huevo está cuajando. Puedes escribir «espera hasta que esté cuajada».';
+    if(cur.id === 'vuelta' && PAN.stage === 'cuajando') return 'Aún está líquida. Combina un bucle y una condición: «espera hasta que esté cuajada y si está cuajada dale la vuelta».';
+    if(cur.id === 'sirve' && PAN.stage === 'cuajando2') return 'Falta un poco por este lado. Mientras, define tu función: «aprende servir todo: emplata, apaga el fuego, sirve en la mesa».';
+    return `Siguiente paso: ${cur.t.toLowerCase()}. Escribe ${cur.h}.`;
+  }
+  if(!retoDone()) return `Ya has hecho los pasos; falta el reto del nivel: ${L.reto.texto.toLowerCase()}. Por ejemplo: ${L.reto.ejemplo}.`;
+  return '¡Nivel completado! Enseguida empieza el siguiente.';
+}
+function checkLevel(){
+  if(!NIVELES || G.leveling || G.won) return;
+  const L = levelData();
+  const stepsDone = L.pasos.every(p => G.done.has(p.id));
+  if(stepsDone && retoDone()){ levelUp(); return; }
+  if(stepsDone && !G.nagged){ G.nagged = true; chefSay(hintText(), 'hint'); }
+}
+function levelUp(){
+  const L = levelData();
+  G.leveling = true;
+  award('nivel' + L.id);
+  chefSay(L.fin, 'ok');
+  renderSteps();
+  if(L.id === NIVELES.niveles.length){ G.leveling = false; chefSay(NIVELES.chef.final, 'ok'); win(); return; }
+  setTimeout(() => {
+    const go = () => {
+      G.level++; G.reto = {frase:false, bucle:false, condicion:false, funDef:false, funUse:false}; G.nagged = false;
+      renderSteps(); chefIntro();
+      setTicketOpen(true, true);
+      G.leveling = false; checkLevel();
+    };
+    if(ticketOpen && setTicketOpen(false, true)) setTimeout(go, 850); else go();
+  }, 2200);
+}
+
+/* ================= Chef Bigotes ================= */
+const chefLog = $('#chef-log'), rat = $('#rat');
+let talkTimer = 0;
+function chefSay(text, kind){
+  chefLog.querySelectorAll('.msg.now').forEach(m => m.classList.remove('now'));
+  const d = document.createElement('div'); d.className = 'msg now ' + (kind || ''); d.textContent = text;
+  chefLog.appendChild(d);
+  while(chefLog.children.length > 30) chefLog.firstChild.remove();
+  chefLog.scrollTop = chefLog.scrollHeight;
+  rat.classList.add('talking'); clearTimeout(talkTimer);
+  talkTimer = setTimeout(() => rat.classList.remove('talking'), Math.min(4000, 600 + text.length * 25));
+}
+function chefIntro(){
+  const L = levelData();
+  $('#chef-level').textContent = `NIVEL ${L.id} · ${L.concepto.toUpperCase()}`;
+  $('#chef-analogy').textContent = L.analogia;
+  chefSay(`Nivel ${L.id}: ${L.titulo}. ${L.explicacion}`, 'intro');
+  if(L.reto.tipo !== 'ninguno') chefSay(`Reto del nivel: ${L.reto.texto.toLowerCase()}. Por ejemplo: ${L.reto.ejemplo}.`, 'hint');
 }
 
 /* ================= Partida ================= */
 function fmtTime(ms){ const s = Math.floor(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 function win(){
-  G.won = true; G.elapsed = performance.now() - G.started;
+  G.won = true; G.elapsed = performance.now() - G.started; renderSteps();
   if(G.elapsed < 180000) award('expres');
   setTimeout(() => {
-    $('#win-text').textContent = `Tortilla servida con ${G.count} ${G.count === 1 ? 'orden' : 'órdenes'} en ${fmtTime(G.elapsed)}.`;
+    $('#win-text').textContent = `Tortilla servida con ${G.count} ${G.count === 1 ? 'orden' : 'órdenes'} en ${fmtTime(G.elapsed)}. Has aprendido: ${NIVELES.niveles.map(n => n.concepto.toLowerCase()).join(', ')}.`;
     $('#win').hidden = false; $('#again').focus();
   }, 600);
 }
@@ -1095,6 +1424,7 @@ function reset(){
   Object.assign(P, {x:-4.6, y:0, z:0.2, vy:0, fx:1, fz:0, angle:Math.PI/2, airborne:false, bob:0});
   Object.assign(G, {fire:false, won:false, count:0, started:0, elapsed:0, burnWarned:false, coldWarned:false});
   G.done.clear(); gotAch.clear();
+  Object.assign(G, {level:1, reto:{frase:false, bucle:false, condicion:false, funDef:false, funUse:false}, funcs:{}, leveling:false, nagged:false, lastAct:performance.now(), idleHinted:false});
   Object.assign(PAN, {oil:false, stage:'vacia', t:0, overcook:0});
   I.patatas.state = 'enteras'; place(I.patatas, 'despensa');
   I.huevos.state = 'enteros'; place(I.huevos, 'nevera');
@@ -1106,6 +1436,9 @@ function reset(){
   $('#count').textContent = '0'; $('#clock').textContent = '0:00';
   $('#win').hidden = true;
   refreshItemLooks(); renderSteps();
+  chefLog.innerHTML = '';
+  chefSay(NIVELES.chef.saludo, 'intro'); chefIntro();
+  if(!ticketOpen) setTicketOpen(true, true);
   say('¡Hola! Hoy hacemos tortilla de patatas. ¿Por dónde empiezo?');
 }
 
@@ -1187,6 +1520,10 @@ function frame(){
   const half = VIEW.w/2, target = VIEW.w >= 14.4 ? 0 : Math.max(-7.2 + half, Math.min(7.2 - half, P.x));
   VIEW.camX += (target - VIEW.camX) * Math.min(1, dt*4);
   camera.position.x = VIEW.camX; camera.lookAt(VIEW.camX, 2.1, 0);
+
+  if(NIVELES && !G.won && !G.leveling && !G.idleHinted && G.lastAct && performance.now() - G.lastAct > 35000){
+    G.idleHinted = true; chefSay(fill(NIVELES.chef.inactivo, {pista:hintText()}), 'hint');
+  }
 
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
@@ -1278,11 +1615,16 @@ const cp = load('cocina.chat'); if(cp) moveChat(cp.x, cp.y);
 setChatMin(load('cocina.chatMin') === true);
 if(load('cocina.ticketOpen') === false) setTicketOpen(false, false);
 
-reset();
-log('Todo se hace escribiendo. «receta» te dice el siguiente paso; «rompe la comanda» o «imprime la comanda» la ocultan o la muestran.', 'bot');
 resize();
-if(matchMedia('(pointer:fine)').matches) input.focus();
 requestAnimationFrame(frame);
+Promise.all(['acciones.json', 'niveles.json'].map(f => fetch(f).then(r => { if(!r.ok) throw new Error(f + ': ' + r.status); return r.json(); })))
+  .then(([a, n]) => {
+    ACCIONES = a; NIVELES = n; prepararDatos();
+    reset();
+    log('Todo se hace escribiendo. Escribe «pista» si te atascas o «ayuda» para ver ejemplos.', 'bot');
+    if(matchMedia('(pointer:fine)').matches) input.focus();
+  })
+  .catch(err => { console.error(err); log('No se han podido cargar acciones.json y niveles.json, así que el cocinero no sabe hacer nada todavía.', 'warn'); });
 })();
 </script>
 
