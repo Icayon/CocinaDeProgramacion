@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sala del profesorado · Cooking Code</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div style="max-width:620px;margin:60px auto;" class="tarjeta">
+  <h2>Sala del profesorado <span class="chip aviso">PR 3</span></h2>
+  <p class="nota-pie">El panel completo del profesorado (migrado de prototipos/cocina-palabras/profesor.html) llegará en el PR 3.</p>
+  <div class="acciones">
+    <button type="button" class="boton peq" id="salir">Cerrar sesión</button>
+  </div>
+</div>
+<script type="module">
+import { cerrarSesion, obtenerToken } from '/src/api/cliente';
+if (!obtenerToken()) location.replace('login.html');
+document.getElementById('salir').addEventListener('click', () => {
+  cerrarSesion();
+  location.href = 'login.html';
+});
+</script>
+</body>
+</html>

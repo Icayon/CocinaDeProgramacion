@@ -3,6 +3,13 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Antigravity (Gemini) — PR 1 de `web/`: pantallas del prototipo (`intro`, `login`, `alumno`) conectadas al servidor
+
+### Cambiado
+- `web/` pasa a arquitectura multi-página de Vite reutilizando directamente el diseño y archivos de `prototipos/cocina-palabras/`: `intro.html`, `estilo.css`, `login.html` y `alumno.html`.
+- `login.html` (`web/src/paginas/login.ts`): mantiene el estilo Auth0 del prototipo conectado a `POST /api/auth/login` y `POST /api/auth/registro` (ocultando la pestaña si `404` y marcando errores por campo); los botones rápidos de demo solo se muestran con `VITE_MOSTRAR_USUARIOS_DEMO=true` (documentado en `.env.example`).
+- `alumno.html` (`web/src/paginas/alumno.ts`): mantiene rangos, prueba de nivel, cuenta y ajustes de idioma/tema del prototipo, alimentado con `GET /api/auth/yo` (inicial del avatar escapada con `escaparHtml`) y las 7 misiones reales de `GET /api/recetas`.
+
 ## 2026-11-29 · Antigravity (Gemini) — PR A de `web/`: base, login/registro, zona de alumnos y editor de bloques
 
 ### Añadido

@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -7,5 +8,16 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: ['cocina-shared'],
+  },
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        intro: resolve(__dirname, 'intro.html'),
+        login: resolve(__dirname, 'login.html'),
+        alumno: resolve(__dirname, 'alumno.html'),
+        profesor: resolve(__dirname, 'profesor.html'),
+      },
+    },
   },
 });

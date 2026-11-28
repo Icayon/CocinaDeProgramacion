@@ -1,18 +1,28 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Cooking Code</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
-    />
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cooking Code</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div style="max-width:620px;margin:60px auto;" class="tarjeta">
+  <h2>Cocina 3D <span class="chip aviso">PR 2</span></h2>
+  <p class="nota-pie" id="msg">Comprobando sesión...</p>
+  <div class="acciones">
+    <a class="boton principal" href="alumno.html">Volver a zona de alumnos</a>
+  </div>
+</div>
+<script type="module">
+import { obtenerToken } from '/src/api/cliente';
+if (!obtenerToken() && !location.search) {
+  location.replace('intro.html');
+} else {
+  const params = new URLSearchParams(location.search);
+  const rec = params.get('receta') || 'tortilla_1_secuencia';
+  document.getElementById('msg').textContent = `Misión seleccionada: ${rec}. La escena 3D y ejecución con ejecutarJson llegan en el PR 2.`;
+}
+</script>
+</body>
 </html>
