@@ -1,0 +1,51 @@
+<pasted_content id="560b">
+Lee README.md, docs/ARQUITECTURA.md, docs/API.md y el código de server/ antes
+de empezar.
+
+CONTEXTO: primera versión de la demo. Ya tenemos simulador, recetas, intentos,
+fallos y el tutor con Gemini. Esta fase es el PANEL DEL PROFESOR: el profesor
+ve los fallos de cada alumno, pide a Gemini un estudio del alumno y le da
+instrucciones a Gemini para ese alumno. La IA ayuda al profesor a DECIDIR,
+no decide por él. Sencillo antes que completo.
+
+QUÉ NECESITO (todo solo para rol profesor, con soloProfesor):
+1. GET /api/profesor/alumnos: lista de alumnos con nº de intentos, nº de
+   fallos, recetas resueltas, último intento y la instrucción actual del
+   profesor si la hay.
+2. GET /api/profesor/alumnos/{id}: detalle del alumno: sus intentos (con
+   programa y traza, para que la web pueda repetir la animación), sus
+   fallos, las pistas que recibió y sus estudios anteriores.
+3. PUT /api/profesor/alumnos/{id}/instrucciones {texto}: guarda una
+   instrucción para Gemini sobre ese alumno (tabla instrucciones_profesor,
+   ya existe). Desde ese momento, sus pistas la tienen en cuenta.
+4. POST /api/profesor/alumnos/{id}/estudio: Gemini analiza los fallos del
+   alumno con datos AGREGADOS (por tipo de error, paso, concepto y receta,
+   no todas las trazas) y devuelve JSON {resumen, dificultades,
+   fortalezas, recomendaciones}. Las recomendaciones son opciones para el
+   profesor, no órdenes. Se guarda en una tabla estudios (migración V5).
+   Si Gemini falla, devuelve un estudio sencillo calculado solo con los
+   datos (sin IA), marcado como origen "datos".
+5. GET /api/profesor/clase: resumen de toda la clase, sin IA: por cada
+   receta, cuántos alumnos la han intentado y resuelto, y los fallos más
+   repetidos (tipo y paso) con cuántos alumnos distintos los tienen. Es lo
+   que permite al profesor ver "8 alumnos fallan en el mismo paso".
+6. Tests sin Gemini real: permisos (alumno → 403), lista, detalle,
+   instrucciones que luego llegan al prompt de la pista, estudio con
+   Gemini falso, estudio de respaldo sin Gemini y resumen de clase.
+7. server/requests.http y docs/API.md con todos los endpoints y ejemplos
+   (con el token de profe).
+
+REGLAS:
+- Primero dime el plan en 10-15 líneas y espera mi "ok".
+- Nombres en español. No abras ni muestres el .env.
+- Usa GEMINI_MODEL de la configuración (ahora es gemini-3.1-flash-lite);
+  si el modelo falla en la prueba real, dímelo y no lo cambies.
+- Al terminar: todos los tests en verde, prueba UNA vez contra Gemini y
+  Tiger arrancando el servidor (aplica la V5, servicio DEV), CHANGELOG.md
+  y fila en docs/AGENTES.md.
+- No hagas commit: lo hago yo.
+</pasted_content id="560b">
+
+---
+
+ok
