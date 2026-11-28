@@ -3,26 +3,352 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>*{margin:0;box-sizing:border-box}[hidden]{display:none!important}</style>
 <title>Cooking Code</title>
-<link rel="stylesheet" href="estilo.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Rye&display=swap">
+<style>
+/* Layout: cocina a sangre en toda la pantalla; impresora de comandas arriba al centro; carteles de logros de madera; chat flotante translúcido en dos columnas */
+:root{
+  --ground:#e9e2cf;
+  --glass:rgba(17,21,36,.72);
+  --glass-line:rgba(160,175,220,.22);
+  --ink:#eef0fa;
+  --muted:#a3abc9;
+  --yolk:#ffc93c;
+  --mint:#74e6c9;
+  --rojo:#ff6b6b;
+  --thermal:#fbfbf7;
+  --thermal-ink:#23252b;
+  --thermal-faint:#8b8d95;
+  --wood:#9a6232;
+  --wood-dark:#5c3518;
+  --iron:#4a4f5a;
+  --f-ticket:"Courier Prime", "Courier New", ui-monospace, monospace;
+  --f-sign:"Rye", "Rockwell", Georgia, serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--f-mono);font-size:14px;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--yolk);outline-offset:2px}
+
+/* ---- impresora de comandas + ticket ---- */
+.printer{
+  position:fixed;z-index:22;top:0;left:50%;transform:translateX(-50%);
+  width:236px;padding-top:env(safe-area-inset-top,0px);
+  display:flex;flex-direction:column;align-items:center;pointer-events:none;
+  filter:drop-shadow(0 6px 10px #0006);
+}
+.ticket{
+  pointer-events:auto;width:212px;margin-top:0;
+  color:var(--thermal-ink);background:var(--thermal);
+  font-family:var(--f-ticket);font-size:12px;line-height:1.3;
+  padding:14px 12px 16px;display:flex;flex-direction:column;gap:5px;
+  position:relative;z-index:1;transform-origin:50% 0;cursor:pointer;
+  --teeth-bottom:conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) 0 100% / 10px 5px repeat-x;
+  --body:linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 5px) no-repeat;
+  -webkit-mask:var(--body), var(--teeth-bottom);mask:var(--body), var(--teeth-bottom);
+}
+.ticket-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ticket-badge{font-family:var(--f-ticket);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:#fff;background:#d6302a;border:0;border-radius:999px;padding:3px 9px;cursor:pointer;box-shadow:0 1px 0 #0003;white-space:nowrap}
+.ticket-badge:hover{background:#b8231e}
+.ticket-head{display:flex;justify-content:space-between;font-weight:700;letter-spacing:.12em}
+.ticket hr{border:0;border-top:1.5px dashed #b9bbc2;margin:1px 0}
+.dish{font-weight:700;font-size:13px}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.steps li{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:baseline}
+.steps .box{font-weight:700;white-space:pre}
+.steps .t{text-transform:uppercase;font-size:11px}
+.steps .h{grid-column:2;font-size:10.5px;color:#555963;display:none;line-height:1.25;padding-top:1px}
+.steps li.current{font-weight:700}
+.steps li.current .h{display:block;font-weight:400}
+.steps li.done{color:var(--thermal-faint)}
+.steps li.done .t{text-decoration:line-through}
+.stamp{font-weight:700;letter-spacing:.14em;font-size:10.5px}
+.stamp.served{color:#b3261e}
+
+.ticket.printing{animation:print 1.5s steps(12, end) both}
+@keyframes print{from{transform:translateY(calc(-100% - 8px))}to{transform:translateY(0)}}
+.ticket.tearing{animation:tear .75s cubic-bezier(.5,0,.9,.6) both}
+@keyframes tear{0%{transform:translateY(0) rotate(0)}15%{transform:translateY(5px) rotate(-2deg)}100%{transform:translateY(110vh) rotate(24deg);opacity:.9}}
+.ticket.tearing{
+  --teeth-top:conic-gradient(from 135deg at 50% 0, #000 90deg, transparent 0) 0 0 / 10px 5px repeat-x;
+  --body:linear-gradient(#000 0 0) 0 5px / 100% calc(100% - 10px) no-repeat;
+  -webkit-mask:var(--teeth-top), var(--body), var(--teeth-bottom);mask:var(--teeth-top), var(--body), var(--teeth-bottom);
+}
+.stub{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+.stub::before{content:"";width:212px;height:9px;background:var(--thermal);
+  -webkit-mask:linear-gradient(135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(-135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(#000,#000) 0 0/100% 4px no-repeat;
+          mask:linear-gradient(135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(-135deg, #000 6px, transparent 0) 0 100%/10px 10px repeat-x, linear-gradient(#000,#000) 0 0/100% 4px no-repeat;}
+
+/* ---- logros: carteles de madera colgados con cadenas ---- */
+.signs{position:fixed;z-index:24;top:0;right:max(24px, env(safe-area-inset-right,0px));width:250px;pointer-events:none}
+.sign{position:absolute;top:0;left:0;right:0;transform-origin:50% 0;animation:sign-drop 4.6s both}
+.chains{display:flex;justify-content:space-between;padding:0 30px}
+.chain{width:10px;height:calc(env(safe-area-inset-top,0px) + 54px);
+  background:radial-gradient(ellipse 4px 6px at 50% 50%, transparent 55%, var(--iron) 58%, #8a919e 72%, var(--iron) 86%, transparent 90%) 0 0/10px 14px repeat-y}
+.board{margin-top:-3px;background:repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 9px),linear-gradient(176deg, rgba(255,255,255,.12), transparent 40%),linear-gradient(var(--wood), #84511f);
+  border:3px solid var(--wood-dark);border-radius:6px;box-shadow:0 10px 18px #0007, inset 0 0 0 2px rgba(255,220,170,.15);padding:10px 14px 12px;text-align:center;position:relative}
+.board::before,.board::after{content:"";position:absolute;top:-6px;width:12px;height:12px;border-radius:50%;border:3px solid var(--iron);background:transparent}
+.board::before{left:25px}.board::after{right:25px}
+.board small{display:block;font-family:var(--f-ticket);font-weight:700;font-size:10px;letter-spacing:.25em;color:#ffdca3;opacity:.85}
+.board strong{display:block;font-family:var(--f-sign);font-weight:400;font-size:21px;line-height:1.1;color:#fff1d6;text-shadow:0 2px 0 var(--wood-dark), 0 0 1px #000;margin-top:2px}
+.board span{display:block;font-family:var(--f-ticket);font-size:11.5px;line-height:1.3;color:#ffe9c7;margin-top:4px}
+@keyframes sign-drop{0%{transform:translateY(-130%) rotate(0)}12%{transform:translateY(0) rotate(5deg)}20%{transform:translateY(0) rotate(-3.5deg)}28%{transform:translateY(0) rotate(2deg)}36%{transform:translateY(0) rotate(-1deg)}44%{transform:translateY(0) rotate(0)}86%{transform:translateY(0) rotate(0)}100%{transform:translateY(-130%) rotate(0)}}
+
+/* ---- chat flotante, dos columnas ---- */
+.chat{
+  position:fixed;z-index:25;
+  right:max(16px, env(safe-area-inset-right,0px));
+  bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  width:min(860px, calc(100vw - 32px));
+  background:var(--glass);
+  border:1px solid var(--glass-line);border-radius:14px;
+  backdrop-filter:blur(10px) saturate(1.2);
+  -webkit-backdrop-filter:blur(10px) saturate(1.2);
+  box-shadow:0 12px 30px #0006;
+  overflow:hidden;
+}
+.chat-bar{
+  display:flex;align-items:center;gap:12px;
+  padding:8px 8px 8px 14px;
+  cursor:grab;touch-action:none;user-select:none;
+  border-bottom:1px solid var(--glass-line);
+  font-size:11px;letter-spacing:.06em;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.chat.dragging .chat-bar{cursor:grabbing}
+.chat-bar b{font-size:12px;font-weight:600;color:var(--ink);flex:1}
+.chat-bar .grip{color:#6d769a;letter-spacing:-2px}
+.chat-bar em{font-style:normal;color:var(--ink)}
+.chat-bar a.volver-link{color:var(--mint);text-decoration:none;font-size:11px;border:1px solid var(--glass-line);border-radius:6px;padding:3px 8px}
+.chat-bar a.volver-link:hover{background:rgba(255,255,255,.08)}
+.chat-bar button{font:inherit;font-size:14px;line-height:1;width:28px;height:24px;background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--glass-line);border-radius:6px;cursor:pointer}
+.chat-body{display:grid;grid-template-columns:1.15fr 0.85fr}
+.chat.min .chat-body{display:none}
+.chat.min .chat-bar{border-bottom:0}
+.pane{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pane + .pane{border-left:1px solid var(--glass-line)}
+.pane-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.badge{font-size:9.5px;letter-spacing:.08em;padding:2px 6px;border-radius:999px;border:1px solid var(--glass-line);color:var(--muted)}
+
+/* ---- editor de bloques integrado en la estética del juego ---- */
+.bloques-scroll{height:210px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+.lista-bloques{display:flex;flex-direction:column;gap:6px;min-height:24px}
+.bloque-item{
+  background:rgba(8,11,22,.58);border:1px solid var(--glass-line);border-left:3px solid var(--mint);
+  border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:6px;
+}
+.bloque-item.estructura{border-left-color:var(--yolk)}
+.bloque-item.arrastrando{opacity:.45}
+.bloque-item.drop-sobre{border-color:var(--yolk);box-shadow:0 0 0 1px var(--yolk)}
+.bloque-item.bloque-activo{border-color:var(--yolk);background:rgba(255,201,60,.18)}
+.bloque-item.bloque-error{border-color:var(--rojo);background:rgba(255,107,107,.2)}
+.bloque-cabecera{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bloque-agarre{cursor:grab;color:#6d769a;user-select:none;font-size:12px}
+.bloque-indice{font-size:10.5px;color:var(--muted);min-width:18px}
+.bloque-nombre{font-size:12px;font-weight:600;color:var(--ink)}
+.bloque-param{background:rgba(17,21,36,.85);border:1px solid var(--glass-line);border-radius:5px;padding:2px 6px;font:inherit;font-size:11.5px;color:var(--ink)}
+.bloque-param-num{width:54px}
+.bloque-controles{margin-left:auto;display:flex;gap:3px}
+.btn-icono{background:rgba(255,255,255,.06);border:1px solid var(--glass-line);border-radius:5px;color:var(--muted);cursor:pointer;padding:1px 6px;font-size:11px}
+.btn-icono:hover:not(:disabled){color:var(--ink)}
+.btn-icono.borrar:hover:not(:disabled){color:var(--rojo);border-color:var(--rojo)}
+.bloque-cuerpo{margin-left:12px;padding-left:8px;border-left:1.5px dashed var(--glass-line);display:flex;flex-direction:column;gap:6px}
+.anadir-fila{display:flex;gap:6px;align-items:center}
+.anadir-fila select{flex:1;min-width:0;background:rgba(8,11,22,.7);border:1px solid var(--glass-line);border-radius:6px;padding:4px 7px;font:inherit;font-size:11.5px;color:var(--ink)}
+.anadir-fila .boton{background:rgba(255,255,255,.08);border:1px solid var(--glass-line);border-radius:6px;padding:4px 8px;font:inherit;font-size:11px;color:var(--ink);cursor:pointer}
+.cmd{display:flex;gap:7px;flex-wrap:wrap}
+.cmd button{font-family:var(--f-mono);font-weight:600;font-size:12.5px;border-radius:8px;padding:8px 12px;cursor:pointer;border:0}
+.cmd .btn-run{background:var(--yolk);color:#2b1f00;flex:1}
+.cmd .btn-run:disabled,.cmd .btn-sec:disabled{opacity:.45;cursor:not-allowed}
+.cmd .btn-sec{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--glass-line);font-weight:500}
+.cmd .btn-pista{background:rgba(116,230,201,.14);color:var(--mint);border:1px solid rgba(116,230,201,.4)}
+
+/* ---- Little JetMouse (el chef rata) ---- */
+.tabs{display:flex;gap:6px;align-items:center}
+.tab{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--glass-line)}
+.tab.on{color:var(--ink);background:rgba(255,201,60,.12);border-color:rgba(255,201,60,.45)}
+.tab.off{color:#6d769a;cursor:not-allowed;display:flex;align-items:center;gap:6px}
+.chef{display:grid;grid-template-columns:86px 1fr;gap:10px;height:245px;min-height:0}
+.rat{align-self:end;height:124px;transform-origin:50% 100%;animation:rat-idle 3.2s ease-in-out infinite}
+.rat .eyes{transform-origin:60px 64px;animation:blink 4.5s infinite}
+.rat .mouth-open{display:none}
+.rat.talking .mouth-open{display:block;animation:talk .22s steps(2) infinite}
+.rat.talking .mouth-closed{display:none}
+.rat.talking .spoon{transform-origin:88px 120px;animation:stir .6s ease-in-out infinite alternate}
+@keyframes rat-idle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-1.5deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes talk{0%{transform:scaleY(1)}100%{transform:scaleY(.3)}}
+@keyframes stir{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+.chef-talk{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+.chef-level{display:flex;flex-direction:column;gap:1px;font-size:11px;color:var(--muted)}
+.chef-level b{color:var(--yolk);font-weight:600;letter-spacing:.08em}
+.chef-log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+.chef-log .msg{background:rgba(255,255,255,.06);border:1px solid var(--glass-line);border-radius:4px 10px 10px 10px;padding:7px 10px;font-size:12px;line-height:1.45;color:var(--muted)}
+.chef-log .msg.now{color:var(--ink);background:rgba(255,255,255,.1)}
+.chef-log .msg.hint.now{border-color:rgba(255,201,60,.5)}
+.chef-log .msg.ok.now{border-color:rgba(116,230,201,.55)}
+.chef-log .msg.err.now{border-color:rgba(255,107,107,.55)}
+@media (prefers-reduced-motion: reduce){ .rat,.rat .eyes,.rat.talking .mouth-open,.rat.talking .spoon{animation:none} }
+
+/* ---- overlays 2D sobre la escena 3D ---- */
+.bubble{
+  position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:10;
+  background:#fffdf4;color:#1b2140;font-size:13px;line-height:1.35;font-weight:600;
+  padding:7px 11px;border-radius:10px;max-width:240px;text-align:center;
+  box-shadow:0 3px 0 #0005;pointer-events:none;
+}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fffdf4}
+.meter{
+  position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:10;
+  background:var(--glass);border:1px solid var(--glass-line);border-radius:8px;backdrop-filter:blur(6px);
+  padding:5px 8px;font-size:11px;color:var(--ink);pointer-events:none;
+  display:flex;flex-direction:column;gap:4px;min-width:130px;
+}
+.meter i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.meter i::after{content:"";display:block;height:100%;width:var(--p,0%);background:var(--yolk)}
+
+.win{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(10,13,26,.5);padding-inline:16px}
+.win > div{background:var(--thermal);color:var(--thermal-ink);font-family:var(--f-ticket);padding:22px 26px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;max-width:340px;box-shadow:0 10px 30px #0008}
+.win h2{font-size:22px;letter-spacing:.1em}
+.win p{line-height:1.5}
+.win.fail h2{color:#b3261e}
+.fail-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.win button.ghost,.win a.ghost{background:transparent;color:var(--thermal-ink);border:1.5px solid #b9bbc2;text-decoration:none;font-family:var(--f-mono);font-weight:600;font-size:13px;border-radius:8px;padding:10px 16px}
+.win button{font-family:var(--f-mono);font-weight:600;font-size:13px;background:var(--yolk);color:#2b1f00;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
+
+@media (max-width:760px){
+  .chat-body{grid-template-columns:1fr}
+  .pane + .pane{border-left:0;border-top:1px solid var(--glass-line)}
+  .chef{height:auto;grid-template-columns:64px 1fr}
+  .rat{height:92px}
+  .chef-log{max-height:120px}
+  .bloques-scroll{height:150px}
+  .signs{right:auto;left:16px;width:200px}
+  .board strong{font-size:17px}
+}
+</style>
 </head>
 <body>
-<div style="max-width:620px;margin:60px auto;" class="tarjeta">
-  <h2>Cocina 3D <span class="chip aviso">PR 2</span></h2>
-  <p class="nota-pie" id="msg">Comprobando sesión...</p>
-  <div class="acciones">
-    <a class="boton principal" href="alumno.html">Volver a zona de alumnos</a>
+<div id="stage"></div>
+
+<div class="printer" id="printer">
+  <div class="stub" id="stub" hidden><button type="button" class="ticket-badge" id="ticket-imprimir">IMPRIMIR COMANDA</button></div>
+  <section class="ticket" id="ticket" aria-label="Comanda de la misión">
+    <div class="ticket-head"><span id="ticket-level">MISIÓN</span><span id="ticket-concept">SECUENCIA</span></div>
+    <hr>
+    <div class="dish" id="ticket-dish">1x TORTILLA DE PATATAS</div>
+    <hr>
+    <ol class="steps" id="steps"></ol>
+    <hr>
+    <div class="ticket-foot"><span class="stamp" id="stamp">** MARCHANDO **</span><button type="button" class="ticket-badge" id="ticket-romper" title="Romper la comanda">ROMPER</button></div>
+  </section>
+</div>
+
+<div class="signs" id="signs" aria-live="polite"></div>
+<div class="bubble" id="bubble" hidden></div>
+<div class="meter" id="meter" hidden><span id="meter-label"></span><i id="meter-bar"></i></div>
+
+<section class="chat" id="chat" aria-label="Programa de bloques y chef">
+  <div class="chat-bar" id="chat-bar" tabindex="0" title="Arrastra para mover">
+    <span class="grip" aria-hidden="true">⋮⋮</span>
+    <b id="chat-titulo">Programa del cocinero</b>
+    <span>BLOQUES <em id="count">0</em></span>
+    <span>TIEMPO <em id="clock">0:00</em></span>
+    <a class="volver-link" href="alumno.html" id="link-volver">← Mi zona</a>
+    <button type="button" id="chat-min" aria-expanded="true" aria-label="Minimizar">–</button>
+  </div>
+  <div class="chat-body">
+    <div class="pane">
+      <div class="pane-title">
+        <span>Bloques de la misión (arrastra para reordenar)</span>
+        <span class="badge" id="badge-mundo">tortilla</span>
+      </div>
+      <div class="bloques-scroll">
+        <div id="editor-bloques"></div>
+      </div>
+      <div class="cmd">
+        <button type="button" class="btn-run" id="btn-ejecutar">▶ Ejecutar</button>
+        <button type="button" class="btn-sec" id="btn-restaurar">Restaurar</button>
+        <button type="button" class="btn-pista" id="btn-pista" hidden>💡 Pista</button>
+      </div>
+    </div>
+    <div class="pane chef-pane">
+      <div class="tabs">
+        <span class="tab on">Little JetMouse</span>
+        <span class="tab off" aria-disabled="true" title="Próximamente">Comentarios <span class="badge">Próximamente</span></span>
+      </div>
+      <div class="chef">
+        <div class="rat" id="rat" aria-hidden="true">
+          <svg viewBox="0 0 120 150" width="100%" height="100%">
+            <path class="tail" d="M88 128 C 112 128, 116 104, 102 96 C 92 90, 86 102, 96 106" fill="none" stroke="#e6a3a8" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="60" cy="118" rx="30" ry="27" fill="#8a7d72"/>
+            <ellipse cx="60" cy="124" rx="18" ry="17" fill="#d9cdbf"/>
+            <ellipse cx="44" cy="143" rx="10" ry="5" fill="#e6a3a8"/>
+            <ellipse cx="76" cy="143" rx="10" ry="5" fill="#e6a3a8"/>
+            <g class="spoon"><rect x="86" y="80" width="5" height="44" rx="2" fill="#a8743f" transform="rotate(18 88 102)"/><ellipse cx="96" cy="78" rx="8" ry="11" fill="#c08a52" transform="rotate(18 96 78)"/></g>
+            <ellipse cx="88" cy="110" rx="8" ry="7" fill="#9a8c80"/>
+            <ellipse cx="32" cy="110" rx="8" ry="7" fill="#9a8c80"/>
+            <path d="M42 92 L78 92 L60 108 Z" fill="#ffc93c"/>
+            <circle cx="33" cy="50" r="15" fill="#9a8c80"/><circle cx="33" cy="50" r="9" fill="#e6a3a8"/>
+            <circle cx="87" cy="50" r="15" fill="#9a8c80"/><circle cx="87" cy="50" r="9" fill="#e6a3a8"/>
+            <ellipse cx="60" cy="68" rx="27" ry="24" fill="#9a8c80"/>
+            <ellipse cx="60" cy="80" rx="14" ry="10" fill="#b8ab9f"/>
+            <g class="eyes"><circle cx="50" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="70" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="51.5" cy="62.5" r="1.3" fill="#fff"/><circle cx="71.5" cy="62.5" r="1.3" fill="#fff"/></g>
+            <ellipse cx="60" cy="75" rx="4.5" ry="3.5" fill="#d9707c"/>
+            <g stroke="#5b5048" stroke-width="1.2" stroke-linecap="round"><path d="M50 78 L30 74"/><path d="M50 81 L29 83"/><path d="M70 78 L90 74"/><path d="M70 81 L91 83"/></g>
+            <path class="mouth-closed" d="M55 85 Q60 89 65 85" fill="none" stroke="#5b5048" stroke-width="1.6" stroke-linecap="round"/>
+            <ellipse class="mouth-open" cx="60" cy="86.5" rx="4" ry="3" fill="#5b2a32"/>
+            <defs><linearGradient id="jbHat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#ff318c"/><stop offset="1" stop-color="#8b3dff"/></linearGradient></defs>
+            <g class="hat"><title>Little JetMouse</title>
+              <circle cx="47" cy="27" r="10" fill="url(#jbHat)"/>
+              <circle cx="73" cy="27" r="10" fill="url(#jbHat)"/>
+              <circle cx="60" cy="20" r="13" fill="url(#jbHat)"/>
+              <ellipse cx="55" cy="15" rx="5" ry="3" fill="#fff" opacity=".28"/>
+              <rect x="42" y="34" width="36" height="12" rx="3" fill="#1b1b22"/>
+              <text x="60" y="42.6" text-anchor="middle" font-family="'JetBrains Mono', Arial, sans-serif" font-weight="700" font-size="7" fill="#fff">JB</text>
+              <rect x="55.6" y="44" width="4.6" height="0.9" fill="#fff"/>
+            </g>
+          </svg>
+        </div>
+        <div class="chef-talk">
+          <div class="chef-level"><b id="chef-level">MISIÓN</b><span id="chef-analogy"></span></div>
+          <div class="chef-log" id="chef-log" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="win" id="win" hidden>
+  <div>
+    <h2>¡MISIÓN SUPERADA!</h2>
+    <hr style="width:100%;border:0;border-top:1.5px dashed #b9bbc2">
+    <p id="win-text"></p>
+    <div class="fail-actions">
+      <button type="button" id="win-next">Siguiente misión</button>
+      <a href="alumno.html" class="ghost">Ir a mi zona</a>
+    </div>
   </div>
 </div>
-<script type="module">
-import { obtenerToken } from '/src/api/cliente';
-if (!obtenerToken() && !location.search) {
-  location.replace('intro.html');
-} else {
-  const params = new URLSearchParams(location.search);
-  const rec = params.get('receta') || 'tortilla_1_secuencia';
-  document.getElementById('msg').textContent = `Misión seleccionada: ${rec}. La escena 3D y ejecución con ejecutarJson llegan en el PR 2.`;
-}
-</script>
+
+<div class="win fail" id="fail" hidden>
+  <div>
+    <h2>¡ALGO HA FALLADO!</h2>
+    <hr style="width:100%;border:0;border-top:1.5px dashed #b9bbc2">
+    <p id="fail-text"></p>
+    <div class="fail-actions">
+      <button type="button" id="fail-pista">Pedir pista a JetMouse</button>
+      <button type="button" class="ghost" id="fail-cerrar">Seguir editando</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/paginas/juego.ts"></script>
 </body>
 </html>

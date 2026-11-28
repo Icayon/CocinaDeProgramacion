@@ -3,6 +3,13 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Antigravity (Gemini) — PR 2 de `web/`: el juego 3D (`index.html`), selector Auth0 en `login.html` y `alumno.html` completo
+
+### Añadido / Cambiado
+- `index.html` + `web/src/paginas/juego.ts`: escena 3D completa del prototipo (cocina, cocinero, nevera, sartén, ingredientes, charcos, comanda que se imprime/rompe, carteles de logros y Little JetMouse), sustituyendo la entrada de texto por el editor de bloques (`web/src/editor/bloques.ts`), animación de trazas con `ejecutarJson` (`cocina-shared`, mundos `tortilla` y `vaso`), validación con `POST /api/intentos` y pistas con `POST /api/pistas`.
+- `login.html` + `web/src/paginas/login.ts`: recupera la tarjeta inicial «¿Cómo quieres entrar?» (estudiante / profesor) con estilo Auth0 antes de mostrar el formulario de entrar o registrarse.
+- `alumno.html` + `web/src/paginas/alumno.ts`: recupera bienvenida, barra de progreso, notas del profesor y cosas a mejorar (marcadas como `Datos de ejemplo`), selector de color de avatar y controles completos de cuenta/ajustes.
+
 ## 2026-11-29 · Antigravity (Gemini) — PR 1 de `web/`: pantallas del prototipo (`intro`, `login`, `alumno`) conectadas al servidor
 
 ### Cambiado

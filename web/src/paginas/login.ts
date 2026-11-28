@@ -29,6 +29,9 @@ async function iniciar(): Promise<void> {
     }
   }
 
+  const pasoPapel = document.getElementById('paso-papel') as HTMLElement;
+  const pasoForm = document.getElementById('paso-form') as HTMLElement;
+  const tituloForm = document.getElementById('titulo-form') as HTMLElement;
   const tabEntrar = document.getElementById('tab-entrar') as HTMLButtonElement;
   const tabRegistro = document.getElementById('tab-registro') as HTMLButtonElement;
   const formEntrar = document.getElementById('form-entrar') as HTMLFormElement;
@@ -59,6 +62,21 @@ async function iniciar(): Promise<void> {
     aviso.textContent = msg;
     aviso.hidden = false;
   };
+
+  const abrirFormulario = (rol: Rol) => {
+    limpiar();
+    pasoPapel.hidden = true;
+    pasoForm.hidden = false;
+    tituloForm.textContent = rol === 'profesor' ? 'Entrar como profesor' : 'Entrar como estudiante';
+    selectRol.value = soloAlumno ? 'alumno' : rol;
+  };
+
+  document.getElementById('estudiante')!.addEventListener('click', () => abrirFormulario('alumno'));
+  document.getElementById('profesor')!.addEventListener('click', () => abrirFormulario('profesor'));
+  document.getElementById('volver-papel')!.addEventListener('click', () => {
+    pasoForm.hidden = true;
+    pasoPapel.hidden = false;
+  });
 
   const cambiarTab = (modo: 'entrar' | 'registro') => {
     if (modo === 'registro' && !registroDisponible) return;

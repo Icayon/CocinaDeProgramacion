@@ -10,6 +10,9 @@ export default defineConfig({
     include: ['cocina-shared'],
   },
   build: {
+    commonjsOptions: {
+      include: [/productionLibrary/, /node_modules/],
+    },
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
