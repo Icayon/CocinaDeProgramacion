@@ -9,6 +9,7 @@ flyway = "13.13.0"
 dotenv = "6.5.1"
 logback = "1.6.8"
 bcrypt = "0.10.2"
+google-genai = "2.6.0"
 
 [libraries]
 # Ktor (servidor)
@@ -30,6 +31,7 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
 exposed-json = { module = "org.jetbrains.exposed:exposed-json", version.ref = "exposed" }
+exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", version.ref = "exposed" }
 hikari = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
@@ -37,6 +39,9 @@ flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql", versio
 
 # Contraseñas (bcrypt)
 bcrypt = { module = "at.favre.lib:bcrypt", version.ref = "bcrypt" }
+
+# Gemini (SDK oficial de Google para Java)
+google-genai = { module = "com.google.genai:google-genai", version.ref = "google-genai" }
 
 # Configuración y logs
 dotenv-kotlin = { module = "io.github.cdimascio:dotenv-kotlin", version.ref = "dotenv" }

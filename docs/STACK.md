@@ -57,7 +57,7 @@ Los marcados con 🟣 son de JetBrains (reto principal). Los marcados con ⭐ cu
 | ⭐ **pgvector / pgvectorscale** | Embeddings de errores → "alumnos con fallos parecidos" |
 | ⭐ **Tiger CLI + MCP** | Gestionar la base de datos desde la terminal y desde el agente de IA |
 | ⭐ **Tiger forks** | Copia de la base de datos para pruebas de cada desarrollador |
-| ⭐ **Gemini** (`gemini-2.5-flash`) | Tutor socrático, estudio del alumno, embeddings |
+| ⭐ **Gemini** (`gemini-3.1-flash-lite`) | Tutor socrático, estudio del alumno, embeddings |
 
 ## Desarrollo y equipo
 

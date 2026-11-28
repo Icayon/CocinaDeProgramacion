@@ -207,6 +207,65 @@ Errores:
 - **404** `{"error":"Esa receta no existe"}`.
 - **503** si Tiger no responde (el intento no se ha guardado: se puede reintentar).
 
+## Tutor
+
+### `POST /api/pistas` — pedir una pista 🔒 (solo alumnos)
+
+Da una pista sobre el **último intento fallido** del alumno en la receta. La escribe Gemini, que nunca
+decide si el programa está bien (eso ya lo ha hecho el simulador) y nunca da la solución.
+Cuantos más fallos lleva el alumno en esa receta, más directa es la pista:
+
+| Fallos del alumno en la receta | `nivel` | Cómo es la pista |
+|---|---|---|
+| 1–2 | 1 | Una pregunta general que le haga pensar |
+| 3–4 | 2 | Más concreta, sobre el tipo de error |
+| 5 o más | 3 | Le dice qué paso revisar (como mucho nombra una instrucción) |
+
+Si Gemini falla, tarda más de 10 segundos o su pista se parece demasiado a la solución (nombra 3 o
+más instrucciones), el servidor responde con una **pista predefinida** (`"origen": "predefinida"`).
+La petición no se queda colgada nunca. Cada pista se guarda en la tabla `pistas`.
+
+Petición:
+```json
+{ "recetaId": "verter_200ml" }
+```
+
+Respuesta **200**:
+```json
+{
+  "pista": "¿Dónde tiene que estar el vaso justo en el momento en que cae el agua?",
+  "nivel": 1,
+  "concepto": "secuencia",
+  "origen": "gemini"
+}
+```
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `pista` | string | Texto para mostrar al alumno, en español |
+| `nivel` | 1 \| 2 \| 3 | Lo directa que es la pista |
+| `concepto` | string \| ausente | Concepto de la receta con el que tiene que ver el error (`secuencia`, `precondiciones`…) |
+| `origen` | `"gemini"` \| `"predefinida"` | Quién la ha escrito |
+
+Errores:
+- **400** si falta `recetaId`.
+- **401** sin token válido; **403** `{"error":"Solo para el rol alumno"}` con el token de un profesor.
+- **404** `{"error":"Esa receta no existe"}`.
+- **409** `{"error":"Aún no tienes ningún intento fallido en esta receta: prueba tu programa y, si el robot se equivoca, pide una pista."}`:
+  el alumno no ha fallado nunca en esa receta. Lo normal es que la web solo muestre el botón de pista
+  después de un `POST /api/intentos` con `"exito": false`.
+- **503** si Tiger no responde.
+
+```ts
+const r = await fetch(`${API}/api/pistas`, {
+  method: "POST",
+  headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  body: JSON.stringify({ recetaId: "verter_200ml" }),
+});
+if (r.status === 409) { /* todavía no hay fallos: no hay nada que explicar */ }
+const { pista, nivel } = await r.json();
+```
+
 ## Rutas de profesor
 
 Las rutas solo para profesores (las de `/api/profesor/…`, cuando existan) devuelven **401** sin token

@@ -3,6 +3,47 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — rama `feat/fase3-tutor-gemini`
+
+La rama parte de `feat/fase2-recetas-intentos` (avance rápido a `6919f15`), porque necesita las recetas y los intentos.
+
+### Añadido
+- **Migración V4** (`V4__tutor.sql`): `instrucciones_profesor` (alumno, profesor, texto, creado_en; vale la más
+  reciente y en esta fase solo se lee) y `pistas` (alumno, receta, intento, nivel 1–3, texto, concepto,
+  origen `gemini`/`predefinida`, creado_en), hypertable sobre `creado_en`. Aplicada en Tiger (DEV).
+- **Cliente de Gemini** (`tutor/ClienteGemini.kt`) con el SDK oficial `com.google.genai:google-genai` 2.6.0,
+  detrás de la interfaz `ClienteGemini`: `GEMINI_API_KEY` y `GEMINI_MODEL`, respuesta JSON con `responseSchema`
+  `{pista, concepto}` y 10 s de tiempo máximo.
+- **Tutor** (`tutor/Tutor.kt`): nivel según los fallos (1–2 → 1, 3–4 → 2, 5+ → 3); prompt con título y objetivo,
+  programa numerado, paso y mensaje del error, nivel e instrucciones del profesor; instrucción de sistema que
+  prohíbe dar el programa corregido o la secuencia correcta (como mucho una instrucción en el nivel 3).
+- **Filtro anti-solución** (`tutor/Filtro.kt`): descarta la pista si nombra 3 o más instrucciones (por nombre o
+  por verbo en español), si está vacía o si pasa de 400 caracteres.
+- **Pistas predefinidas** (`tutor/Predefinidas.kt`): 15 textos (5 tipos de error × 3 niveles) para cuando Gemini
+  falla, tarda o su pista se descarta. La demo no se queda colgada.
+- **`POST /api/pistas`** (solo alumnos): usa el último intento fallido del alumno en la receta (409 si no hay),
+  guarda la pista y devuelve `{pista, nivel, concepto, origen}`.
+- `RepositorioIntentos.ultimoFallido` y `RepositorioTutor` (instrucciones del profesor y pistas), con sus
+  versiones en memoria para los tests.
+- 23 tests nuevos (`TutorTest`, `PistasRoutesTest`) con un Gemini falso: niveles 1, 2 y 3, prompt con las
+  instrucciones del profesor, pista con la solución descartada, Gemini que falla o tarda, respuestas que no son
+  JSON, predefinidas que pasan el filtro, 409 sin fallos, 403 para el profesor, 404 y 400.
+- `server/requests.http` y `docs/API.md`: `POST /api/pistas` con ejemplos.
+
+### Cambiado
+- `Application.modulo` recibe también las dependencias del tutor (`DependenciasTutor`).
+- Dependencias nuevas: `google-genai` 2.6.0 y `exposed-java-time` (para ordenar por `creado_en`).
+- `docs/ARQUITECTURA.md`: tablas `instrucciones_profesor` y `pistas`, y cómo funciona el tutor.
+
+### Modelo de Gemini
+- En la prueba real Gemini respondió **404 NOT_FOUND**: `gemini-2.5-flash` ya no está disponible para usuarios
+  nuevos (Google sugiere `gemini-3.8-flash`). Se dio la pista predefinida, como estaba previsto.
+- Probados a mano: `gemini-3.8-flash` y `gemini-3.7-flash` no respondían en 20 s y `gemini-3.5-flash` y
+  `gemini-flash-latest` daban 503 por alta demanda; `gemini-3.1-flash-lite` respondía en ~1 s.
+- Se cambia a **`gemini-3.1-flash-lite`** en el `.env`, `.env.example`, `docs/STACK.md`, el valor por
+  defecto de `Config.kt` y su test. Prueba real: `POST /api/pistas` con ana → `"origen":"gemini"` en 2,6 s,
+  con una pista de nivel 1 en forma de pregunta y sin la solución.
+
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/fase2-recetas-intentos`
 
 ### Añadido

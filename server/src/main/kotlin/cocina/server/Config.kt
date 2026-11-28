@@ -99,7 +99,7 @@ class Config(
             return Config(
                 geminiApiKey = valor("GEMINI_API_KEY")!!,
                 baseDeDatos = convertirDatabaseUrl(valor("DATABASE_URL")!!),
-                geminiModel = valor("GEMINI_MODEL") ?: "gemini-2.5-flash",
+                geminiModel = valor("GEMINI_MODEL") ?: "gemini-3.1-flash-lite",
                 puerto = puerto,
                 clientUrl = (valor("CLIENT_URL") ?: "http://localhost:5173").trimEnd('/'),
                 jwtSecret = jwtSecret,

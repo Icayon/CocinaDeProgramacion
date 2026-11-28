@@ -19,7 +19,7 @@ class ConfigTest {
     fun usaValoresPorDefectoParaLasOpcionales() {
         val config = Config.desde(minimas::get)
         assertEquals(8081, config.puerto)
-        assertEquals("gemini-2.5-flash", config.geminiModel)
+        assertEquals("gemini-3.1-flash-lite", config.geminiModel)
         assertEquals("http://localhost:5173", config.clientUrl)
         assertTrue(config.loginPruebaActivo)
         assertEquals("levels", config.nivelesDir)

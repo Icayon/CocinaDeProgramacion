@@ -24,3 +24,7 @@ private val CONCEPTO_POR_ERROR = mapOf(
 /** El concepto del error, solo si la receta trabaja ese concepto; si no, null. */
 fun conceptoDe(tipo: TipoError, conceptosDeLaReceta: List<String>): String? =
     CONCEPTO_POR_ERROR[tipo]?.takeIf { it in conceptosDeLaReceta }
+
+/** De `vaso_roto` (base de datos) a [TipoError.VASO_ROTO]. */
+fun tipoErrorDesde(valor: String): TipoError =
+    TipoError.entries.firstOrNull { it.valorJson == valor } ?: error("Tipo de error desconocido: $valor")

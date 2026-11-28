@@ -227,6 +227,7 @@ class RecetasEIntentosRoutesTest {
         val caido = object : RepositorioIntentos {
             override fun guardar(intento: NuevoIntento) = error("sin conexión")
             override fun contarFallos(alumnoId: UUID, recetaId: String) = error("sin conexión")
+            override fun ultimoFallido(alumnoId: UUID, recetaId: String) = error("sin conexión")
         }
         conServidor(caido) {
             val respuesta = client.enviarIntento(client.tokenDe("ana"), intento(solucion))

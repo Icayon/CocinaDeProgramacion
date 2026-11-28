@@ -171,11 +171,11 @@ cazuela, mesa) y `segundos` (entero mayor que 0) solo lo usa `esperar`.
 
 ```sql
 usuarios(id uuid, nombre_usuario, nombre_visible, rol, hash_contrasena, auth0_sub, creado_en)  -- V2
-teacher_instructions(student_id, text, created_at)
+instrucciones_profesor(id, alumno_id, profesor_id, texto, creado_en)                 -- V4 (vale la más reciente)
 intentos(id, alumno_id, receta_id, programa jsonb, traza jsonb, exito, creado_en)   -- V3, hypertable
 fallos(intento_id, alumno_id, receta_id, tipo_error, paso, mensaje, concepto,
        creado_en)                                                         -- V3, hypertable
-hints(time, student_id, level_id, hint_level, text)                         -- hypertable
+pistas(id, alumno_id, receta_id, intento_id, nivel, texto, concepto, origen, creado_en) -- V4, hypertable
 ```
 
 Las migraciones viven en `server/src/main/resources/db/migration` (Flyway).
@@ -187,7 +187,9 @@ Las migraciones viven en `server/src/main/resources/db/migration` (Flyway).
 - `receta_id` es el id de `levels/<id>.json`: las recetas viven en archivos, no en la base de datos.
 - `concepto` del fallo: `precondicion_no_cumplida` y `vaso_roto` → precondiciones; `vaso_derramado`,
   `objetivo_no_cumplido` e `instruccion_desconocida` → secuencia (solo si la receta tiene ese concepto).
-- Más adelante: `ai_explanation` y `embedding vector(768)` en `fallos`, y la tabla `pistas`.
+- `pistas.origen`: `gemini` o `predefinida`; `pistas.intento_id` es el intento fallido sobre el que se dio.
+- `instrucciones_profesor`: en la fase 3 solo se leen; el endpoint para escribirlas llega después.
+- Más adelante: `ai_explanation` y `embedding vector(768)` en `fallos`.
 
 **Nombres en español** para tablas y columnas (`usuarios`, `intentos`, `fallos`, `pistas`…).
 Las tablas de arriba que aún están en inglés se renombrarán al crearlas. `usuarios` sustituye a
@@ -205,12 +207,22 @@ Las tablas de arriba que aún están en inglés se renombrarán al crearlas. `us
 
 ## Gemini
 
-- **Pista**: recibe receta, paso fallido, tipo de error, nº de intentos, nivel de pista (1–3) e
-  instrucciones del profesor. Devuelve JSON `{pista, concepto}`. Se filtra para que nunca contenga la solución.
+- **Pista** (`server/.../tutor/`, hecho en la fase 3): SDK oficial `com.google.genai:google-genai`
+  detrás de la interfaz `ClienteGemini` (los tests usan uno falso), con `GEMINI_API_KEY` y `GEMINI_MODEL`.
+  - Recibe título y objetivo de la receta, el programa del alumno numerado desde 1, el tipo, el paso y el
+    mensaje del error, el nivel de pista y las instrucciones del profesor para ese alumno si las hay.
+  - Nivel según los fallos del alumno en la receta: 1–2 → 1 (pregunta general), 3–4 → 2 (sobre el tipo
+    de error), 5 o más → 3 (qué paso revisar, como mucho una instrucción nombrada).
+  - Responde JSON `{pista, concepto}` con un `responseSchema`. Si el concepto no es de la receta, se usa
+    el del tipo de error.
+  - **Nunca la solución**: la instrucción de sistema lo prohíbe y, además, el servidor descarta la pista
+    si nombra 3 o más instrucciones (por su nombre o por el verbo: «inclina», «levántalo»…), si está
+    vacía o si pasa de 400 caracteres (`tutor/Filtro.kt`).
+  - Tiempo máximo: 10 s (en el SDK y con `withTimeoutOrNull` en el servidor).
 - **Estudio del alumno**: recibe datos agregados de SQL (no eventos en bruto). Devuelve fortalezas,
   debilidades y recomendaciones.
-- **Plan B**: si Gemini falla o no responde, se usan pistas predefinidas por tipo de error,
-  para que la demo nunca se quede colgada.
+- **Plan B**: si Gemini falla, no responde a tiempo o su pista se descarta, se usa una pista predefinida
+  por tipo de error y nivel (`tutor/Predefinidas.kt`, 15 textos), para que la demo nunca se quede colgada.
 
 ## API (borrador)
 
@@ -223,7 +235,7 @@ Lo ya hecho, con el detalle de qué enviar y qué devuelve, está en [`API.md`](
 | GET | `/api/recetas` | Lista de recetas ✅ |
 | GET | `/api/recetas/{id}` | Receta y programa inicial (sin solución) ✅ |
 | POST | `/api/intentos` | Guarda un intento y devuelve la validación ✅ |
-| POST | `/api/pistas` | Pide una pista para el último error |
+| POST | `/api/pistas` | Pide una pista para el último error ✅ |
 | GET | `/api/profesor/alumnos` | Lista con semáforo por concepto |
 | GET | `/api/profesor/alumnos/{id}/intentos` | Línea de tiempo y trazas |
 | POST | `/api/profesor/alumnos/{id}/estudio` | Estudio con IA |
