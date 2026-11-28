@@ -92,38 +92,62 @@ if ($prohibidos) {
   Stop-Error "Estos archivos NO deben subirse: $($prohibidos -join ', '). Revisa el .gitignore."
 }
 
+# Dos comprobaciones:
+#  A) Valores REALES de tu .env (claves, contraseñas, secretos, URL de la base de datos).
+#     Si aparecen en cualquier archivo, se bloquea SIEMPRE, también en tests.
+#  B) Patrones con forma de clave (AIza…, postgres://usuario:contraseña@…, claves privadas…).
+#     Fuera de los tests bloquean; dentro de los tests (datos de mentira para probar)
+#     solo avisan, porque los valores reales ya los vigila la comprobación A.
 # Se excluye este propio script (contiene los patrones de búsqueda) y se ignoran
-# los ejemplos de documentación con contraseñas de mentira.
-$diff = (& git diff --cached -U0 -- . ':(exclude)scripts/publicar.ps1' 2>$null |
-  Where-Object { $_ -match '^\+' -and $_ -notmatch '^\+\+\+' } |
-  ForEach-Object { $_ -replace '://[^:\s/]+:(CONTRASE(Ñ|N)A|contrase(ñ|n)a|PASSWORD|password|xxxx+)@', '://ejemplo@' }) -join "`n"
+# los ejemplos con contraseñas de mentira evidentes.
 
-# Valores reales de tu .env (si aparecen en el código, es una fuga)
 $valores = @()
 if (Test-Path .env) {
   foreach ($l in Get-Content .env) {
-    if ($l -match '^\s*(GEMINI_API_KEY|DATABASE_URL)\s*=\s*(.+)$') {
-      $v = $matches[2].Trim()
-      if ($v.Length -ge 8) { $valores += $v }
-      if ($matches[1] -eq 'DATABASE_URL' -and $v -match '://[^:]+:([^@]+)@') { $valores += $matches[1] }
+    if ($l -match '^\s*([A-Z0-9_]+)\s*=\s*(.+)$') {
+      $nombre = $matches[1]; $v = $matches[2].Trim().Trim('"', "'")
+      if ($nombre -match 'KEY|SECRET|PASSWORD|TOKEN|DATABASE_URL|CLIENT_SECRET') {
+        if ($v.Length -ge 8) { $valores += $v }
+        if ($v -match '://[^:/\s]+:([^@\s]+)@') { $valores += $matches[1] }
+      }
     }
   }
 }
-$fuga = $valores | Where-Object { $_.Length -ge 8 -and $diff.Contains($_) }
+$valores = @($valores | Where-Object { $_.Length -ge 8 } | Select-Object -Unique)
 
-# Patrones típicos de claves
 $patrones = @(
   'AIza[0-9A-Za-z_\-]{35}',
   'AQ\.[0-9A-Za-z_\-]{30,}',
   'postgres(ql)?://[^:\s/]+:[^@\s]{6,}@',
   '-----BEGIN [A-Z ]*PRIVATE KEY-----',
-  'gh[pousr]_[0-9A-Za-z]{30,}'
+  'gh[pousr]_[0-9A-Za-z]{30,}',
+  'sk-[0-9A-Za-z_\-]{30,}'
 )
-$coinciden = $patrones | Where-Object { $diff -match $_ }
+$mentira = '://[^:\s/]+:(CONTRASE(Ñ|N)A|contrase(ñ|n)a|PASSWORD|password|secreto|SECRETO|xxxx+)@'
 
-if ($fuga -or $coinciden) {
+$bloqueos = @(); $avisos = @()
+$archivo = $null; $linea = 0
+foreach ($l in (& git diff --cached -U0 -- . ':(exclude)scripts/publicar.ps1' 2>$null)) {
+  if ($l -match '^\+\+\+ b/(.+)$') { $archivo = $matches[1]; continue }
+  if ($l -match '^@@ -\d+(,\d+)? \+(\d+)') { $linea = [int]$matches[2] - 1; continue }
+  if ($l -notmatch '^\+' -or $l -match '^\+\+\+') { continue }
+  $linea++
+  $donde = "${archivo}:$linea"
+  if ($valores | Where-Object { $l.Contains($_) }) { $bloqueos += "$donde (valor real de tu .env)"; continue }
+  $limpia = $l -replace $mentira, '://ejemplo@'
+  if ($patrones | Where-Object { $limpia -match $_ }) {
+    $esTest = $archivo -match '(^|/)(src/test|src/\w*Test|test|tests|__tests__)/|\.(test|spec)\.\w+$'
+    if ($esTest) { $avisos += $donde } else { $bloqueos += "$donde (parece una clave)" }
+  }
+}
+
+if ($bloqueos) {
   Invoke-Git reset -q | Out-Null
-  Stop-Error "Parece que vas a subir una clave o contraseña. No se ha subido nada. Busca el valor en tus cambios y usa variables de entorno."
+  Stop-Error ("Parece que vas a subir una clave o contraseña. No se ha subido nada.`n" +
+    "    Revisa estas líneas y usa variables de entorno:`n      " + ($bloqueos -join "`n      "))
+}
+if ($avisos) {
+  Write-Aviso ("Datos con forma de clave en tests (no coinciden con tu .env, se permiten): " + ($avisos -join ', '))
 }
 Write-Ok "Sin secretos"
 

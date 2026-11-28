@@ -3,6 +3,55 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 (noche) · Ivan + Claude Code — rama `feat/backend-esqueleto`
+
+### Añadido
+- **Proyecto Gradle** (Kotlin DSL, wrapper 9.9.3, JDK 21) en la raíz con dos módulos y versiones
+  centralizadas en `gradle/libs.versions.toml` (Kotlin 2.4.21, Ktor 3.6.2, kotlinx.serialization 1.13.0,
+  Exposed 1.6.1, HikariCP 7.1.0, PostgreSQL JDBC 42.7.15, Flyway 13.13.0, dotenv-kotlin 6.5.1, Logback 1.6.8).
+- **`shared/`**: Kotlin Multiplatform con objetivos `jvm` y `js { browser(); binaries.library() }` y
+  definiciones TypeScript. Por ahora solo un ejemplo `saludo()` con `@JsExport` y su test.
+  `kotlin-js-store/yarn.lock` (generado por Gradle) se sube para fijar las dependencias de JS.
+- **`server/`**: Ktor (Netty) que depende de `shared`.
+  - `Config`: lee el `.env` de la raíz con dotenv-kotlin (las variables del sistema tienen prioridad).
+    `GEMINI_API_KEY` y `DATABASE_URL` son obligatorias: si faltan, el servidor no arranca y dice cuáles.
+    `GEMINI_MODEL`, `PORT` y `CLIENT_URL` tienen valores por defecto. Las claves no aparecen nunca en los logs.
+  - `DATABASE_URL` de Tiger (`postgres://usuario:clave@host…`) se convierte a JDBC, con usuario y
+    contraseña aparte y decodificados (URL-decode) por si tienen caracteres especiales.
+  - Pool HikariCP de 5 conexiones con `connectionTimeout` de 5 s; Exposed sobre ese pool.
+  - Flyway con la migración `V1__inicial.sql` (vacía) en `server/src/main/resources/db/migration`.
+  - Si la base de datos no responde, el servidor arranca igualmente y lo avisa en el log (pensado para la demo).
+  - JSON con kotlinx.serialization y CORS que solo permite `CLIENT_URL`.
+  - `GET /api/health` → `{"status":"ok"}` y `GET /api/health/db` → `SELECT 1` (200 `db: up` o 503 `db: down`).
+  - Mensaje claro si el puerto está ocupado.
+  - Tests: configuración y conversión de `DATABASE_URL` (10) y rutas de salud y CORS (5).
+- `.idea/runConfigurations/Servidor.xml`: configuración "Servidor" (ejecuta `:server:run`).
+- `server/requests.http` + `server/http-client.env.json`: pruebas de los endpoints con el HTTP Client del IDE.
+- `docs/AGENTES.md`: registro de las tareas hechas con agentes de IA.
+
+### Cambiado
+- `scripts/publicar.ps1`, búsqueda de secretos más precisa:
+  - Vigila **todos** los valores del `.env` cuyo nombre contiene `KEY`, `SECRET`, `PASSWORD`, `TOKEN` o
+    `DATABASE_URL` (también el futuro `JWT_SECRET`). Si alguno aparece en cualquier archivo, incluidos los
+    tests, bloquea siempre.
+  - Los patrones con forma de clave (`AIza…`, `postgres://usuario:contraseña@…`, `sk-…`, claves privadas)
+    bloquean en el código, pero en los tests solo avisan: ahí son datos de mentira para probar
+    (el bloqueo anterior lo provocaban las contraseñas falsas de `ConfigTest.kt`).
+  - Dice en qué archivo y línea está el problema, sin mostrar el valor.
+  - Probado con un remoto local: pasa un test con contraseña falsa (con aviso); bloquea un patrón de clave
+    en el código, la contraseña real en un test y un `JWT_SECRET` real en el código.
+
+### Base de datos
+- Primera migración aplicada en Tiger (`cocina-de-programacion`): se crea `flyway_schema_history`
+  con una línea base 0 y la V1. Flyway usa `baselineOnMigrate` porque Tiger instala de serie
+  extensiones en el esquema `public` (timescaledb, pg_stat_statements…) y sin eso se niega a migrar.
+
+### Notas
+- En el equipo de Ivan el puerto 8080 ya lo usa otro programa; para probar se arrancó con `PORT=8081`.
+
+### Eliminado
+- `server/.gitkeep` y `shared/.gitkeep` (las carpetas ya tienen contenido).
+
 ## 2026-11-28 (tarde)
 
 ### Cambiado

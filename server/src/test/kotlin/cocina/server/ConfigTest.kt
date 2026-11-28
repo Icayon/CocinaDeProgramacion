@@ -1,0 +1,87 @@
+package cocina.server
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ConfigTest {
+    // Valores de mentira: nunca claves reales en los tests.
+    private val minimas = mapOf(
+        "GEMINI_API_KEY" to "clave-de-prueba",
+        "DATABASE_URL" to "postgres://usuario:secreto@localhost:5432/tsdb?sslmode=require",
+    )
+
+    @Test
+    fun usaValoresPorDefectoParaLasOpcionales() {
+        val config = Config.desde(minimas::get)
+        assertEquals(8080, config.puerto)
+        assertEquals("gemini-2.5-flash", config.geminiModel)
+        assertEquals("http://localhost:5173", config.clientUrl)
+    }
+
+    @Test
+    fun avisaDeTodasLasObligatoriasQueFaltan() {
+        val error = assertFailsWith<ConfigException> { Config.desde { null } }
+        assertTrue("GEMINI_API_KEY" in error.message!!)
+        assertTrue("DATABASE_URL" in error.message!!)
+    }
+
+    @Test
+    fun unaVariableVaciaCuentaComoQueFalta() {
+        val error = assertFailsWith<ConfigException> {
+            Config.desde((minimas + ("GEMINI_API_KEY" to "  "))::get)
+        }
+        assertTrue("GEMINI_API_KEY" in error.message!!)
+    }
+
+    @Test
+    fun rechazaUnPuertoNoValido() {
+        assertFailsWith<ConfigException> { Config.desde((minimas + ("PORT" to "abc"))::get) }
+    }
+
+    @Test
+    fun convierteLaUrlDeTigerAJdbc() {
+        val datos = Config.convertirDatabaseUrl("postgres://tsdbadmin:secreto@host.tsdb.cloud:34567/tsdb?sslmode=require")
+        assertEquals("jdbc:postgresql://host.tsdb.cloud:34567/tsdb?sslmode=require", datos.jdbcUrl)
+        assertEquals("tsdbadmin", datos.usuario)
+        assertEquals("secreto", datos.contrasena)
+        assertEquals("host.tsdb.cloud:34567", datos.destino)
+    }
+
+    @Test
+    fun decodificaUsuarioYContrasenaConCaracteresEspeciales() {
+        val datos = Config.convertirDatabaseUrl("postgresql://us%40er:p%40ss%3Aw%2Fo+rd%25@localhost:5432/db")
+        assertEquals("us@er", datos.usuario)
+        assertEquals("p@ss:w/o+rd%", datos.contrasena)
+    }
+
+    @Test
+    fun aceptaUnaArrobaSinCodificarEnLaContrasena() {
+        val datos = Config.convertirDatabaseUrl("postgres://yo:a@b@localhost:5432/db")
+        assertEquals("a@b", datos.contrasena)
+        assertEquals("jdbc:postgresql://localhost:5432/db", datos.jdbcUrl)
+    }
+
+    @Test
+    fun dejaTalCualUnaUrlJdbc() {
+        val datos = Config.convertirDatabaseUrl("jdbc:postgresql://localhost:5432/db")
+        assertEquals("jdbc:postgresql://localhost:5432/db", datos.jdbcUrl)
+        assertNull(datos.usuario)
+    }
+
+    @Test
+    fun rechazaOtrosEsquemas() {
+        assertFailsWith<ConfigException> { Config.convertirDatabaseUrl("mysql://a:b@localhost/db") }
+    }
+
+    @Test
+    fun noMuestraLaContrasenaAlConvertirseEnTexto() {
+        val config = Config.desde(minimas::get)
+        assertFalse("secreto" in config.toString())
+        assertFalse("clave-de-prueba" in config.toString())
+        assertFalse("secreto" in config.baseDeDatos.toString())
+    }
+}
