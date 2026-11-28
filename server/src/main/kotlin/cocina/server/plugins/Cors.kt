@@ -14,6 +14,7 @@ fun Application.configurarCors(clientUrl: String) {
     install(CORS) {
         allowHost(host, schemes = listOf(uri.scheme ?: "http"))
         allowHeader(HttpHeaders.ContentType)
+        allowHeader(HttpHeaders.Authorization) // la web manda el token: "Authorization: Bearer …"
         allowMethod(HttpMethod.Get)
         allowMethod(HttpMethod.Post)
         allowMethod(HttpMethod.Put)

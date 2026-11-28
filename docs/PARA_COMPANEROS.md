@@ -60,6 +60,10 @@ Copy-Item .env.example .env
 Abre `.env` y pega:
 - `GEMINI_API_KEY=` → tu clave de Gemini.
 - `DATABASE_URL=` → la cadena que te pasó Icayon.
+- `JWT_SECRET=` → una clave aleatoria tuya (no se comparte). Genérala en PowerShell y pégala:
+  ```powershell
+  $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+  ```
 
 Comprueba que git lo ignora (debe mostrar una línea con `.gitignore`):
 
@@ -104,6 +108,7 @@ Debe crearse el pull request y aparecer un checkpoint. Avisa al equipo y **cierr
 | `scripts/publicar.ps1 no se puede cargar… ejecución de scripts deshabilitada` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `Permission denied` al hacer push | No has aceptado la invitación de GitHub o falta `gh auth login` |
 | El script dice que hay un secreto | Busca la clave en tus cambios y cámbiala por `System.getenv("…")` |
+| El servidor dice `Faltan variables obligatorias: JWT_SECRET` o que es demasiado corta | Añade `JWT_SECRET` a tu `.env` (Paso 4) y vuelve a arrancar |
 | `entire checkpoint list` vacío | Comprueba que en `entire enable` marcaste el agente que estás usando |
 
 ## Prompt para pegar en tu agente de IA

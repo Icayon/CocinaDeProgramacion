@@ -165,7 +165,7 @@ cazuela, mesa) y `segundos` (entero mayor que 0) solo lo usa `esperar`.
 ## Base de datos (Tiger Data)
 
 ```sql
-students(id, name, teacher_id)
+usuarios(id uuid, nombre_usuario, nombre_visible, rol, hash_contrasena, auth0_sub, creado_en)  -- V2
 teacher_instructions(student_id, text, created_at)
 attempts(time, student_id, level_id, program jsonb, trace jsonb, success)   -- hypertable
 mistakes(time, student_id, level_id, error_type, concept,
@@ -174,6 +174,20 @@ hints(time, student_id, level_id, hint_level, text)                         -- h
 ```
 
 Las migraciones viven en `server/src/main/resources/db/migration` (Flyway).
+
+**Nombres en español** para tablas y columnas (`usuarios`, `intentos`, `fallos`, `pistas`…).
+Las tablas de arriba que aún están en inglés se renombrarán al crearlas. `usuarios` sustituye a
+`students`: guarda alumnos y profesores (columna `rol`); la relación profesor–alumno llegará más adelante.
+
+## Autenticación
+
+- **Dos formas de entrar que conviven** (D14): usuario y contraseña (login de prueba, tokens JWT HS256
+  firmados con `JWT_SECRET`) y, más adelante, **Auth0** (tokens RS256 validados con su JWKS).
+- Cada proveedor de Ktor (`"local"`, `"auth0"`) traduce su token al mismo `UsuarioAutenticado(id, rol)`.
+  Las rutas solo ven ese objeto: `conUsuario { … }` exige un token de cualquier proveedor y
+  `soloProfesor { … }` además el rol profesor (403 si no).
+- Un usuario de Auth0 se enlaza con su fila de `usuarios` por `auth0_sub`; uno local, por `hash_contrasena`.
+- Código: `server/src/main/kotlin/cocina/server/auth/`. Contrato para la web: [`API.md`](API.md).
 
 ## Gemini
 
@@ -186,8 +200,12 @@ Las migraciones viven en `server/src/main/resources/db/migration` (Flyway).
 
 ## API (borrador)
 
+Lo ya hecho, con el detalle de qué enviar y qué devuelve, está en [`API.md`](API.md).
+
 | Método | Ruta | Para qué |
 |---|---|---|
+| POST | `/api/auth/login` | Inicio de sesión con usuario y contraseña ✅ |
+| GET | `/api/auth/yo` | Datos del usuario del token ✅ |
 | GET | `/api/recetas` | Lista de recetas |
 | POST | `/api/intentos` | Guarda un intento y devuelve la validación |
 | POST | `/api/pistas` | Pide una pista para el último error |
