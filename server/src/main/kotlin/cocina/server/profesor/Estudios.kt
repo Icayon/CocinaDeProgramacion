@@ -79,7 +79,10 @@ class GeneradorEstudios(
             - Los pasos se cuentan desde 1 ("numeroDePaso").
             - Tipos de error: vaso_derramado (inclinó el vaso fuera de la cazuela), vaso_roto (soltó el vaso
               levantado), precondicion_no_cumplida (hizo algo sin lo que necesitaba antes),
-              objetivo_no_cumplido (terminó sin cumplir el objetivo), instruccion_desconocida.
+              objetivo_no_cumplido (terminó sin cumplir el objetivo, o sin usar la estructura que pide la misión),
+              instruccion_desconocida. En la cocina de la tortilla: lugar_equivocado (hizo algo lejos de su
+              sitio), manos_ocupadas, objeto_no_disponible, comida_quemada (se pasó de tiempo), tortilla_rota (le
+              dio la vuelta antes de cuajar) y bucle_sin_fin. "bloque" ("6.1") dice qué bloque falla.
 
             ESTILO: en español, claro y breve. "resumen": dos o tres frases. "dificultades", "fortalezas" y
             "recomendaciones": de 1 a 4 elementos cada una, una frase por elemento.
@@ -113,12 +116,22 @@ private val NOMBRE_DEL_ERROR = mapOf(
     "precondicion_no_cumplida" to "hace una instrucción sin lo que necesita antes",
     "objetivo_no_cumplido" to "termina sin cumplir el objetivo",
     "instruccion_desconocida" to "usa una instrucción que el robot no entiende",
+    "lugar_equivocado" to "hace una acción lejos de su sitio",
+    "manos_ocupadas" to "intenta coger algo con las manos ocupadas",
+    "objeto_no_disponible" to "usa algo que no tiene a mano",
+    "comida_quemada" to "deja que se queme la comida",
+    "tortilla_rota" to "da la vuelta a la tortilla antes de que cuaje",
+    "bucle_sin_fin" to "hace un bucle que no termina",
 )
 
 private val OPCION_POR_CONCEPTO = mapOf(
     "secuencia" to "Podrías pedirle que diga en voz alta el orden de los pasos antes de ejecutar el programa.",
     "precondiciones" to "Podrías preguntarle qué tiene que estar preparado antes de cada instrucción " +
         "(por ejemplo, antes de soltar o inclinar el vaso).",
+    "programa" to "Podrías pedirle que diga dónde está el cocinero antes de cada acción: hace las cosas justo donde está.",
+    "bucle" to "Podrías preguntarle cuándo tiene que parar de repetirse algo y qué condición lo dice.",
+    "condicion" to "Podrías pedirle que explique qué comprueba el cocinero antes de hacer algo y qué pasa si no se cumple.",
+    "funcion" to "Podrías pedirle que busque los trozos del programa que se repiten y les ponga un nombre.",
 )
 
 private fun veces(n: Int) = if (n == 1) "1 vez" else "$n veces"
@@ -133,7 +146,7 @@ fun estudioDeDatos(datos: AgregadosAlumno): ContenidoEstudio {
     }
     val dificultades = datos.porPaso.take(3).map { p ->
         val que = NOMBRE_DEL_ERROR[p.tipoError] ?: p.tipoError
-        val donde = p.numeroDePaso?.let { "en el paso $it" } ?: "al final"
+        val donde = p.bloque?.let { "en el bloque $it" } ?: p.numeroDePaso?.let { "en el paso $it" } ?: "al final"
         "${que.replaceFirstChar { it.uppercase() }} ${veces(p.veces)} $donde de «${titulos[p.recetaId] ?: p.recetaId}»."
     }
     val fortalezas = datos.porReceta.filter { it.resuelta }.map {
