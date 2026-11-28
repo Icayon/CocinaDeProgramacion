@@ -1,8 +1,15 @@
 package cocina.server
 
+import cocina.server.auth.Contrasenas
+import cocina.server.auth.TokensLocales
+import cocina.server.auth.configurarAutenticacion
 import cocina.server.plugins.configurarCors
 import cocina.server.plugins.configurarSerializacion
+import cocina.server.routes.DependenciasAuth
+import cocina.server.routes.rutasDeAuth
 import cocina.server.routes.rutasDeSalud
+import cocina.server.usuarios.RepositorioUsuariosExposed
+import cocina.server.usuarios.UsuariosDePrueba
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
@@ -29,13 +36,26 @@ fun main() {
     log.info("Configuración cargada: {}", config)
 
     val baseDeDatos = BaseDeDatos(config.baseDeDatos)
-    if (!baseDeDatos.migrar()) {
+    val migrado = baseDeDatos.migrar()
+    if (!migrado) {
         log.warn("El servidor arranca SIN las migraciones aplicadas (ver el aviso anterior). " +
             "Comprueba /api/health/db y reinicia el servidor cuando Tiger responda.")
     }
 
+    val auth = DependenciasAuth(
+        usuarios = RepositorioUsuariosExposed(baseDeDatos.database),
+        contrasenas = Contrasenas(),
+        tokens = TokensLocales(config.jwtSecret),
+        loginPruebaActivo = config.loginPruebaActivo,
+    )
+    if (config.loginPruebaActivo) {
+        log.warn("Login de prueba ACTIVO (LOGIN_PRUEBA_ACTIVO=true): sus contraseñas son públicas. " +
+            "Desactívalo en una demo abierta.")
+        crearUsuariosDePrueba(auth, migrado)
+    }
+
     val servidor = embeddedServer(Netty, port = config.puerto, host = "0.0.0.0") {
-        modulo(config.clientUrl, comprobarBaseDeDatos = baseDeDatos::comprobar)
+        modulo(config.clientUrl, auth, comprobarBaseDeDatos = baseDeDatos::comprobar)
     }
     Runtime.getRuntime().addShutdownHook(Thread { baseDeDatos.close() })
     try {
@@ -50,21 +70,46 @@ fun main() {
     Thread.currentThread().join()
 }
 
+private fun crearUsuariosDePrueba(auth: DependenciasAuth, migrado: Boolean) {
+    if (!migrado) {
+        log.warn("No se crean los usuarios de prueba porque las migraciones no se aplicaron.")
+        return
+    }
+    try {
+        val creados = UsuariosDePrueba.crear(auth.usuarios, auth.contrasenas)
+        log.info("Usuarios de prueba: {} creados, {} ya existían.", creados, UsuariosDePrueba.lista.size - creados)
+    } catch (e: Exception) {
+        log.warn("No se pudieron crear los usuarios de prueba: {}", e.message)
+    }
+}
+
 @Serializable
 data class RespuestaError(val error: String)
 
+/** La base de datos falló en mitad de una petición: se responde 503 en lugar de 500. */
+class BaseDeDatosNoDisponible(causa: Throwable) : RuntimeException(causa.message, causa)
+
 /** Módulo de Ktor. Recibe las dependencias para poder probarlo sin base de datos real. */
-fun Application.modulo(clientUrl: String, comprobarBaseDeDatos: () -> Unit) {
+fun Application.modulo(clientUrl: String, auth: DependenciasAuth, comprobarBaseDeDatos: () -> Unit) {
     configurarSerializacion()
     configurarCors(clientUrl)
     install(CallLogging)
     install(StatusPages) {
+        exception<BaseDeDatosNoDisponible> { call, causa ->
+            log.warn("La base de datos no responde: {}", causa.message)
+            call.respond(
+                HttpStatusCode.ServiceUnavailable,
+                RespuestaError("La base de datos no responde. Inténtalo de nuevo en unos segundos."),
+            )
+        }
         exception<Throwable> { call, causa ->
             log.error("Error no controlado", causa)
             call.respond(HttpStatusCode.InternalServerError, RespuestaError("Error interno del servidor"))
         }
     }
+    configurarAutenticacion(auth.tokens)
     routing {
         rutasDeSalud(comprobarBaseDeDatos)
+        rutasDeAuth(auth)
     }
 }

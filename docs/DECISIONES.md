@@ -70,3 +70,19 @@ y se suben al repositorio con cada checkpoint.
 **Cómo:** regla de redacción de Entire en `.entire/settings.json` que sustituye cualquier correo por
 `REDACTED`. Es genérica para no publicar el correo de nadie en la propia regla.
 **Límite:** la redacción de Entire es "best effort"; las claves siguen fuera de los prompts (D9).
+
+### D14 · Inicio de sesión local con JWT, preparado para Auth0 — 2026-11-28
+**Decisión de Ivan.** Mientras no hay Auth0, se entra con usuario y contraseña (usuarios de prueba,
+`docs/USUARIOS_PRUEBA.md`). Auth0 se añadirá después sin cambiar las rutas.
+**Cómo:**
+- Tabla `usuarios` con `hash_contrasena` (bcrypt, nulo para usuarios de Auth0) y `auth0_sub` (único, nulo por ahora).
+- El servidor firma sus propios JWT (HS256, `JWT_SECRET`, 8 horas). Ktor tiene un proveedor `"local"`;
+  Auth0 será un segundo proveedor `"auth0"`. Los dos producen el mismo `UsuarioAutenticado(id, rol)`,
+  y las rutas usan `conUsuario { … }` / `soloProfesor { … }`, que aceptan cualquiera de los dos.
+- Los usuarios de prueba se crean **al arrancar** (no en una migración) y solo si `LOGIN_PRUEBA_ACTIVO=true`.
+  Con `false`, `POST /api/auth/login` no existe.
+- Tablas y columnas con **nombres en español**, también para las futuras (`intentos`, `fallos`, `pistas`…).
+**Motivo:** poder probar ya con roles reales; que una base de datos de producción no tenga nunca
+usuarios con contraseñas públicas; y que Auth0 sea un añadido, no una reescritura.
+**Coste asumido:** `JWT_SECRET` es obligatoria (cada uno la añade a su `.env`). Un token no se puede
+anular antes de que caduque, salvo borrando el usuario (`/api/auth/yo` comprueba que sigue existiendo).

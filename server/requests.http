@@ -26,3 +26,80 @@ Accept: application/json
 ### CORS: la web de Vite está permitida (debe devolver Access-Control-Allow-Origin)
 GET {{host}}/api/health
 Origin: http://localhost:5173
+
+### ═══════════════ Inicio de sesión (usuarios de docs/USUARIOS_PRUEBA.md) ═══════════════
+
+### Login del profesor (guarda el token en {{token_profe}})
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "profe",
+  "contrasena": "Cocina-Profe-2026"
+}
+
+> {%
+    client.test("login correcto", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.usuario.rol === "profesor", "rol " + response.body.usuario.rol);
+    });
+    client.global.set("token_profe", response.body.token);
+%}
+
+### Login de una alumna (guarda el token en {{token_alumno}})
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "ana",
+  "contrasena": "Cocina-Alumno-2026"
+}
+
+> {%
+    client.test("login correcto", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.usuario.rol === "alumno", "rol " + response.body.usuario.rol);
+    });
+    client.global.set("token_alumno", response.body.token);
+%}
+
+### ¿Quién soy? (con el token del profesor; haz antes su login)
+GET {{host}}/api/auth/yo
+Authorization: Bearer {{token_profe}}
+
+> {%
+    client.test("devuelve el usuario del token", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.usuario === "profe", "body " + JSON.stringify(response.body));
+    });
+%}
+
+### ¿Quién soy? (con el token de la alumna)
+GET {{host}}/api/auth/yo
+Authorization: Bearer {{token_alumno}}
+
+### Contraseña incorrecta → 401 con mensaje genérico
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "ana",
+  "contrasena": "no-es-esta"
+}
+
+> {%
+    client.test("401", () => {
+        client.assert(response.status === 401, "status " + response.status);
+        client.assert(response.body.error === "Usuario o contraseña incorrectos", JSON.stringify(response.body));
+    });
+%}
+
+### Token inventado → 401
+GET {{host}}/api/auth/yo
+Authorization: Bearer esto.no.vale
+
+> {%
+    client.test("401", () => {
+        client.assert(response.status === 401, "status " + response.status);
+    });
+%}

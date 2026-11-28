@@ -3,6 +3,41 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — rama `feat/usuarios-prueba`
+
+### Añadido
+- **Inicio de sesión con usuario y contraseña**, preparado para añadir Auth0 después (decisión D14).
+  - `POST /api/auth/login` `{usuario, contrasena}` → token JWT (HS256, 8 horas) + datos del usuario.
+    Credenciales incorrectas: 401 con el mismo mensaje exista o no el usuario, y con el mismo tiempo de
+    respuesta (bcrypt contra un hash ficticio). 400 si falta algún campo, 503 si la base de datos no responde.
+  - `GET /api/auth/yo` → datos del usuario del token, leídos de la base de datos (un usuario borrado
+    deja de entrar aunque su token no haya caducado).
+  - Plugin Authentication de Ktor con el proveedor JWT `"local"`. Las rutas usan `conUsuario { … }`
+    y `soloProfesor { … }` (401 sin token válido, 403 con otro rol); para Auth0 basta con registrar
+    un proveedor `"auth0"` y añadirlo a la lista, sin tocar las rutas.
+- **Migración V2** `usuarios`: `id` uuid, `nombre_usuario` único, `nombre_visible`, `rol`
+  (`alumno`/`profesor`), `hash_contrasena` (nulo para Auth0), `auth0_sub` único, `creado_en`, y una
+  restricción que exige al menos una forma de entrar. Aplicada en Tiger (`cocina-de-programacion`).
+- **Usuarios de prueba** (1 profesor y 3 alumnos), creados al arrancar si `LOGIN_PRUEBA_ACTIVO=true`,
+  con bcrypt coste 12. Solo se crean los que faltan. Creados en Tiger y comprobado que solo hay hashes.
+- Variables nuevas: `JWT_SECRET` (**obligatoria**, mínimo 32 caracteres; el servidor no arranca sin ella)
+  y `LOGIN_PRUEBA_ACTIVO` (`true` por defecto; con `false` el login no existe y no se crean usuarios).
+- Dependencias: `ktor-server-auth` y `ktor-server-auth-jwt` 3.6.2, `at.favre.lib:bcrypt` 0.10.2.
+- Tests: 18 de autenticación (login correcto y fallido, token inválido, caducado o de otra clave,
+  usuario borrado, rutas de profesor, CORS, bcrypt) y 2 más de configuración. 35 en total en `server`.
+- `server/requests.http`: login de profesor y alumna (guardan el token), `/yo`, contraseña mala y token falso.
+- `docs/API.md`: contrato de la API para la web. `docs/USUARIOS_PRUEBA.md`: usuarios y contraseñas.
+
+### Cambiado
+- CORS permite la cabecera `Authorization`, para que la web pueda mandar el token.
+- `docs/ARQUITECTURA.md`: `usuarios` sustituye a `students`, nueva sección "Autenticación",
+  nombres de tablas en español a partir de ahora y rutas de `auth` en la tabla de la API.
+- `docs/PARA_COMPANEROS.md`: cómo generar `JWT_SECRET` y qué hacer si falta. `README.md`: enlaces a los nuevos documentos.
+
+### Notas
+- Cada uno tiene que añadir `JWT_SECRET` (y opcionalmente `LOGIN_PRUEBA_ACTIVO`) a su `.env`.
+- Las contraseñas de prueba son públicas: en una demo abierta, `LOGIN_PRUEBA_ACTIVO=false`.
+
 ## 2026-11-28 · Ivan + Claude Code — rama `chore/puerto-8081`
 
 ### Cambiado
