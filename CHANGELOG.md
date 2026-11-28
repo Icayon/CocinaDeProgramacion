@@ -3,6 +3,39 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — rama `chore/puerto-8081`
+
+### Cambiado
+- Puerto por defecto del servidor: de **8080 a 8081**, porque en el equipo de Ivan el 8080 lo ocupa
+  un servicio de Windows.
+  - `Config.kt`: `PORT` vale `8081` si no está definido (y su test en `ConfigTest.kt`).
+  - `.env.example`: `PORT=8081` y `VITE_API_URL=http://localhost:8081`.
+  - `server/http-client.env.json`: `host` pasa a `http://localhost:8081`.
+- Quien ya tenga su `.env` tiene que cambiar esas dos líneas a mano (el `.env` no se sube).
+- Comprobado: tests de `server` y `shared` en verde y servidor arrancado en el 8081
+  (`/api/health` → ok, `/api/health/db` → up contra Tiger).
+- `scripts/publicar.ps1`: al abrir o actualizar el pull request muestra solo su enlace
+  (antes enseñaba un texto de ayuda que `gh` añade a su salida).
+- **Entire solo graba las sesiones de Claude lanzadas desde JetBrains Air** (decisión D12):
+  - `.claude/settings.json`: los 10 hooks de Entire empiezan con
+    `if [ "$CLAUDE_CODE_ENTRYPOINT" = "claude-desktop" ]; then exit 0; fi;`, así que las sesiones
+    de la app de escritorio de Claude (revisión y apoyo) no se graban.
+  - Las sesiones de Air no se grababan porque sus hooks usan `sh` y IntelliJ no lo encontraba:
+    en el equipo de Ivan se añadió `C:\Program Files\Git\bin` al PATH del usuario.
+  - Probado con una sesión simulada: con origen `cli` (Air) Entire la enlaza al siguiente commit;
+    con origen `claude-desktop` se ignora.
+  - Efecto secundario: `entire status` ya no lista "Claude Code" entre los agentes, porque busca los
+    hooks con su texto original. Es esperable; los hooks siguen funcionando.
+- **Entire tapa los correos electrónicos** de las sesiones antes de guardarlas: regla
+  `redaction.custom_redactions.correo_electronico` en `.entire/settings.json`. Cualquier correo pasa a
+  `REDACTED` (Entire no permite elegir otro texto). Es una regla genérica: no contiene el correo de nadie.
+- Limpieza del historial de Entire:
+  - Borrados los 3 checkpoints que había grabado la sesión de la app de escritorio (commits `0df2691`,
+    `aea09ff` y `e0e4023`); esos commits conservan su línea `Entire-Checkpoint`, que ya no apunta a nada.
+  - Adjuntadas con `entire session attach` las 2 sesiones de Claude en Air que no se habían grabado:
+    la del esqueleto, enlazada al merge del pull request #1 (`d168837`), y la del puerto, enlazada a
+    `99b16f9`. Comprobado en los checkpoints subidos: ningún correo, 57 datos tapados en el primero.
+
 ## 2026-11-28 (noche) · Ivan + Claude Code — rama `feat/backend-esqueleto`
 
 ### Añadido

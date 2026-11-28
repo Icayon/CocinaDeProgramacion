@@ -64,7 +64,7 @@ class Config(
                 )
             }
 
-            val puertoTexto = valor("PORT") ?: "8080"
+            val puertoTexto = valor("PORT") ?: "8081"
             val puerto = puertoTexto.toIntOrNull()?.takeIf { it in 1..65535 }
                 ?: throw ConfigException("PORT debe ser un número entre 1 y 65535 (ahora vale \"$puertoTexto\").")
 

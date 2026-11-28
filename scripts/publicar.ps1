@@ -186,12 +186,14 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
   Write-Aviso "GitHub CLI (gh) no está instalado: abre el pull request en la web de GitHub."
   exit 0
 }
-$pr = (& gh pr view $rama --json url --jq .url 2>$null)
+# gh puede añadir textos de ayuda a su salida: nos quedamos solo con el enlace del pull request.
+function Get-UrlPr($texto) { ($texto | Select-String -Pattern 'https://github\.com/\S+/pull/\d+' -AllMatches | Select-Object -First 1).Matches.Value | Select-Object -First 1 }
+$pr = Get-UrlPr (& gh pr view $rama --json url --jq .url 2>$null)
 if ($LASTEXITCODE -eq 0 -and $pr) {
   Write-Ok "Pull request actualizado: $pr"
 } else {
   Write-Paso "Abriendo pull request hacia main"
   $out = & gh pr create --base main --head $rama --title $Mensaje --body "Cambios descritos en CHANGELOG.md.`n`nSesiones de IA: ver checkpoints de Entire de esta rama." 2>&1 | ForEach-Object { "$_" }
   if ($LASTEXITCODE -ne 0) { Write-Aviso "No se pudo abrir el pull request:`n$($out -join "`n")" }
-  else { Write-Ok "Pull request: $($out | Select-Object -Last 1)" }
+  else { Write-Ok "Pull request: $(Get-UrlPr $out)" }
 }

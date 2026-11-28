@@ -44,6 +44,13 @@ entire enable
 En `entire enable` marca el agente de IA que vas a usar. Hay que hacerlo en cada ordenador
 porque los hooks de git son locales.
 
+**Importante:**
+- **No marques Claude Code**: sus hooks ya están en el repositorio, con un filtro para que Entire grabe
+  solo las sesiones lanzadas desde JetBrains Air (decisión D12 en `docs/DECISIONES.md`). Si lo marcas,
+  Entire los añadiría otra vez sin el filtro. Que `entire status` no muestre Claude Code es normal.
+- Los hooks usan `sh`: comprueba que `C:\Program Files\Git\bin` está en tu PATH
+  (`Get-Command sh` debe encontrarlo). Si no, añádelo y reinicia IntelliJ.
+
 ## Paso 4 · Crear tu `.env`
 
 ```powershell
