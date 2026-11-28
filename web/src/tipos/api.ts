@@ -109,3 +109,92 @@ export interface ErrorApi {
   error: string;
   campo?: string;
 }
+
+export interface InstruccionProfesor {
+  texto: string;
+  creadoEn: string;
+}
+
+export interface AlumnoResumen {
+  id: string;
+  usuario: string;
+  nombre: string;
+  intentos: number;
+  fallos: number;
+  recetasResueltas: number;
+  ultimoIntento?: string;
+  instruccion?: InstruccionProfesor;
+}
+
+export interface IntentoAlumno {
+  id: string;
+  recetaId: string;
+  exito: boolean;
+  creadoEn: string;
+  programa: Programa;
+  traza: Traza;
+}
+
+export interface FalloAlumno {
+  intentoId: string;
+  recetaId: string;
+  tipo: string;
+  paso?: number;
+  bloque?: string;
+  mensaje: string;
+  concepto?: string;
+  creadoEn: string;
+}
+
+export interface PistaAlumno {
+  recetaId: string;
+  intentoId: string;
+  nivel: number;
+  pista: string;
+  concepto?: string;
+  origen: string;
+  creadoEn: string;
+}
+
+export interface EstudioAlumno {
+  id: string;
+  origen: 'gemini' | 'datos';
+  resumen: string;
+  dificultades: string[];
+  fortalezas: string[];
+  recomendaciones: string[];
+  creadoEn: string;
+}
+
+export interface DetalleAlumno {
+  alumno: Usuario;
+  instruccion?: InstruccionProfesor;
+  intentos: IntentoAlumno[];
+  fallos: FalloAlumno[];
+  pistas: PistaAlumno[];
+  estudios: EstudioAlumno[];
+  resumen: Record<string, unknown>;
+}
+
+export interface FalloRepetido {
+  tipo: string;
+  paso: number;
+  bloque?: string;
+  mensaje: string;
+  alumnos: number;
+  veces: number;
+}
+
+export interface RecetaClase {
+  recetaId: string;
+  titulo: string;
+  alumnosQueLaIntentan: number;
+  alumnosQueLaResuelven: number;
+  fallosMasRepetidos: FalloRepetido[];
+}
+
+export interface ClaseResumen {
+  alumnos: number;
+  recetas: RecetaClase[];
+}
+

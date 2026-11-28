@@ -3,6 +3,12 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Antigravity (Gemini) — PR 3 de `web/`: sala del profesorado (`profesor.html`) y repetición 3D de intentos
+
+### Añadido / Cambiado
+- `profesor.html` + `web/src/paginas/profesor.ts` + `web/src/api/profesor.ts`: panel del profesorado con el estilo de `prototipos/cocina-palabras/profesor.html` conectado a `GET /api/profesor/clase`, `GET /api/profesor/alumnos`, `GET /api/profesor/alumnos/{id}`, `PUT .../instrucciones` y `POST .../estudio` (mostrando recomendaciones como opciones para el profesor). Clases y niveles adaptados se mantienen marcados como `Datos de ejemplo`.
+- `web/src/paginas/juego.ts`: soporte de repetición en la escena 3D (`?replay=1`) para reproducir cualquier intento guardado desde el detalle del alumno.
+
 ## 2026-11-29 · Antigravity (Gemini) — PR 2 de `web/`: el juego 3D (`index.html`), selector Auth0 en `login.html` y `alumno.html` completo
 
 ### Añadido / Cambiado

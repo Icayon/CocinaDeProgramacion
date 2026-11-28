@@ -1157,6 +1157,40 @@ async function iniciar(): Promise<void> {
     $('#chat-min').textContent = min ? '+' : '–';
     $('#chat-min').setAttribute('aria-expanded', String(!min));
   });
+
+  if (qs.get('replay') === '1') {
+    const rawReplay = sessionStorage.getItem('cocina.replay');
+    if (rawReplay) {
+      try {
+        const rep = JSON.parse(rawReplay) as { recetaId?: string; programa?: Programa; traza?: Traza; alumno?: string };
+        if (rep.recetaId === receta.id && rep.programa && rep.traza) {
+          editor.establecerPrograma(rep.programa);
+          chefSay(`Repitiendo intento guardado de ${rep.alumno || 'alumno'}.`, 'intro');
+          void (async () => {
+            ejecutando = true;
+            btnEjecutar.disabled = true;
+            btnRestaurar.disabled = true;
+            aplicarEstadoInicial();
+            for (const paso of rep.traza!.pasos) {
+              await animarPaso(paso);
+            }
+            if (!rep.traza!.objetivoCumplido && rep.traza!.error) {
+              if (rep.traza!.error.ruta) editor.resaltarRuta(rep.traza!.error.ruta, true);
+              chefSay(rep.traza!.error.mensaje, 'err');
+            } else if (rep.traza!.objetivoCumplido) {
+              pintarTicket(true);
+              chefSay('El intento guardado completó la misión.', 'ok');
+            }
+            ejecutando = false;
+            btnEjecutar.disabled = false;
+            btnRestaurar.disabled = false;
+          })();
+        }
+      } catch {
+        // ignorar replay inválido
+      }
+    }
+  }
 }
 
 void iniciar();
