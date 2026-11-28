@@ -1,0 +1,68 @@
+<pasted_content id="6774">
+Lee docs/ARQUITECTURA.md, docs/API.md, docs/DECISIONES.md y el código de
+server/ (sobre todo auth/, usuarios/, routes/AuthRoutes.kt, Config.kt y los
+tests de autenticación) antes de empezar.
+
+TAREA: registro de usuarios desde la pantalla de login, para alumnos y
+profesores. Es una DEMO para hacer pruebas: el registro es abierto y el
+profesor NO necesita ningún código. Sencillo antes que completo. Más
+adelante Auth0 sustituirá este registro, así que el diseño debe seguir
+permitiendo que convivan los dos.
+
+1. POST /api/auth/registro {usuario, nombre, contrasena, rol}
+   - Valida: usuario único (3-30 caracteres: letras, números y guion bajo,
+     se guarda en minúsculas), nombre visible de 1 a 40 caracteres,
+     contraseña de 8 a 72 bytes (límite de bcrypt), rol "alumno" o "profesor".
+   - Contraseña guardada solo con bcrypt, como ahora. Crea el usuario y
+     devuelve lo mismo que el login: {token, caducaEn, usuario}, para que
+     entre directamente.
+   - Errores: 400 datos no válidos (dime qué campo), 409 usuario ya existe,
+     403 si el rol es profesor y el registro de profesores está cerrado,
+     429 demasiados intentos, 503 base de datos caída.
+2. Interruptores en la configuración y en .env.example:
+   - REGISTRO_ACTIVO (true por defecto): con false la ruta no existe (404).
+   - REGISTRO_PROFESOR_ACTIVO (true por defecto): con false solo se pueden
+     registrar alumnos (403 al intentarlo como profesor).
+   - Al arrancar, un WARN en el log si el registro de profesores está
+     abierto, avisando de que cualquiera puede verlo todo como profesor
+     (igual que ya se avisa del login de prueba).
+3. Límite de intentos por dirección IP, por ejemplo 10 registros por 15
+   minutos, en memoria. Configurable y desactivable en los tests.
+4. Que el resto del sistema funcione con alumnos nuevos sin actividad:
+   comprueba que GET /api/profesor/alumnos, el detalle, el estudio (con cero
+   intentos devuelve el 409 que ya existe) y GET /api/profesor/clase no
+   fallan con ellos, y que los datos de demo no se tocan.
+5. Tests: registro de alumno y de profesor, usuario duplicado (también con
+   otras mayúsculas), contraseña corta, rol inválido, nombre de usuario con
+   caracteres raros, REGISTRO_ACTIVO=false, REGISTRO_PROFESOR_ACTIVO=false,
+   límite de intentos, que el token del nuevo usuario sirve en /api/auth/yo
+   y que un alumno recién registrado no entra en rutas de profesor.
+6. server/requests.http con ejemplos, docs/API.md con la ruta completa y
+   una nota para la web ("pantalla de login con pestaña Registrarse y
+   elección de rol"), y docs/USUARIOS_PRUEBA.md con cómo se usa.
+7. Decisión nueva en docs/DECISIONES.md (la siguiente libre): registro
+   abierto solo para la demo, con interruptores para cerrarlo, y temporal
+   hasta Auth0.
+
+REGLAS:
+- Primero dime el plan en 10-15 líneas y espera mi "ok".
+- Nombres en español. No abras ni muestres el .env.
+- Al terminar: todos los tests en verde (shared y server), prueba contra
+  Tiger (DEV) registrando un alumno y un profesor, y borra después esos
+  usuarios de prueba; CHANGELOG.md y fila en docs/AGENTES.md.
+- No hagas commit: lo hago yo.
+</pasted_content id="6774">
+
+---
+
+ok
+
+---
+
+<task-notification>
+<task-id>bgfbkrxv1</task-id>
+<tool-use-id>toolu_01JgerhrRN74MP4V1yhzgkCb</tool-use-id>
+<output-file>C:\Users\kaosd\AppData\Local\Temp\claude\6880dc03cde8581b\13be6af6-f476-4778-8e9e-2334d1c5d8a2\tasks\bgfbkrxv1.output</output-file>
+<status>failed</status>
+<summary>Background command "cd /c/Hack/CocinaDeProgramacion; ./gradlew :server:run --console=plain &gt; "C:/Users/kaosd/AppData/Local/Temp/claude/6880dc03cde8581b/13be6af6-f476-4778-8e9e-2334d1c5d8a2/scratchpad/servidor.log" 2&gt;&amp;1" failed with exit code 1</summary>
+</task-notification>

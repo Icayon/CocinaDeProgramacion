@@ -1,0 +1,70 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8J5XTX9YTC77RR3H1PDDCSJ",
+  "session_id": "13be6af6-f476-4778-8e9e-2334d1c5d8a2",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-28T22:55:31.652506Z",
+  "branch": "feat/fase7-registro",
+  "checkpoints_count": 2,
+  "save_step_count": 1,
+  "files_touched": [
+    ".env.example",
+    "CHANGELOG.md",
+    "docs/AGENTES.md",
+    "docs/API.md",
+    "docs/DECISIONES.md",
+    "docs/USUARIOS_PRUEBA.md",
+    "levels/tortilla_1_secuencia.json",
+    "levels/tortilla_2_programa.json",
+    "levels/tortilla_3_bucles.json",
+    "levels/tortilla_4_condiciones.json",
+    "levels/tortilla_5_funciones.json",
+    "server/requests.http",
+    "server/src/main/kotlin/cocina/server/Application.kt",
+    "server/src/main/kotlin/cocina/server/Config.kt",
+    "server/src/main/kotlin/cocina/server/routes/AuthRoutes.kt",
+    "server/src/test/kotlin/cocina/server/AuthRoutesTest.kt",
+    "server/src/test/kotlin/cocina/server/ConfigTest.kt",
+    "server/src/test/kotlin/cocina/server/Fixtures.kt",
+    "server/src/test/kotlin/cocina/server/RecetasTest.kt"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "995ad7ad6f85",
+  "checkpoint_transcript_start": 1729,
+  "transcript_lines_at_start": 1729,
+  "compact_transcript_start": 123,
+  "token_usage": {
+    "input_tokens": 120,
+    "cache_creation_tokens": 151189,
+    "cache_read_tokens": 8211423,
+    "output_tokens": 48868,
+    "api_call_count": 58
+  },
+  "session_token_usage": {
+    "input_tokens": 360,
+    "cache_creation_tokens": 936552,
+    "cache_read_tokens": 42318919,
+    "output_tokens": 254145,
+    "api_call_count": 172
+  },
+  "redaction": {
+    "replacements": 123,
+    "layers": {
+      "betterleaks": 48,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 29,
+      "credentialed_uri": 17,
+      "custom": 1,
+      "entropy": 34,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    },
+    "custom_rules_active": 1
+  },
+  "session_metrics": {
+    "turn_count": 6
+  }
+}

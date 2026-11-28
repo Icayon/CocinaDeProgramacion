@@ -1,0 +1,60 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8J5XTX9YTC77RR3H1PDDCSJ",
+  "strategy": "manual-commit",
+  "branch": "feat/fase7-registro",
+  "checkpoints_count": 2,
+  "files_touched": [
+    ".env.example",
+    "CHANGELOG.md",
+    "docs/AGENTES.md",
+    "docs/API.md",
+    "docs/DECISIONES.md",
+    "docs/USUARIOS_PRUEBA.md",
+    "levels/tortilla_1_secuencia.json",
+    "levels/tortilla_2_programa.json",
+    "levels/tortilla_3_bucles.json",
+    "levels/tortilla_4_condiciones.json",
+    "levels/tortilla_5_funciones.json",
+    "server/requests.http",
+    "server/src/main/kotlin/cocina/server/Application.kt",
+    "server/src/main/kotlin/cocina/server/Config.kt",
+    "server/src/main/kotlin/cocina/server/routes/AuthRoutes.kt",
+    "server/src/test/kotlin/cocina/server/AuthRoutesTest.kt",
+    "server/src/test/kotlin/cocina/server/ConfigTest.kt",
+    "server/src/test/kotlin/cocina/server/Fixtures.kt",
+    "server/src/test/kotlin/cocina/server/RecetasTest.kt"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 120,
+    "cache_creation_tokens": 151189,
+    "cache_read_tokens": 8211423,
+    "output_tokens": 48868,
+    "api_call_count": 58
+  },
+  "redaction": {
+    "replacements": 123,
+    "layers": {
+      "betterleaks": 48,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 29,
+      "credentialed_uri": 17,
+      "custom": 1,
+      "entropy": 34,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    },
+    "custom_rules_active": 1
+  }
+}
