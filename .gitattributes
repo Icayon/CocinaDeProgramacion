@@ -1,0 +1,18 @@
+# Saltos de línea iguales para todo el equipo (Windows, Mac, Linux y el servidor)
+* text=auto eol=lf
+
+# Scripts de Windows
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Script de Gradle para Linux/Mac (el servidor de la demo)
+gradlew text eol=lf
+
+# Binarios
+*.jar binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.riv binary
+*.wasm binary

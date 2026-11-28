@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────
+#  Secretos — NUNCA se suben
+# ─────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Configuración local de Entire (cada clon tiene la suya)
+.entire/settings.local.json
+
+# ─────────────────────────────────────────────
+#  Kotlin / Gradle
+# ─────────────────────────────────────────────
+.gradle/
+.kotlin/
+build/
+out/
+local.properties
+!gradle/wrapper/gradle-wrapper.jar
+*.class
+hs_err_pid*
+
+# Kotlin/JS (simulador compilado a JavaScript)
+kotlin-js-store/.cache/
+
+# ─────────────────────────────────────────────
+#  Web: Node / Vite / TypeScript / Three.js
+# ─────────────────────────────────────────────
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+.cache/
+
+# Informes de Qodana / Kover generados en local
+.qodana/
+coverage/
+
+# ─────────────────────────────────────────────
+#  Logs
+# ─────────────────────────────────────────────
+logs/
+*.log
+
+# ─────────────────────────────────────────────
+#  Editores (JetBrains, VS Code)
+# ─────────────────────────────────────────────
+# Se comparten los estilos de código y las configuraciones de ejecución;
+# lo personal de cada IDE se queda fuera.
+.idea/*
+!.idea/codeStyles/
+!.idea/runConfigurations/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+
+# ─────────────────────────────────────────────
+#  Sistema operativo
+# ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
