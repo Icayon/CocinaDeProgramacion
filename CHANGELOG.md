@@ -21,6 +21,30 @@ Formato: fecha · autor · qué cambió y por qué.
   - `HISTORIAL.md`: cada pedido y lo que se hizo, versión a versión.
 - Los dos commits que se hicieron mientras se creaba el prototipo se conservan en la rama, con su
   fecha original.
+- **Funciones con un botón**: junto a cada orden que sale bien aparece «Guardar»; con un nombre pasa
+  a «Mis recetas» (botón que la repite entera, o escribir su nombre). Se conservan entre partidas.
+- **Deshacer** (botón, Ctrl+Z o «deshaz»): vuelve al estado de antes de la última orden, hasta 30
+  órdenes atrás; las deshechas salen tachadas.
+- **24 trucos** con animación y frases propias (voltereta, moonwalk, pollo, robot, desmayo, cohete…),
+  «hazme reír» para uno al azar y logros por coleccionarlos. Acción `truco` y lista `trucos` en
+  `acciones.json`.
+
+### Cambiado
+- **Nivel 5 (funciones)**: en vez de escribir «aprende nombre: …», hay dos comensales (Ana y Luis).
+  Se sirve la ración de Ana, se guarda esa orden con «Guardar» y se reutiliza para Luis. Para ello
+  hay dos platos y la tortilla se reparte en dos raciones. El usuario veía el «aprende …» poco intuitivo.
+- Coger algo que ya se tiene en la mano ya no cuenta como error.
+- **Cocinero literal**: las acciones ya no caminan solas hasta su sitio. Cada orden ocurre donde está
+  el cocinero; si no es el sitio, responde «Aquí no hay huevos», «Aquí no está la sartén»… y el chef
+  dice dónde está. Coger necesita las manos libres. Las instrucciones de los niveles incluyen los
+  movimientos («ve a la despensa, coge las patatas, ve a la encimera, córtalas»).
+- Echar algo lejos del fogón lo tira al suelo: charcos de aceite o huevo visibles («limpia el suelo»)
+  y patatas que se pueden recoger. Dejar sin mueble delante deja en el suelo.
+- La nevera se abre y se cierra a mano y se queda abierta si no se cierra (paso nuevo en el nivel 1
+  y aviso del chef). Acciones nuevas en `acciones.json`: `abrir`, `cerrar`, `limpiar`, `volver`.
+  No entiende «ahí» ni «llevar» y explica por qué.
+- Chef Bigotes lleva el logo de JetBrains en la barriga.
+- Deshacer también recupera la nevera, los charcos y lo que había en el suelo.
 
 ## 2026-11-28 · Ivan + Claude Code — rama `feat/fase1-simulador`
 

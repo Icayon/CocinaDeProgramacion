@@ -4,7 +4,7 @@
   "chef": {
     "nombre": "Chef Bigotes",
     "saludo": "¡Hola! Soy el Chef Bigotes. Cocinar es como programar: una receta es un programa y tú le das las instrucciones al cocinero. Yo te ayudo en cada nivel. Si te atascas, escribe «pista».",
-    "no_entiendo": "No he entendido «{texto}». Prueba a empezar con un verbo de cocina: «coge», «corta», «bate», «enciende», «echa»… Escribe «ayuda» para ver ejemplos.",
+    "no_entiendo": "No he entendido «{texto}». Prueba a empezar con un verbo: «ve a…», «coge», «deja», «corta», «bate», «abre», «enciende», «echa»… Escribe «ayuda» para ver ejemplos.",
     "bloqueado": "¡Quieto ahí! «{paso}» es del nivel {nivel} ({concepto}). Ahora estamos con: {actual}.",
     "inactivo": "¿Te ayudo? {pista}",
     "final": "¡Tortilla servida y lección aprendida! Has usado secuencias, programas, bucles, condiciones y funciones: las piezas básicas de cualquier programa."
@@ -14,14 +14,15 @@
       "id": 1,
       "concepto": "Secuencia",
       "titulo": "Paso a paso",
-      "explicacion": "Un programa es una lista de instrucciones que se siguen una detrás de otra, en orden. Igual que una receta: primero se corta y luego se fríe. Si cambias el orden, el resultado cambia.",
+      "explicacion": "Un programa es una lista de instrucciones que se siguen una detrás de otra, en orden. Y el cocinero es como un ordenador: muy literal. Solo hace lo que le dices y donde está; no va solo a ningún sitio. Para coger los huevos primero hay que decirle «ve a la nevera», luego «abre la nevera» y luego «coge los huevos». Si se te olvida un paso, te lo dirá.",
       "analogia": "Receta = programa · Paso = instrucción",
       "pasos": [
-        { "id": "corta", "t": "Cortar patatas", "h": "«coge las patatas» y luego «córtalas»" },
-        { "id": "bate",  "t": "Batir huevos",   "h": "«bate los huevos»" }
+        { "id": "corta",  "t": "Cortar patatas",   "h": "«ve a la despensa», «coge las patatas», «ve a la encimera», «córtalas»" },
+        { "id": "bate",   "t": "Batir huevos",     "h": "«ve a la nevera», «ábrela», «coge los huevos», «ve a la encimera», «bátelos»" },
+        { "id": "nevera", "t": "Cerrar la nevera", "h": "junto a la nevera: «ciérrala» (si no, se queda abierta)" }
       ],
       "reto": { "tipo": "ninguno" },
-      "fin": "¡Muy bien! Has dado instrucciones una a una y en orden. Eso es una secuencia, la base de todo programa."
+      "fin": "¡Muy bien! Has dado instrucciones una a una, en orden y sin saltarte ninguna, ni siquiera ir de un sitio a otro. Eso es una secuencia, la base de todo programa."
     },
     {
       "id": 2,
@@ -30,10 +31,10 @@
       "explicacion": "Puedes escribir varias instrucciones en un solo mensaje, separadas por comas, «y» o «luego». El cocinero las ejecuta de izquierda a derecha, igual que un ordenador ejecuta un programa de arriba abajo.",
       "analogia": "Mensaje con varias órdenes = programa completo",
       "pasos": [
-        { "id": "fuego",  "t": "Encender fuego",     "h": "«enciende el fuego»" },
-        { "id": "aceite", "t": "Aceite a la sartén", "h": "«coge el aceite y echa aceite»" }
+        { "id": "fuego",  "t": "Encender fuego",     "h": "«ve al fogón y enciende el fuego»" },
+        { "id": "aceite", "t": "Aceite a la sartén", "h": "«ve a la despensa, coge el aceite, ve al fogón y échalo»" }
       ],
-      "reto": { "tipo": "frase", "minimo": 3, "texto": "3 órdenes en un mensaje", "ejemplo": "«enciende el fuego, coge el aceite y echa aceite»" },
+      "reto": { "tipo": "frase", "minimo": 3, "texto": "3 órdenes en un mensaje", "ejemplo": "«ve a la despensa, coge el aceite, ve al fogón y échalo»" },
       "fin": "¡Eso es un programa! Varias instrucciones escritas juntas que se ejecutan en orden, sin que tengas que esperar entre una y otra."
     },
     {
@@ -43,7 +44,7 @@
       "explicacion": "Un bucle repite una instrucción sin tener que escribirla otra vez. «remueve 3 veces» repite tres veces. «espera hasta que estén doradas» repite hasta que algo se cumple.",
       "analogia": "«Remover 3 veces» = bucle que se repite 3 veces",
       "pasos": [
-        { "id": "frie", "t": "Freír patatas", "h": "«echa las patatas» y «remueve 3 veces»" }
+        { "id": "frie", "t": "Freír patatas", "h": "«deja el aceite, ve a la encimera, coge las patatas, ve al fogón, échalas y remueve 3 veces»" }
       ],
       "reto": { "tipo": "bucle", "texto": "Usa un bucle", "ejemplo": "«remueve 3 veces» o «espera hasta que estén doradas»" },
       "fin": "¡Bucle conseguido! Los programas repiten cosas constantemente: en vez de escribir lo mismo diez veces, se escribe una vez dentro de un bucle."
@@ -55,8 +56,8 @@
       "explicacion": "Una condición hace que una instrucción solo ocurra si algo es verdad. «si la tortilla está cuajada, dale la vuelta»: si es verdad la voltea; si no, no hace nada y sigue.",
       "analogia": "«Si está dorado, sácalo» = condición (if)",
       "pasos": [
-        { "id": "huevos", "t": "Añadir huevo",  "h": "«echa los huevos» y espera a que cuaje" },
-        { "id": "vuelta", "t": "Dar la vuelta", "h": "«si la tortilla está cuajada, dale la vuelta»" }
+        { "id": "huevos", "t": "Añadir huevo",  "h": "«ve a la encimera, coge el cuenco, ve al fogón y echa los huevos»" },
+        { "id": "vuelta", "t": "Dar la vuelta", "h": "«deja el cuenco, ve al fregadero, coge un plato, ve al fogón y si está cuajada dale la vuelta»" }
       ],
       "reto": { "tipo": "condicion", "texto": "Usa «si …»", "ejemplo": "«espera hasta que esté cuajada y si está cuajada dale la vuelta»" },
       "fin": "¡Perfecto! Con las condiciones el programa decide qué hacer según lo que está pasando. Todos los programas toman decisiones así."
@@ -64,14 +65,16 @@
     {
       "id": 5,
       "concepto": "Funciones",
-      "titulo": "Tu propia receta",
-      "explicacion": "Una función es un grupo de instrucciones con nombre. La defines una vez y luego la usas diciendo solo su nombre. Primero: «aprende servir todo: emplata, apaga el fuego, sirve en la mesa». Después: «servir todo».",
+      "titulo": "Guárdalo y repítelo",
+      "explicacion": "Hay dos comensales, Ana y Luis, y hay que servirles lo mismo. Cuando sirvas a Ana, pulsa «Guardar» junto a esa orden y ponle un nombre: acabas de crear una función, un grupo de instrucciones con nombre. Para Luis no hace falta escribirlo todo otra vez: pulsa tu receta en «Mis recetas» o escribe su nombre.",
       "analogia": "Receta guardada con nombre = función",
       "pasos": [
-        { "id": "sirve", "t": "Emplatar y servir", "h": "crea una función con «aprende …:» y úsala" }
+        { "id": "apaga",   "t": "Apagar el fuego",  "h": "en el fogón, cuando esté lista: «apaga el fuego»" },
+        { "id": "racion1", "t": "Ración para Ana",  "h": "«ve al fregadero, coge un plato, ve al fogón, emplata, ve a la mesa y déjalo»" },
+        { "id": "racion2", "t": "Ración para Luis", "h": "pulsa «Guardar» en la orden de Ana y usa esa receta" }
       ],
-      "reto": { "tipo": "funcion", "texto": "Crea y usa una función", "ejemplo": "«aprende servir todo: emplata, apaga el fuego, sirve en la mesa»" },
-      "fin": "¡Has creado tu primera función! Los programadores agrupan instrucciones con nombre para no repetirse y para que el código se entienda mejor."
+      "reto": { "tipo": "funcion", "texto": "Guarda una orden y reutilízala", "ejemplo": "pulsa «Guardar» junto a la orden y luego su botón en «Mis recetas»" },
+      "fin": "¡Has creado y usado tu primera función! Escribiste las instrucciones una vez, les pusiste nombre y las repetiste con un clic. Los programadores hacen lo mismo para no repetirse."
     }
   ]
 }
