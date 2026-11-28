@@ -3,6 +3,28 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+
+## 2026-11-28 · Eidur + Claude Code — rama `feat/prototipo-zonas-y-guia`
+
+### Añadido
+- **Guía de integración del frontend** `docs/FRONTEND.md`: estado, archivos y pantallas del prototipo, el juego por dentro,
+  datos que guarda el navegador, contratos (acciones, niveles, nodos ↔ bloques), diferencias con el simulador de
+  `shared/`, **dónde va cada cosa**, lo que falta en el backend, el estado del sistema de profesores y un orden de trabajo.
+- **Intro** `prototipos/cocina-palabras/intro.html`: «Hello World», 30 idiomas en 3 s (el catalán primero), «Cooking Code»
+  fijo debajo, logo que se difumina y fundido hacia el login.
+- **Login temporal** `login.html`: marca «Auth0» y botones de estudiante y profesor. Sin usuario ni contraseña.
+- **Zona de alumnos** `alumno.html`: tres rangos (Pinche, Cocinero, Chef) en cajas 2D, prueba de nivel de 6 preguntas,
+  continuar/repetir niveles, notas del profesor y cosas a mejorar (de ejemplo hasta tener API), cuenta y ajustes (tema,
+  idioma es/ca/en, tamaño de texto, pistas, animaciones). El juego guarda progreso y errores en el navegador.
+- **Sala del profesorado** `profesor.html` (datos de ejemplo, sin servidor): clases con seguimiento general al lateral;
+  dentro de una clase, alumnos con nivel de 1 a 10 y el rendimiento de la clase al lado; dentro de un alumno, su
+  rendimiento y un creador de niveles adaptados. **El sistema de profesores sigue sin implementarse en el backend.**
+- `estilo.css`: estilo minimalista oscuro (degradado de JetBrains) con cajas planas en 2D, compartido por las dos zonas.
+
+### Cambiado
+- El prototipo se llama **Cooking Code** en los títulos, el README y el login.
+- README raíz: estructura con `prototipos/`, tabla «Estado actual» y enlace a `docs/FRONTEND.md`.
+
 ## 2026-11-28 · Ivan + Claude Code — misiones de la tortilla, parte B (recetas y servidor)
 
 ### Añadido

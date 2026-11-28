@@ -26,10 +26,23 @@ Detalle completo en [docs/STACK.md](docs/STACK.md).
 web/          Frontend Vite + TypeScript + Three.js: cocina 3D, robot, Blockly, panel del profesor
 server/       Ktor: API, Gemini, Tiger Data
 shared/       Kotlin Multiplatform: tipos, simulador y recetas (lo usan frontend y servidor)
-levels/       Recetas en JSON
+levels/       Recetas en JSON (misiones de la tortilla y del vaso)
+prototipos/   Prototipos del frontend sin compilar (hoy: prototipos/cocina-palabras, «Cooking Code»)
 docs/         Documentación del proyecto
 scripts/      Automatizaciones (subir a GitHub, etc.)
 ```
+
+## Estado actual
+
+| Parte | Estado |
+|---|---|
+| Simulador (vaso y tortilla), 5 misiones, intentos, pistas con Gemini, panel básico del profesor | ✅ `shared/`, `server/`, `levels/` |
+| Prototipo del frontend: intro, login temporal, zona de alumnos, sala del profesorado y juego | ✅ `prototipos/cocina-palabras/` (sin servidor: guarda en el navegador) |
+| `web/` (Vite + TypeScript + Three.js + Blockly) | ❌ Por crear |
+| Auth0 y conexión del frontend con el servidor | ❌ Pendiente |
+| **Sistema de profesores** (clases, relación profesor–alumno, notas, niveles adaptados) | ⚠️ **No implementado**: solo hay la interfaz con datos de ejemplo y un panel básico en el servidor |
+
+Para unir el frontend con el backend, empieza por [docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## Empezar
 
@@ -46,6 +59,7 @@ scripts/      Automatizaciones (subir a GitHub, etc.)
 | [docs/DECISIONES.md](docs/DECISIONES.md) | Por qué se eligió cada cosa |
 | [docs/FLUJO_DE_TRABAJO.md](docs/FLUJO_DE_TRABAJO.md) | Instalación, ramas, commits, Entire, seguridad |
 | [docs/PARA_COMPANEROS.md](docs/PARA_COMPANEROS.md) | Puesta en marcha paso a paso para cada miembro del equipo |
+| [docs/FRONTEND.md](docs/FRONTEND.md) | **Guía de integración del frontend**: pantallas, datos, contratos y dónde va cada cosa |
 | [docs/API.md](docs/API.md) | Contrato de la API: endpoints, qué enviar, qué devuelve y cómo mandar el token |
 | [docs/USUARIOS_PRUEBA.md](docs/USUARIOS_PRUEBA.md) | Usuarios y contraseñas para probar el inicio de sesión |
 | [docs/DEMO.md](docs/DEMO.md) | Guion de la demo y cómo preparar los datos antes de presentar |
