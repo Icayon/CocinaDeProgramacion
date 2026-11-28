@@ -3,6 +3,16 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-28 · Ivan + Claude Code — rama `chore/puerto-8081`
+
+### Cambiado
+- Puerto por defecto del servidor: de **8080 a 8081**, porque en el equipo de Ivan el 8080 lo ocupa
+  un servicio de Windows.
+  - `Config.kt`: `PORT` vale `8081` si no está definido (y su test en `ConfigTest.kt`).
+  - `.env.example`: `PORT=8081` y `VITE_API_URL=http://localhost:8081`.
+  - `server/http-client.env.json`: `host` pasa a `http://localhost:8081`.
+- Quien ya tenga su `.env` tiene que cambiar esas dos líneas a mano (el `.env` no se sube).
+
 ## 2026-11-28 (noche) · Ivan + Claude Code — rama `feat/backend-esqueleto`
 
 ### Añadido
