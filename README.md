@@ -46,4 +46,5 @@ scripts/      Automatizaciones (subir a GitHub, etc.)
 | [docs/DECISIONES.md](docs/DECISIONES.md) | Por qué se eligió cada cosa |
 | [docs/FLUJO_DE_TRABAJO.md](docs/FLUJO_DE_TRABAJO.md) | Instalación, ramas, commits, Entire, seguridad |
 | [docs/PARA_COMPANEROS.md](docs/PARA_COMPANEROS.md) | Puesta en marcha paso a paso para cada miembro del equipo |
+| [docs/AGENTES.md](docs/AGENTES.md) | Tareas hechas con agentes de IA: qué se aceptó y qué se cambió |
 | [CHANGELOG.md](CHANGELOG.md) | Registro de todos los cambios |
