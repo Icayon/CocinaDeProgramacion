@@ -1,5 +1,9 @@
 # Frontend: guía de integración
 
+> **Nota (2026-11-29):** la integración ya está hecha y el prototipo `prototipos/cocina-palabras/` se ha retirado del
+> repositorio (sigue en el historial de git: `git show 3d105bf:prototipos/cocina-palabras/index.html`). El frontend
+> es `web/`. Esta guía se conserva como referencia de cómo se pasó cada pieza.
+
 Esta guía describe **todo el frontend que existe hoy** (el prototipo `prototipos/cocina-palabras/`), lo que ya
 hace el backend y **dónde va exactamente cada pieza** cuando se unan. Está escrita para que una persona o una IA
 pueda tocar una parte sin leer todo el código. Si algo del prototipo no aparece en la §11 (lista completa), es un

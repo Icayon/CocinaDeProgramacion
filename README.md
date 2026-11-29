@@ -27,7 +27,6 @@ web/          Frontend Vite + TypeScript + Three.js: cocina 3D, robot, Blockly, 
 server/       Ktor: API, Gemini, Tiger Data
 shared/       Kotlin Multiplatform: tipos, simulador y recetas (lo usan frontend y servidor)
 levels/       Recetas en JSON (las tres misiones de pinche de la tortilla)
-prototipos/   Prototipos del frontend sin compilar (hoy: prototipos/cocina-palabras, «Cooking Code»)
 docs/         Documentación del proyecto
 scripts/      Automatizaciones (subir a GitHub, etc.)
 ```
@@ -37,9 +36,9 @@ scripts/      Automatizaciones (subir a GitHub, etc.)
 | Parte | Estado |
 |---|---|
 | Simulador (vaso y tortilla), 3 misiones de pinche, intentos, pistas con Gemini, panel básico del profesor | ✅ `shared/`, `server/`, `levels/` |
-| Prototipo del frontend: intro, login temporal, zona de alumnos, sala del profesorado y juego | ✅ `prototipos/cocina-palabras/` (sin servidor: guarda en el navegador) |
-| `web/` (Vite + TypeScript + Three.js + Blockly) | ❌ Por crear |
-| Auth0 y conexión del frontend con el servidor | ❌ Pendiente |
+| `web/` (Vite + TypeScript + Three.js): intro, login, zona de alumnos, sala del profesorado y juego con chat de texto | ✅ conectado al servidor |
+| Prototipo del frontend (`prototipos/cocina-palabras/`) | Retirado: ya está integrado en `web/` (sigue en el historial de git, commit `3d105bf`) |
+| Auth0 | ❌ Pendiente |
 | **Sistema de profesores** (clases, relación profesor–alumno, notas, niveles adaptados) | ⚠️ **No implementado**: solo hay la interfaz con datos de ejemplo y un panel básico en el servidor |
 
 Para unir el frontend con el backend, empieza por [docs/FRONTEND.md](docs/FRONTEND.md).

@@ -33,6 +33,12 @@ Formato: fecha · autor · qué cambió y por qué.
 - `web/vite.config.ts`: Vite vuelve a empaquetar el simulador cuando se recompila `shared/` (antes se quedaba con el viejo
   en su caché).
 
+### Eliminado
+- **Carpetas sin uso fuera del repositorio**: `prototipos/` (el prototipo `cocina-palabras`, ya integrado en `web/`),
+  `web/src/editor/` (el editor de bloques, sustituido por el chat) y `web/public/niveles.json` (las misiones vienen del
+  servidor). Siguen en el historial de git (commit `3d105bf`). README, `docs/ARQUITECTURA.md` y `docs/FRONTEND.md`
+  dicen ya que el prototipo está retirado.
+
 ## 2026-11-29 · Eidur + Claude Code — rama `feat/web-rata` (`web/`)
 
 ### Cambiado

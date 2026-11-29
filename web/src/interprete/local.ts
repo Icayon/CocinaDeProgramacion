@@ -1,6 +1,6 @@
 /*
  * Intérprete local: texto en español → bloques de `shared/` (`{nombre, lugar, objeto, cuerpo…}`).
- * Es el de `prototipos/cocina-palabras/index.html` (`interpretarLocal`, `parseClause`, `matchAction`…)
+ * Es el del prototipo `cocina-palabras` (`interpretarLocal`, `parseClause`, `matchAction`…; retirado del repo, sigue en el historial de git)
  * con el vocabulario de `web/public/acciones.json`, pero en vez de nodos propios del prototipo devuelve
  * los bloques que entiende el simulador (`ejecutarJson`) y el servidor (`POST /api/intentos`).
  * Cuando exista `POST /api/ordenes` con Gemini, `interpretar()` será el sitio donde enchufarlo.
