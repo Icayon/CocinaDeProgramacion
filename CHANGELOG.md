@@ -3,6 +3,11 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `feat/web-profesor-sin-lateral` (`web/`)
+
+### Cambiado
+- **Sala del profesorado sin menú lateral**: se quitan «Seguimiento general» y «Clases» (datos de ejemplo) de la derecha, tanto en el panel de la clase como en la ficha del alumno; el contenido ocupa todo el ancho.
+
 ## 2026-11-29 · Ivan + Claude Code — rama `feat/web-chat` (`web/`, `shared/`, `levels/`, `server/`)
 
 ### Cambiado
