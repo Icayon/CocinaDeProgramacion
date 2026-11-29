@@ -3,6 +3,12 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `feat/web-alumno-sin-prueba` (`web/`)
+
+### Cambiado
+- **Zona de alumnos sin «Hacer prueba de nivel»**: se ocultan el botón y el texto «Comprueba qué tal programas…», pero se conserva su hueco bajo los rangos para que la interfaz quede limpia (`visibility:hidden`: no se ve, no se puede pulsar ni llegar con el tabulador). El código de la prueba sigue ahí por si se recupera.
+- **«Repaso de tus misiones» debajo de las dos tarjetas** («Continuar» y «Notas del profesor»), a todo el ancho, en lugar de en la columna derecha.
+
 ## 2026-11-29 · Eidur + Claude Code — rama `feat/web-repaso-alumno` (`web/`)
 
 ### Cambiado
