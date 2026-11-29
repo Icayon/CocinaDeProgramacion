@@ -270,6 +270,9 @@ class ProfesorRoutesTest {
             // ...y nada de trazas, programas ni el nombre del alumno.
             assertTrue("mundoFinal" !in prompt && "instrucciones" !in prompt && "Ana" !in prompt, prompt)
             assertTrue("opciones" in entorno.geminiEstudio.sistemas.single().lowercase())
+            // las órdenes de ana hasta cada fallo repetido, para ver el patrón (sin su nombre)
+            assertTrue(""""ejemplosDeFallo"""" in prompt && "corta ✗" in prompt, prompt)
+            assertTrue("{alumno}" in entorno.geminiEstudio.sistemas.single())
 
             val (guardado, datos) = entorno.repoProfesor.estudiosGuardados.single()
             assertEquals(entorno.idDe("profe"), guardado.profesorId)
@@ -292,9 +295,17 @@ class ProfesorRoutesTest {
                 client.postJson(profe, "/api/profesor/alumnos/${entorno.idDe("ana")}/estudio").bodyAsText(),
             )
             assertEquals(OrigenEstudio.DATOS, estudio.origen)
-            assertEquals("Ha hecho 3 intentos en 1 receta(s) y ha resuelto 1. Tiene 2 fallos.", estudio.resumen)
-            assertEquals(listOf("Hace una instrucción sin lo que necesita antes 2 veces en el bloque 4 de «Cortar una patata»."), estudio.dificultades)
-            assertEquals(listOf("Ha resuelto «Cortar una patata» en 3 intento(s)."), estudio.fortalezas)
+            // con su nombre, dónde (misión y bloque), qué dijo el simulador, cuántas veces y las órdenes que dio
+            assertEquals(
+                "Ana falla en «Cortar una patata», bloque 4: «Tengo las patatas en la mano: así no puedo cortarlas. " +
+                    "Primero déjalas en la tabla» (2 veces). Por ejemplo: ve a la despensa → coge las patatas → " +
+                    "ve a la encimera (tabla) → corta ✗.",
+                estudio.resumen,
+            )
+            assertEquals(emptyList(), estudio.dificultades)
+            assertEquals(1, estudio.recomendaciones.size)
+            assertTrue("Ana" in estudio.recomendaciones.single(), estudio.recomendaciones.toString())
+            assertEquals(listOf("Resuelve «Cortar una patata» en 3 intentos."), estudio.fortalezas)
             assertTrue(estudio.recomendaciones.isNotEmpty())
             assertTrue(estudio.recomendaciones.all { it.startsWith("Podrías") || it.startsWith("Una opción") }, estudio.recomendaciones.toString())
             assertEquals(OrigenEstudio.DATOS, entorno.repoProfesor.estudiosGuardados.single().first.origen)

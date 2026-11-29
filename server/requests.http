@@ -463,6 +463,116 @@ Authorization: Bearer {{token_alumno}}
     });
 %}
 
+### ═══════════════ Misiones personales (haz antes el login del profesor, el de ana y la lista de alumnos) ═══════════════
+### Cada ejecución crea misiones DE VERDAD en la base de datos (tabla misiones_personales).
+
+### Misión a partir de los datos de ana (origen "estudio", o "plantilla" si Gemini falla). Guarda el id en {{id_mision}}
+POST {{host}}/api/profesor/alumnos/{{id_ana}}/misiones/desde-estudio
+Authorization: Bearer {{token_profe}}
+Content-Type: application/json
+
+{}
+
+> {%
+    client.test("creada desde el estudio", () => {
+        client.assert(response.status === 201, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(["estudio", "plantilla"].includes(response.body.origen), "origen " + response.body.origen);
+        client.assert(response.body.estado === "borrador", response.body.estado);
+    });
+    client.global.set("id_mision", response.body.id);
+%}
+
+### Misión descrita por el profesor (necesita Gemini: 503 si no responde). Guarda el id en {{id_mision}}
+POST {{host}}/api/profesor/alumnos/{{id_ana}}/misiones
+Authorization: Bearer {{token_profe}}
+Content-Type: application/json
+
+{ "descripcion": "Que bata los huevos y cierre la nevera. Que en la comanda solo salgan 'coger el huevo' y 'batir'; el resto lo descubre ella." }
+
+> {%
+    client.test("creada", () => {
+        client.assert(response.status === 201, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.origen === "profesor", "origen " + response.body.origen);
+        client.assert(response.body.receta.subobjetivos.length > 0, JSON.stringify(response.body.receta));
+    });
+    client.global.set("id_mision", response.body.id);
+%}
+
+### Retocar el borrador con la IA (409 si ya está publicada)
+POST {{host}}/api/profesor/misiones/{{id_mision}}/retocar
+Authorization: Bearer {{token_profe}}
+Content-Type: application/json
+
+{ "peticion": "Cambia el título por algo más divertido y que el chef no diga los pasos." }
+
+> {%
+    client.test("retocada", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.estado === "borrador", response.body.estado);
+    });
+%}
+
+### Misiones de ana (las de este profesor, la más nueva primero)
+GET {{host}}/api/profesor/alumnos/{{id_ana}}/misiones
+Authorization: Bearer {{token_profe}}
+
+> {%
+    client.test("lista", () => {
+        client.assert(response.status === 200, "status " + response.status);
+        client.assert(response.body.length > 0, JSON.stringify(response.body));
+    });
+%}
+
+### Publicar: desde ahora ana la ve en GET /api/recetas
+POST {{host}}/api/profesor/misiones/{{id_mision}}/publicar
+Authorization: Bearer {{token_profe}}
+
+> {%
+    client.test("publicada", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.estado === "publicada" && response.body.publicadaEn, JSON.stringify(response.body));
+    });
+%}
+
+### Ana ve la misión al final de su lista, con "personal": true
+GET {{host}}/api/recetas
+Authorization: Bearer {{token_alumno}}
+
+> {%
+    client.test("la ve", () => {
+        const m = response.body.find(r => r.id === client.global.get("id_mision"));
+        client.assert(m && m.personal === true, JSON.stringify(response.body));
+    });
+%}
+
+### Ana abre la misión (sin la solución)
+GET {{host}}/api/recetas/{{id_mision}}
+Authorization: Bearer {{token_alumno}}
+
+### Ana prueba un programa vacío en su misión → exito false
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{ "recetaId": "{{id_mision}}", "programa": { "instrucciones": [] } }
+
+> {%
+    client.test("intento", () => {
+        client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
+        client.assert(response.body.exito === false, JSON.stringify(response.body));
+    });
+%}
+
+### Borrar la misión → 204 (ana deja de verla)
+DELETE {{host}}/api/profesor/misiones/{{id_mision}}
+Authorization: Bearer {{token_profe}}
+
+> {%
+    client.test("borrada", () => {
+        client.assert(response.status === 204, "status " + response.status);
+    });
+%}
+
 ### ═══════════════ Demo en directo (docs/DEMO.md): sara en pinche_2_huevos ═══════════════
 ### Antes: ./gradlew :server:recargarDemo y el servidor con DATOS_DEMO=true. Login del profesor hecho.
 

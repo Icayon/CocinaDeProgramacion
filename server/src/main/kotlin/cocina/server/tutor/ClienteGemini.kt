@@ -22,6 +22,9 @@ enum class FormatoRespuesta {
 
     /** `{resumen, dificultades, fortalezas, recomendaciones}` (estudio para el profesor). */
     ESTUDIO,
+
+    /** Un `BorradorMision` (misión personal del profesor para un alumno). */
+    MISION,
 }
 
 /**
@@ -74,8 +77,56 @@ class ClienteGeminiGoogle(
     private fun lista(descripcion: String) =
         Schema.builder().type(Type.Known.ARRAY).description(descripcion).items(Schema.builder().type(Type.Known.STRING)).build()
 
-    private fun objeto(campos: Map<String, Schema>) =
-        Schema.builder().type(Type.Known.OBJECT).properties(campos).required(campos.keys.toList()).build()
+    private fun objeto(campos: Map<String, Schema>, opcionales: Set<String> = emptySet()) =
+        Schema.builder().type(Type.Known.OBJECT).properties(campos)
+            .required(campos.keys.filter { it !in opcionales }).build()
+
+    private fun booleano(descripcion: String) = Schema.builder().type(Type.Known.BOOLEAN).description(descripcion).build()
+
+    private fun entero(descripcion: String) = Schema.builder().type(Type.Known.INTEGER).description(descripcion).build()
+
+    /** `BorradorMision` (ver cocina.server.misiones): la IA nunca escribe condiciones ni JSON de nivel. */
+    private fun esquemaMision(): Schema {
+        val objetivo = listOf(
+            "patatasCortadas", "huevosBatidos", "neveraCerrada", "fuegoEncendido", "aceiteEnSarten", "patatasDoradas",
+            "tortillaVolteada", "tortillaLista", "sinCharcos", "manosVacias", "salEnTortilla",
+        ).associateWith { booleano("Pon solo los campos que pide la misión.") } +
+            ("racionesServidas" to entero("Raciones en la mesa al terminar. Solo si la misión lo pide."))
+        val paso = objeto(
+            mapOf(
+                "nombre" to texto("Nombre de la acción, p. ej. ir_a, coger, cortar."),
+                "lugar" to texto("Para ir_a y dejar: nevera, despensa, encimera, fogon, armario o mesa."),
+                "objeto" to texto("Para coger y echar: patatas, huevos, aceite, cuenco, plato, cuchillo o sal."),
+                "segundos" to entero("Para esperar: de 1 a 15."),
+            ),
+            opcionales = setOf("lugar", "objeto", "segundos"),
+        )
+        val subobjetivo = objeto(
+            mapOf(
+                "texto" to texto("Paso de la comanda, corto (p. ej. «Coger el cuchillo»)."),
+                "ayuda" to texto("Pista corta bajo el paso actual. Puede ir vacía."),
+                "consejo" to texto("Lo que dice la rata si el alumno se atasca en este paso."),
+                "oculto" to booleano("true si el paso no sale en la comanda."),
+                "trasPaso" to entero("Número (desde 1) del paso de la solución tras el que queda hecho."),
+            ),
+        )
+        return objeto(
+            mapOf(
+                "titulo" to texto("Título corto de la misión."),
+                "explicacion" to texto("Lo que dice el chef al empezar."),
+                "analogia" to texto("Analogía corta (p. ej. «Receta = programa · Paso = instrucción»)."),
+                "fin" to texto("Lo que dice el chef al terminar."),
+                "inicio" to Schema.builder().type(Type.Known.STRING).description("Cómo empieza la cocina.")
+                    .enum_("vacia", "patatas_cortadas", "huevos_batidos", "lista_para_cocinar").build(),
+                "objetivo" to objeto(objetivo, opcionales = objetivo.keys),
+                "acciones" to lista("Acciones que se pueden usar."),
+                "solucion" to Schema.builder().type(Type.Known.ARRAY).description("La secuencia correcta más corta.")
+                    .items(paso).build(),
+                "subobjetivos" to Schema.builder().type(Type.Known.ARRAY).description("Pasos de la comanda.")
+                    .items(subobjetivo).build(),
+            ),
+        )
+    }
 
     /** Gemini responde siempre con estos JSON: así no hay que adivinar dónde está cada cosa. */
     private val esquemas = mapOf(
@@ -93,6 +144,7 @@ class ClienteGeminiGoogle(
                 "recomendaciones" to lista("Opciones que el profesor puede considerar, no órdenes."),
             ),
         ),
+        FormatoRespuesta.MISION to esquemaMision(),
     )
 
     override fun generar(instruccionSistema: String, prompt: String, formato: FormatoRespuesta): String {

@@ -23,6 +23,10 @@ data class CuentaPaso(
     val tipoError: String,
     val veces: Int,
     val bloque: String? = null,
+    /** Título de la misión, para que el estudio la nombre como la ve el alumno. */
+    val titulo: String? = null,
+    /** Lo que dijo el simulador en ese fallo (el mensaje más repetido): dice exactamente qué hizo mal. */
+    val mensaje: String? = null,
 )
 
 /** Clave para agrupar fallos iguales: el bloque si lo hay; si no, el paso. */
@@ -60,6 +64,8 @@ data class AgregadosAlumno(
     val pistasRecibidas: Int,
     val pistasPorNivel: List<Cuenta>,
     val instruccionDelProfesor: String?,
+    /** Las órdenes del alumno hasta cada fallo repetido ([ejemplosDeFallo]): de ahí sale el patrón. */
+    val ejemplosDeFallo: List<EjemploFallo> = emptyList(),
 )
 
 /** Cuenta por clave, de más a menos veces (y por clave si empatan, para que el orden no cambie). */
@@ -73,14 +79,14 @@ fun agregarAlumno(
     fallos: List<FilaFallo>,
     pistas: List<FilaPista>,
     instruccion: String?,
-    recetas: CatalogoRecetas,
+    titulo: (String) -> String?,
 ): AgregadosAlumno {
     val porReceta = intentos.groupBy { it.recetaId }.map { (recetaId, suyos) ->
         val ordenados = suyos.sortedBy { it.creadoEn }
         val primerAcierto = ordenados.indexOfFirst { it.exito }
         DatosRecetaAlumno(
             recetaId = recetaId,
-            titulo = recetas.buscar(recetaId)?.titulo ?: recetaId,
+            titulo = titulo(recetaId) ?: recetaId,
             intentos = suyos.size,
             fallos = suyos.count { !it.exito },
             resuelta = primerAcierto >= 0,
@@ -90,7 +96,15 @@ fun agregarAlumno(
 
     val porPaso = fallos.groupBy { Triple(it.recetaId, it.dondeFalla(), it.tipo) }
         .map { (clave, lista) ->
-            CuentaPaso(clave.first, lista.map { it.paso }.masFrecuente()?.plus(1), clave.third.valorJson, lista.size, lista.first().bloque)
+            CuentaPaso(
+                recetaId = clave.first,
+                numeroDePaso = lista.map { it.paso }.masFrecuente()?.plus(1),
+                tipoError = clave.third.valorJson,
+                veces = lista.size,
+                bloque = lista.first().bloque,
+                titulo = titulo(clave.first) ?: clave.first,
+                mensaje = lista.map { it.mensaje }.masFrecuente(),
+            )
         }
         .sortedWith(compareByDescending<CuentaPaso> { it.veces }.thenBy { it.recetaId }.thenBy { it.numeroDePaso ?: Int.MAX_VALUE })
 
@@ -178,3 +192,12 @@ fun resumirClase(
     }
     return ResumenClase(alumnos.size, porReceta)
 }
+
+/** Como [agregarAlumno], con los títulos del catálogo (sin misiones personales). */
+fun agregarAlumno(
+    intentos: List<FilaIntento>,
+    fallos: List<FilaFallo>,
+    pistas: List<FilaPista>,
+    instruccion: String?,
+    recetas: CatalogoRecetas,
+): AgregadosAlumno = agregarAlumno(intentos, fallos, pistas, instruccion) { recetas.buscar(it)?.titulo }

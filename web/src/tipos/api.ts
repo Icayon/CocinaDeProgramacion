@@ -20,6 +20,8 @@ export interface RecetaResumen {
   titulo: string;
   conceptos: string[];
   mundo: Mundo;
+  /** Misión personalizada que el profesor ha creado solo para este alumno. */
+  personal?: boolean;
 }
 
 export interface Bloque {
@@ -198,3 +200,27 @@ export interface ClaseResumen {
   recetas: RecetaClase[];
 }
 
+
+/** Sub-objetivo de una misión (levels/*.json → receta.subobjetivos). */
+export interface SubobjetivoMision {
+  id: string;
+  texto: string;
+  ayuda?: string;
+  consejo?: string;
+  oculto?: boolean;
+  cuando: unknown;
+}
+
+/** Misión personalizada creada por el profesor con la IA para un alumno. */
+export interface MisionPersonal {
+  id: string;
+  alumnoId: string;
+  /** estudio: la hizo la IA a partir de los fallos; plantilla: sin IA; profesor: la describió el profesor. */
+  origen: 'estudio' | 'plantilla' | 'profesor';
+  estado: 'borrador' | 'publicada';
+  titulo: string;
+  creadaEn: string;
+  publicadaEn?: string;
+  receta: Receta & { subobjetivos?: SubobjetivoMision[] };
+  solucion: Programa;
+}
