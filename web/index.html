@@ -169,22 +169,40 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 .cmd .btn-sec{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--glass-line);font-weight:500}
 .cmd .btn-pista{background:rgba(116,230,201,.14);color:var(--mint);border:1px solid rgba(116,230,201,.4)}
 
-/* ---- Little JetMouse (el chef rata) ---- */
-.tabs{display:flex;gap:6px;align-items:center}
-.tab{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--glass-line)}
-.tab.on{color:var(--ink);background:rgba(255,201,60,.12);border-color:rgba(255,201,60,.45)}
-.tab.off{color:#6d769a;cursor:not-allowed;display:flex;align-items:center;gap:6px}
-.chef{display:grid;grid-template-columns:86px 1fr;gap:10px;height:245px;min-height:0}
-.rat{align-self:end;height:124px;transform-origin:50% 100%;animation:rat-idle 3.2s ease-in-out infinite}
-.rat .eyes{transform-origin:60px 64px;animation:blink 4.5s infinite}
+/* ---- Little JetMouse: círculo fijo arriba a la derecha + bocadillo de ayuda ---- */
+.raton{
+  position:fixed;z-index:25;
+  top:calc(env(safe-area-inset-top,0px) + 8px);
+  right:max(16px, env(safe-area-inset-right,0px));
+  pointer-events:none;   /* el bocadillo va aparte (absoluto): el círculo nunca se mueve */
+}
+.raton > *{pointer-events:auto}
+.raton-circulo{background:none;border:0;padding:0;cursor:pointer;border-radius:50%;filter:drop-shadow(0 4px 8px #0006)}
+.rat{display:block;width:92px;height:115px;transform-origin:50% 100%;animation:rat-idle 3.2s ease-in-out infinite}
+.rat svg{display:block;overflow:visible}
+.rat .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
 .rat .mouth-open{display:none}
-.rat.talking .mouth-open{display:block;animation:talk .22s steps(2) infinite}
+.rat.talking .mouth-open{display:block;transform-box:fill-box;transform-origin:center;animation:talk .22s steps(2) infinite}
 .rat.talking .mouth-closed{display:none}
-.rat.talking .spoon{transform-origin:88px 120px;animation:stir .6s ease-in-out infinite alternate}
+.rat.talking .spoon{transform-box:fill-box;transform-origin:50% 100%;animation:stir .6s ease-in-out infinite alternate}
 @keyframes rat-idle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-1.5deg)}}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes talk{0%{transform:scaleY(1)}100%{transform:scaleY(.3)}}
 @keyframes stir{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+.raton-bocadillo{
+  position:absolute;right:calc(100% + 10px);top:26px;width:max-content;max-width:290px;
+  background:var(--glass);border:1px solid var(--glass-line);border-radius:12px;
+  backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);
+  box-shadow:0 8px 20px #0006;
+  padding:9px 12px;display:flex;flex-direction:column;gap:8px;
+  font-size:12.5px;line-height:1.45;color:var(--ink);
+}
+.raton-bocadillo::after{content:"";position:absolute;right:-7px;top:22px;border:7px solid transparent;border-right:0;border-left-color:var(--glass-line)}
+.raton-bocadillo p{margin:0}
+.raton-botones{display:flex;gap:6px;flex-wrap:wrap}
+.raton-botones button{font:inherit;font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--glass-line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.raton-botones button:first-child{color:#2b1f00;background:var(--yolk);border-color:var(--yolk)}
+/* avisos de la misión (antes, el panel de la rata) */
 .chef-talk{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
 .chef-level{display:flex;flex-direction:column;gap:1px;font-size:11px;color:var(--muted)}
 .chef-level b{color:var(--yolk);font-weight:600;letter-spacing:.08em}
@@ -225,8 +243,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 @media (max-width:760px){
   .chat-body{grid-template-columns:1fr}
   .pane + .pane{border-left:0;border-top:1px solid var(--glass-line)}
-  .chef{height:auto;grid-template-columns:64px 1fr}
-  .rat{height:92px}
   .chef-log{max-height:120px}
   .bloques-scroll{height:150px}
   .signs{right:auto;left:16px;width:200px}
@@ -254,7 +270,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 <div class="bubble" id="bubble" hidden></div>
 <div class="meter" id="meter" hidden><span id="meter-label"></span><i id="meter-bar"></i></div>
 
-<section class="chat" id="chat" aria-label="Programa de bloques y chef">
+<section class="chat" id="chat" aria-label="Programa de bloques y avisos">
   <div class="chat-bar" id="chat-bar" tabindex="0" title="Arrastra para mover">
     <span class="grip" aria-hidden="true">⋮⋮</span>
     <b id="chat-titulo">Programa del cocinero</b>
@@ -279,51 +295,61 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
       </div>
     </div>
     <div class="pane chef-pane">
-      <div class="tabs">
-        <span class="tab on">Little JetMouse</span>
-        <span class="tab off" aria-disabled="true" title="Próximamente">Comentarios <span class="badge">Próximamente</span></span>
-      </div>
-      <div class="chef">
-        <div class="rat" id="rat" aria-hidden="true">
-          <svg viewBox="0 0 120 150" width="100%" height="100%">
-            <path class="tail" d="M88 128 C 112 128, 116 104, 102 96 C 92 90, 86 102, 96 106" fill="none" stroke="#e6a3a8" stroke-width="5" stroke-linecap="round"/>
-            <ellipse cx="60" cy="118" rx="30" ry="27" fill="#8a7d72"/>
-            <ellipse cx="60" cy="124" rx="18" ry="17" fill="#d9cdbf"/>
-            <ellipse cx="44" cy="143" rx="10" ry="5" fill="#e6a3a8"/>
-            <ellipse cx="76" cy="143" rx="10" ry="5" fill="#e6a3a8"/>
-            <g class="spoon"><rect x="86" y="80" width="5" height="44" rx="2" fill="#a8743f" transform="rotate(18 88 102)"/><ellipse cx="96" cy="78" rx="8" ry="11" fill="#c08a52" transform="rotate(18 96 78)"/></g>
-            <ellipse cx="88" cy="110" rx="8" ry="7" fill="#9a8c80"/>
-            <ellipse cx="32" cy="110" rx="8" ry="7" fill="#9a8c80"/>
-            <path d="M42 92 L78 92 L60 108 Z" fill="#ffc93c"/>
-            <circle cx="33" cy="50" r="15" fill="#9a8c80"/><circle cx="33" cy="50" r="9" fill="#e6a3a8"/>
-            <circle cx="87" cy="50" r="15" fill="#9a8c80"/><circle cx="87" cy="50" r="9" fill="#e6a3a8"/>
-            <ellipse cx="60" cy="68" rx="27" ry="24" fill="#9a8c80"/>
-            <ellipse cx="60" cy="80" rx="14" ry="10" fill="#b8ab9f"/>
-            <g class="eyes"><circle cx="50" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="70" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="51.5" cy="62.5" r="1.3" fill="#fff"/><circle cx="71.5" cy="62.5" r="1.3" fill="#fff"/></g>
-            <ellipse cx="60" cy="75" rx="4.5" ry="3.5" fill="#d9707c"/>
-            <g stroke="#5b5048" stroke-width="1.2" stroke-linecap="round"><path d="M50 78 L30 74"/><path d="M50 81 L29 83"/><path d="M70 78 L90 74"/><path d="M70 81 L91 83"/></g>
-            <path class="mouth-closed" d="M55 85 Q60 89 65 85" fill="none" stroke="#5b5048" stroke-width="1.6" stroke-linecap="round"/>
-            <ellipse class="mouth-open" cx="60" cy="86.5" rx="4" ry="3" fill="#5b2a32"/>
-            <defs><linearGradient id="jbHat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#ff318c"/><stop offset="1" stop-color="#8b3dff"/></linearGradient></defs>
-            <g class="hat"><title>Little JetMouse</title>
-              <circle cx="47" cy="27" r="10" fill="url(#jbHat)"/>
-              <circle cx="73" cy="27" r="10" fill="url(#jbHat)"/>
-              <circle cx="60" cy="20" r="13" fill="url(#jbHat)"/>
-              <ellipse cx="55" cy="15" rx="5" ry="3" fill="#fff" opacity=".28"/>
-              <rect x="42" y="34" width="36" height="12" rx="3" fill="#1b1b22"/>
-              <text x="60" y="42.6" text-anchor="middle" font-family="'JetBrains Mono', Arial, sans-serif" font-weight="700" font-size="7" fill="#fff">JB</text>
-              <rect x="55.6" y="44" width="4.6" height="0.9" fill="#fff"/>
-            </g>
-          </svg>
-        </div>
-        <div class="chef-talk">
-          <div class="chef-level"><b id="chef-level">MISIÓN</b><span id="chef-analogy"></span></div>
-          <div class="chef-log" id="chef-log" aria-live="polite"></div>
-        </div>
+      <div class="pane-title"><span>Avisos de la misión</span></div>
+      <div class="chef-talk">
+        <div class="chef-level"><b id="chef-level">MISIÓN</b><span id="chef-analogy"></span></div>
+        <div class="chef-log" id="chef-log" aria-live="polite"></div>
       </div>
     </div>
   </div>
 </section>
+
+<!-- Little JetMouse: círculo fijo arriba a la derecha (el gorro asoma). No habla sola: tras dos intentos fallidos
+     ofrece una pista en su bocadillo; pulsarla también la pide. El bocadillo va aparte y no mueve el círculo. -->
+<aside class="raton" id="raton" aria-label="Little JetMouse">
+  <div class="raton-bocadillo" id="raton-bocadillo" role="status" aria-live="polite" hidden>
+    <p id="raton-texto"></p>
+    <div class="raton-botones" id="raton-botones"></div>
+  </div>
+  <button type="button" class="raton-circulo" id="raton-circulo" title="Pedir una pista" aria-label="Pedir una pista a Little JetMouse">
+    <span class="rat" id="rat" aria-hidden="true">
+      <svg viewBox="16 2 88 110" width="100%" height="100%">
+        <defs>
+          <linearGradient id="jbHat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#ff318c"/><stop offset="1" stop-color="#8b3dff"/></linearGradient>
+          <clipPath id="circuloRata"><circle cx="60" cy="70" r="38"/></clipPath>
+        </defs>
+        <circle cx="60" cy="70" r="38" fill="#2a3150"/>
+        <g clip-path="url(#circuloRata)">
+          <ellipse cx="60" cy="118" rx="30" ry="27" fill="#8a7d72"/>
+          <ellipse cx="60" cy="124" rx="18" ry="17" fill="#d9cdbf"/>
+          <g class="spoon"><rect x="86" y="80" width="5" height="44" rx="2" fill="#a8743f" transform="rotate(18 88 102)"/><ellipse cx="96" cy="78" rx="8" ry="11" fill="#c08a52" transform="rotate(18 96 78)"/></g>
+          <ellipse cx="88" cy="110" rx="8" ry="7" fill="#9a8c80"/>
+          <ellipse cx="32" cy="110" rx="8" ry="7" fill="#9a8c80"/>
+          <path d="M42 92 L78 92 L60 108 Z" fill="#ffc93c"/>
+          <circle cx="33" cy="50" r="15" fill="#9a8c80"/><circle cx="33" cy="50" r="9" fill="#e6a3a8"/>
+          <circle cx="87" cy="50" r="15" fill="#9a8c80"/><circle cx="87" cy="50" r="9" fill="#e6a3a8"/>
+          <ellipse cx="60" cy="68" rx="27" ry="24" fill="#9a8c80"/>
+          <ellipse cx="60" cy="80" rx="14" ry="10" fill="#b8ab9f"/>
+          <g class="eyes"><circle cx="50" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="70" cy="64" r="4.2" fill="#1b1e2b"/><circle cx="51.5" cy="62.5" r="1.3" fill="#fff"/><circle cx="71.5" cy="62.5" r="1.3" fill="#fff"/></g>
+          <ellipse cx="60" cy="75" rx="4.5" ry="3.5" fill="#d9707c"/>
+          <g stroke="#5b5048" stroke-width="1.2" stroke-linecap="round"><path d="M50 78 L30 74"/><path d="M50 81 L29 83"/><path d="M70 78 L90 74"/><path d="M70 81 L91 83"/></g>
+          <path class="mouth-closed" d="M55 85 Q60 89 65 85" fill="none" stroke="#5b5048" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse class="mouth-open" cx="60" cy="86.5" rx="4" ry="3" fill="#5b2a32"/>
+        </g>
+        <circle cx="60" cy="70" r="38" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>
+        <g class="hat"><title>Little JetMouse</title>
+          <circle cx="47" cy="27" r="10" fill="url(#jbHat)"/>
+          <circle cx="73" cy="27" r="10" fill="url(#jbHat)"/>
+          <circle cx="60" cy="20" r="13" fill="url(#jbHat)"/>
+          <ellipse cx="55" cy="15" rx="5" ry="3" fill="#fff" opacity=".28"/>
+          <rect x="42" y="34" width="36" height="12" rx="3" fill="#1b1b22"/>
+          <text x="60" y="42.6" text-anchor="middle" font-family="'JetBrains Mono', Arial, sans-serif" font-weight="700" font-size="7" fill="#fff">JB</text>
+          <rect x="55.6" y="44" width="4.6" height="0.9" fill="#fff"/>
+        </g>
+      </svg>
+    </span>
+  </button>
+</aside>
 
 <div class="win" id="win" hidden>
   <div>

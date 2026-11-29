@@ -60,7 +60,7 @@ clave en el navegador; todo en español; los cambios se documentan en `CHANGELOG
 | Parte | Estado |
 |---|---|
 | Intro, login temporal, zona de alumnos, sala del profesorado, juego | ✅ Prototipo estático en `prototipos/cocina-palabras/` |
-| `web/` (Vite + TypeScript + Three.js) | ⚠️ Existe desde el PR #14 (equipo web): intro, login/registro, alumno y juego con `ejecutarJson` y editor de bloques. Tiene **sus propias copias** (`web/public/acciones.json`, `niveles.json`, `web/src/paginas/juego.ts`) de una versión anterior del prototipo: no incluye utensilios, rata en círculo ni las partes del nivel 1. La estructura de carpetas real difiere de la propuesta de §10 |
+| `web/` (Vite + TypeScript + Three.js) | ⚠️ Existe desde el PR #14 (equipo web): intro, login/registro, alumno y juego con `ejecutarJson` y editor de bloques. Tiene **sus propias copias** (`web/public/acciones.json`, `niveles.json`, `web/src/paginas/juego.ts`) de una versión anterior del prototipo: no incluye utensilios ni las partes del nivel 1 (la rata en círculo con ayuda tras dos fallos sí, desde la rama `feat/web-rata`). La estructura de carpetas real difiere de la propuesta de §10 |
 | Conexión del frontend con el servidor | ❌ Ninguna: todo va a `localStorage`/`sessionStorage` |
 | Login con usuario y contraseña | ✅ Servidor (`POST /api/auth/login`); ❌ el prototipo no lo usa |
 | Registro abierto (solo demo, decisión D15) | ✅ Servidor (`POST /api/auth/registro`); ❌ el prototipo no tiene pantalla |

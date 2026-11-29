@@ -105,10 +105,10 @@ async function iniciar(): Promise<void> {
   };
   pintarTicket(false);
 
-  // ---- Little JetMouse ----
+  // ---- Avisos de la misión y Little JetMouse ----
+  // Los avisos (explicación, errores, felicitaciones) van al panel «Avisos de la misión» del chat.
+  // La rata no habla sola: solo habla en su bocadillo cuando ofrece o da una pista.
   const chefLog = $('#chef-log');
-  const rat = $('#rat');
-  let talkTimer = 0;
   const chefSay = (text: string, kind: 'intro' | 'hint' | 'ok' | 'err' = 'intro') => {
     chefLog.querySelectorAll('.msg.now').forEach((m) => m.classList.remove('now'));
     const d = document.createElement('div');
@@ -117,9 +117,30 @@ async function iniciar(): Promise<void> {
     chefLog.appendChild(d);
     while (chefLog.children.length > 30) chefLog.firstChild?.remove();
     chefLog.scrollTop = chefLog.scrollHeight;
+  };
+  const rat = $('#rat');
+  const ratBocadillo = $('#raton-bocadillo');
+  const ratTexto = $('#raton-texto');
+  const ratBotones = $('#raton-botones');
+  const FALLOS_PARA_AYUDA = 2; // intentos fallidos en la receta antes de que la rata ofrezca ayuda
+  let talkTimer = 0;
+  const cerrarBocadillo = () => {
+    ratBocadillo.hidden = true;
+  };
+  const mostrarBocadillo = (texto: string, botones: Array<[string, () => void]>) => {
+    ratTexto.textContent = texto;
+    ratBotones.innerHTML = '';
+    for (const [etiqueta, accion] of botones) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = etiqueta;
+      b.addEventListener('click', accion);
+      ratBotones.appendChild(b);
+    }
+    ratBocadillo.hidden = false;
     rat.classList.add('talking');
     window.clearTimeout(talkTimer);
-    talkTimer = window.setTimeout(() => rat.classList.remove('talking'), Math.min(4000, 700 + text.length * 25));
+    talkTimer = window.setTimeout(() => rat.classList.remove('talking'), Math.min(4000, 700 + texto.length * 25));
   };
 
   if (receta.chef?.explicacion) {
@@ -1020,6 +1041,8 @@ async function iniciar(): Promise<void> {
         if (!resp.exito && resp.fallosEnEstaReceta > 0) {
           btnPista.hidden = false;
         }
+        if (!resp.exito && resp.fallosEnEstaReceta >= FALLOS_PARA_AYUDA) ofrecerAyuda();
+        if (resp.exito) cerrarBocadillo();
       } catch (e) {
         chefSay(e instanceof HttpError ? e.message : 'No se pudo guardar el intento.', 'err');
       }
@@ -1056,16 +1079,27 @@ async function iniciar(): Promise<void> {
   };
 
   const solicitarPista = async () => {
+    if (esProfesor) {
+      mostrarBocadillo('Las pistas son para los alumnos.', [['Vale', cerrarBocadillo]]);
+      return;
+    }
     btnPista.disabled = true;
     try {
       const resp = await pedirPista(receta.id);
-      chefSay(`Pista (nivel ${resp.nivel}): ${resp.pista}`, 'hint');
+      mostrarBocadillo(resp.pista, [['Vale', cerrarBocadillo]]);
     } catch (e) {
-      chefSay(e instanceof HttpError ? e.message : 'No se pudo obtener una pista.', 'err');
+      mostrarBocadillo(e instanceof HttpError ? e.message : 'No se pudo obtener una pista.', [['Vale', cerrarBocadillo]]);
     } finally {
       btnPista.disabled = false;
     }
   };
+  const ofrecerAyuda = () => {
+    mostrarBocadillo('Parece que te has atascado. ¿Quieres una pista?', [
+      ['Sí, dame una pista', () => void solicitarPista()],
+      ['No, gracias', cerrarBocadillo],
+    ]);
+  };
+  $('#raton-circulo').addEventListener('click', () => void solicitarPista());
 
   btnEjecutar.addEventListener('click', () => void ejecutar());
   btnRestaurar.addEventListener('click', () => {
