@@ -6,12 +6,14 @@ Formato: fecha · autor · qué cambió y por qué.
 ## 2026-11-29 · Ivan + Claude Code — rama `docs/readme-bonito`
 
 ### Añadido
-- **README nuevo en inglés** (`README.md`) y su versión en español (`README.es.md`): banner con Little JetMouse,
-  insignias, enlace a Devpost, qué hace para alumno y profesor, diagrama de arquitectura (Mermaid), tecnología, cómo
-  ejecutarlo en local, cómo contribuir y el equipo (Ivan, Eidur Prévost y Whattss). Serio en el contenido y con los
-  comentarios de Little JetMouse para el humor. La tabla de documentos del equipo pasa a `README.es.md`.
+- **README nuevo en inglés** (`README.md`): banner con Little JetMouse, animación con los nombres del equipo
+  (Ivan, Eidur Prévost y Whattss), insignias, idiomas de la app (inglés, español y catalán), enlace a Devpost, qué
+  hace para alumno y profesor, diagrama de arquitectura (imagen), tecnología, cómo ejecutarlo en local, cómo
+  contribuir y los documentos del equipo. Serio en el contenido y con los comentarios de Little JetMouse para el humor.
+  Todo en inglés: se quita la versión en español del README.
 - **Licencia MIT** (`LICENSE`) para que cualquiera pueda seguir desarrollándolo.
-- `docs/img/`: banner de 1280×640 (sirve también de vista previa al compartir el enlace) y Little JetMouse en SVG.
+- `docs/img/`: banner de 1280×640 (sirve también de vista previa al compartir el enlace), Little JetMouse en SVG sin
+  el gorro «JB», `team.svg` (los nombres del equipo se escriben y se borran) y `architecture.png`.
 
 ## 2026-11-29 · Eidur + Claude Code — rama `fix/web-sin-decoracion` (`web/`)
 

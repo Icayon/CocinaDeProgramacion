@@ -13,7 +13,11 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.es.md">Español</a>
+  <img src="docs/img/team.svg" alt="Cooked with love by Ivan, Eidur Prévost and Whattss" width="720">
+</p>
+
+<p align="center">
+  🌍 The app speaks <b>English</b> · <b>Español</b> · <b>Català</b>
 </p>
 
 ---
@@ -144,6 +148,22 @@ with loops, conditions and functions), translations, a better cook… Fork it, o
 - Please run `./gradlew :shared:jvmTest :server:test` and `npm run build` (in `web/`) before opening a pull request.
 
 > **Little JetMouse's three rules for contributors:** *1. Be literal. 2. Say where. 3. Never leave the fridge open.*
+
+<details>
+<summary><b>📚 Team docs</b> (in Spanish)</summary>
+
+| Doc | What's inside |
+|---|---|
+| [docs/STACK.md](docs/STACK.md) | Everything we use and why |
+| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | How the pieces fit: simulator, server, database |
+| [docs/DECISIONES.md](docs/DECISIONES.md) | Why each thing was chosen |
+| [docs/API.md](docs/API.md) | API contract: endpoints, requests and responses |
+| [docs/FRONTEND.md](docs/FRONTEND.md) | Frontend guide: screens, data and where things go |
+| [docs/DEMO.md](docs/DEMO.md) | Demo script and how to prepare the data |
+| [docs/AGENTES.md](docs/AGENTES.md) | Work done with AI agents: what was accepted and what was changed |
+| [docs/FLUJO_DE_TRABAJO.md](docs/FLUJO_DE_TRABAJO.md) | Team workflow: `scripts/publicar.ps1` checks for secrets, commits, pushes and opens the pull request |
+
+</details>
 
 ## 👩‍🍳 The team
 
