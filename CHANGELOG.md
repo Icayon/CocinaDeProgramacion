@@ -3,6 +3,18 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `feat/web-misiones-personales` (`web/`)
+
+### Añadido
+- **Misiones personalizadas en la ficha del alumno** (sala del profesorado): «Crear ejercicio sobre lo que falla» (`crearMisionDesdeEstudio`) y «Crear misión hablando con la IA» (`crearMision`). Cada misión se enseña con su explicación, los pasos de la comanda (`receta.subobjetivos`, marcando los ocultos) y la solución en un desplegable. En borrador: «Pedir cambios» (`retocarMision`), «Probar» (`index.html?receta=<id>`), «Publicar» y «Descartar»; ya publicada: «Probar» y «Descartar». Mientras la IA trabaja sale «La IA está creando la misión…» y se bloquean los botones que la llaman.
+- **Replicar un nivel**: en «Crear misión hablando con la IA», un selector «Basada en el nivel (opcional)» con las misiones del catálogo. Si se elige una, el profesor solo escribe qué tiene que hacer distinto ese alumno; la web junta el objetivo, las acciones y los pasos del nivel con su texto en la descripción que recibe Gemini (máx. 2000 caracteres). Sin cambios en el servidor.
+- **Estudio en PDF**: botón «Guardar en PDF» junto al estudio, con `guardarEstudioEnPdf`.
+
+### Cambiado
+- Títulos del estudio: «Lo que falla», «Lo que hace bien» y «Recomendación» (formato nuevo del servidor).
+- **Zona de alumnos**: las misiones publicadas para el alumno (`personal: true`) salen aparte en «Misiones para ti» (es/ca/en) y no cuentan como Pinche.
+- **Juego**: en una misión personal la comanda dice «MISIÓN PERSONAL» en vez de «MISIÓN n/N»; el total de las demás ya no cuenta las personales.
+
 ## 2026-11-29 · Eidur + Claude Code — rama `feat/web-profesor-sin-lateral` (`web/`)
 
 ### Cambiado

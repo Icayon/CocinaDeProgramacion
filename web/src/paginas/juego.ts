@@ -115,11 +115,14 @@ async function iniciar(): Promise<void> {
 
   // ---- Cabecera de comandos, ticket y chef ----
   $('#chat-titulo').textContent = receta.titulo;
-  $('#ticket-level').textContent = receta.nivel ? `MISIÓN ${receta.nivel}/${Math.max(todasRecetas.length, receta.nivel)}` : mundo.toUpperCase();
+  // misión personal (la que el profesor ha creado para este alumno): sin número de misión
+  const esPersonal = receta.id.startsWith('personal_') || Boolean(todasRecetas.find((r) => r.id === receta.id)?.personal);
+  const totalCatalogo = todasRecetas.filter((r) => !r.personal).length;
+  $('#ticket-level').textContent = esPersonal ? 'MISIÓN PERSONAL' : receta.nivel ? `MISIÓN ${receta.nivel}/${Math.max(totalCatalogo, receta.nivel)}` : mundo.toUpperCase();
   $('#ticket-concept').textContent = (receta.concepto || receta.conceptos?.[0] || mundo).toUpperCase();
   $('#ticket-dish').textContent = mundo === 'tortilla' ? '1x TORTILLA DE PATATAS' : 'LABORATORIO DEL VASO';
   // Franja encima del campo: la misión y su analogía (como la franja de partes del prototipo)
-  $('#guia-parte').textContent = `${receta.nivel ? `MISIÓN ${receta.nivel}` : mundo.toUpperCase()} · ${(receta.concepto || mundo).toUpperCase()}`;
+  $('#guia-parte').textContent = `${esPersonal ? 'MISIÓN PERSONAL' : receta.nivel ? `MISIÓN ${receta.nivel}` : mundo.toUpperCase()} · ${(receta.concepto || mundo).toUpperCase()}`;
   $('#guia-texto').textContent = receta.chef?.analogia || receta.titulo;
   $('#guia').hidden = false;
   if (esProfesor) {

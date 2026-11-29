@@ -47,7 +47,7 @@ const TXT: Record<Idioma, Record<string, string>> = {
     tuCamino: 'Tu camino', hacerPrueba: 'Hacer prueba de nivel',
     pruebaTexto: 'Comprueba qué tal programas y desbloquea los rangos que ya dominas.',
     continuar: 'Continuar', empezar: 'Empezar a cocinar',
-    ejerciciosTortilla: 'Ejercicios · Pinche', ejerciciosVaso: 'Ejercicios · Laboratorio del vaso',
+    ejerciciosTortilla: 'Ejercicios · Pinche', ejerciciosVaso: 'Ejercicios · Laboratorio del vaso', misionesParaTi: 'Misiones para ti',
     notas: 'Notas del profesor', ejemplo: 'Datos de ejemplo',
     notasPie: 'Las notas reales llegarán cuando exista el endpoint de notas del profesor en el servidor.',
     mejorar: 'Cosas a mejorar', geminiSin: 'Datos de ejemplo',
@@ -75,7 +75,7 @@ const TXT: Record<Idioma, Record<string, string>> = {
     tuCamino: 'El teu camí', hacerPrueba: 'Fer la prova de nivell',
     pruebaTexto: 'Comprova com programes i desbloqueja els rangs que ja domines.',
     continuar: 'Continuar', empezar: 'Començar a cuinar',
-    ejerciciosTortilla: 'Exercicis · Marmitó', ejerciciosVaso: 'Exercicis · Laboratori del got',
+    ejerciciosTortilla: 'Exercicis · Marmitó', ejerciciosVaso: 'Exercicis · Laboratori del got', misionesParaTi: 'Missions per a tu',
     notas: 'Notes del professor', ejemplo: 'Dades d’exemple',
     notasPie: 'Les notes reals arribaran quan existeixi l’endpoint de notes del professor al servidor.',
     mejorar: 'Coses a millorar', geminiSin: 'Dades d’exemple',
@@ -103,7 +103,7 @@ const TXT: Record<Idioma, Record<string, string>> = {
     tuCamino: 'Your path', hacerPrueba: 'Take the level test',
     pruebaTexto: 'Check how well you code and unlock the ranks you already master.',
     continuar: 'Continue', empezar: 'Start cooking',
-    ejerciciosTortilla: 'Exercises · Kitchen hand', ejerciciosVaso: 'Exercises · Glass lab',
+    ejerciciosTortilla: 'Exercises · Kitchen hand', ejerciciosVaso: 'Exercises · Glass lab', misionesParaTi: 'Missions for you',
     notas: 'Teacher’s notes', ejemplo: 'Sample data',
     notasPie: 'Real notes will arrive once the server exposes the teacher notes endpoint.',
     mejorar: 'Things to improve', geminiSin: 'Sample data',
@@ -294,10 +294,15 @@ async function iniciar(): Promise<void> {
     $('#saludo').textContent = t('hola', { n: usuario.nombre || usuario.usuario });
     $('#saludo-sub').textContent = t('subTablero', { r: RANGOS[0].n[ajustes.idioma] });
     pintarCubos();
-    const tortilla = recetas.filter((r) => r.mundo === 'tortilla');
-    const vaso = recetas.filter((r) => r.mundo === 'vaso');
+    // las misiones personales (las que el profesor le ha publicado) van aparte y no cuentan como Pinche
+    const personales = recetas.filter((r) => r.personal);
+    const tortilla = recetas.filter((r) => r.mundo === 'tortilla' && !r.personal);
+    const vaso = recetas.filter((r) => r.mundo === 'vaso' && !r.personal);
     pintarLista($('#lecciones-tortilla'), tortilla);
     pintarLista($('#lecciones-vaso'), vaso);
+    pintarLista($('#lecciones-personales'), personales);
+    $('#lecciones-personales').hidden = personales.length === 0;
+    $('#t-personales').hidden = personales.length === 0;
     // sin misiones del vaso (ahora mismo no hay ninguna), su apartado no se enseña
     $('#lecciones-vaso').hidden = vaso.length === 0;
     $('#t-vaso').hidden = vaso.length === 0;
