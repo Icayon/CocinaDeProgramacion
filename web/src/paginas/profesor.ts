@@ -12,12 +12,6 @@ import { escaparHtml } from '../utils/html';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
-const CLASES_EJEMPLO = [
-  { id: '1eso-b', nombre: '1.º ESO B', alumnos: 6, nivelMedio: 6.4 },
-  { id: '2eso-a', nombre: '2.º ESO A', alumnos: 7, nivelMedio: 5.9 },
-  { id: '3eso-c', nombre: '3.º ESO C', alumnos: 5, nivelMedio: 7.1 },
-];
-
 function nivelDe(a: AlumnoResumen): number {
   const acierto = a.intentos > 0 ? (a.intentos - a.fallos) / a.intentos : 0;
   return Math.max(1, Math.min(10, Math.round(1 + Math.min(6, a.recetasResueltas) + acierto * 3)));
@@ -100,34 +94,6 @@ async function iniciar(): Promise<void> {
 
   const cargarResumenes = async () => {
     [claseData, alumnosData] = await Promise.all([obtenerClase(), listarAlumnos()]);
-  };
-
-  const pintarSidebar = () => {
-    const totalIntentos = alumnosData.reduce((s, a) => s + a.intentos, 0);
-    const totalFallos = alumnosData.reduce((s, a) => s + a.fallos, 0);
-    const aciertoGlobal = aciertoDe(totalIntentos, totalFallos);
-
-    $('#general').innerHTML = `
-      <section class="tarjeta" aria-labelledby="t-gen">
-        <h2 id="t-gen">Seguimiento general</h2>
-        <dl class="lista-dl">
-          <dt>Alumnos</dt><dd>${claseData?.alumnos ?? alumnosData.length}</dd>
-          <dt>Intentos</dt><dd>${totalIntentos}</dd>
-          <dt>Fallos</dt><dd>${totalFallos}</dd>
-          <dt>Acierto</dt><dd>${aciertoGlobal}%</dd>
-        </dl>
-      </section>
-
-      <section class="tarjeta" aria-labelledby="t-clases">
-        <h2 id="t-clases">Clases <span class="etiqueta">Datos de ejemplo</span></h2>
-        <ul class="filas">
-          ${CLASES_EJEMPLO.map(
-            (c) => `<li><span>${escaparHtml(c.nombre)}<small>${c.alumnos} alumnos</small></span><span class="nivel"><b>${c.nivelMedio.toFixed(1)}</b>/10</span></li>`,
-          ).join('')}
-        </ul>
-        <p class="nota-pie">La agrupación por clases llegará cuando el servidor añada /api/profesor/clases.</p>
-      </section>
-    `;
   };
 
   const pintarVistaPrincipal = async () => {
@@ -213,7 +179,6 @@ async function iniciar(): Promise<void> {
     `;
 
     $('#btn-refrescar').addEventListener('click', () => void pintarVistaPrincipal());
-    pintarSidebar();
   };
 
   const pintarVistaAlumno = async (id: string) => {
@@ -383,8 +348,6 @@ async function iniciar(): Promise<void> {
         window.location.href = `index.html?receta=${encodeURIComponent(it.recetaId)}&replay=1`;
       });
     });
-
-    pintarSidebar();
   };
 
   const enrutar = () => {
