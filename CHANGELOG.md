@@ -3,6 +3,11 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `fix/web-sin-decoracion` (`web/`)
+
+### Quitado
+- **Decoración del suelo del juego** (planta, saco, taburete y caja de cebollas): no gustaba. La cámara alejada y el suelo más largo se quedan.
+
 ## 2026-11-29 · Eidur + Claude Code — rama `feat/web-camara-suelo` (`web/`)
 
 ### Cambiado
