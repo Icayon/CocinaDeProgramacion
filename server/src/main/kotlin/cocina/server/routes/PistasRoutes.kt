@@ -4,7 +4,7 @@ import cocina.server.RespuestaError
 import cocina.server.auth.UsuarioAutenticado
 import cocina.server.auth.soloAlumno
 import cocina.server.intentos.RepositorioIntentos
-import cocina.server.recetas.CatalogoRecetas
+import cocina.server.recetas.BuscadorRecetas
 import cocina.server.tutor.NuevaPista
 import cocina.server.tutor.OrigenPista
 import cocina.server.tutor.RepositorioTutor
@@ -39,7 +39,7 @@ class DependenciasTutor(
  * POST /api/pistas (solo alumnos) → pista sobre el último intento fallido del alumno en la receta.
  * El nivel sube con los fallos; si Gemini no responde a tiempo, la pista es predefinida.
  */
-fun Route.rutasDePistas(recetas: CatalogoRecetas, intentos: RepositorioIntentos, dependencias: DependenciasTutor) {
+fun Route.rutasDePistas(recetas: BuscadorRecetas, intentos: RepositorioIntentos, dependencias: DependenciasTutor) {
     soloAlumno {
         post("/api/pistas") {
             val peticion = try {
@@ -53,13 +53,13 @@ fun Route.rutasDePistas(recetas: CatalogoRecetas, intentos: RepositorioIntentos,
                 call.respond(HttpStatusCode.BadRequest, RespuestaError("Envía un JSON con \"recetaId\""))
                 return@post
             }
-            val nivel = recetas.buscar(peticion.recetaId)
+            val alumno = call.principal<UsuarioAutenticado>()!!
+            val nivel = consultar { recetas.paraUsuario(peticion.recetaId, alumno) }
             if (nivel == null) {
                 call.respond(HttpStatusCode.NotFound, RespuestaError(MENSAJE_RECETA_NO_EXISTE))
                 return@post
             }
 
-            val alumno = call.principal<UsuarioAutenticado>()!!
             val (ultimo, fallos, instrucciones) = consultar {
                 Triple(
                     intentos.ultimoFallido(alumno.id, nivel.id),

@@ -5,7 +5,33 @@ Formato: fecha · autor · qué cambió y por qué.
 
 ## 2026-11-29 · Ivan + Claude Code — rama `feat/web-chat` (`web/`, `shared/`, `levels/`, `server/`)
 
+### Añadido
+- **Misiones personales (servidor)**: el profesor crea misiones solo para un alumno con Gemini, a partir de sus
+  datos («un ejercicio sobre lo que falla») o describiéndolas con sus palabras; las retoca pidiéndole cambios a la
+  IA y las publica. La IA solo escribe un borrador sencillo (`BorradorMision`: textos del chef, cómo empieza la
+  cocina, objetivo, acciones, solución y pasos de la comanda con `trasPaso`); el servidor lo convierte en una
+  receta como las de `levels/` y **calcula cada `cuando` simulando la solución** (lo que cambia en la cocina en
+  ese paso). Si la solución no cumple el objetivo, se le devuelve a Gemini el error exacto para que la corrija
+  (hasta dos veces); si aun así no vale, 422. Sin Gemini, la misión «a partir de los datos» sale de 5 plantillas
+  elegidas por el fallo más frecuente (cortar, batir, manos ocupadas, sitio equivocado, dorar); la descrita da 503.
+  Rutas nuevas en `/api/profesor/alumnos/{id}/misiones…` y `/api/profesor/misiones/{misionId}/…`
+  (`docs/API.md`); tabla `misiones_personales` (migración V7). El alumno ve las publicadas en `GET /api/recetas`
+  con `"personal": true` y las juega con las rutas de siempre (`BuscadorRecetas` une catálogo y misiones); el
+  detalle del alumno muestra sus títulos.
+- **Funciones para el front, sin interfaz todavía** (las pantallas las hace el equipo web): en `web/src/api/profesor.ts`,
+  `listarMisiones`, `crearMisionDesdeEstudio`, `crearMision`, `retocarMision`, `publicarMision` y `borrarMision`
+  (tipos `MisionPersonal` y `RecetaResumen.personal` en `web/src/tipos/api.ts`); y `web/src/utils/estudioPdf.ts`,
+  `guardarEstudioEnPdf(estudio, alumno, cifras?)`, que imprime solo el estudio y pone de nombre de archivo
+  `Estudio_<Nombre>_<AAAA-MM-DD>` (en el diálogo, «Guardar como PDF»; sin librerías). Qué falta en el front y cómo
+  engancharlo: `docs/FRONTEND.md`, «Pendiente en el front».
+
 ### Cambiado
+- **Estudio del alumno como lo escribiría un profesor**: «Lo que falla» (con su nombre y el patrón: «Ana falla al cortar
+  la patata: siempre coge el cuchillo antes de dejar la patata…»), «Lo que hace bien» y una sola «Recomendación».
+  Gemini recibe, por cada fallo repetido, la misión, el bloque, el mensaje del simulador y hasta 3 ejemplos de las órdenes
+  que dio el alumno hasta fallar (`ejemplosDeFallo`); escribe `{alumno}` y el servidor pone el nombre (que nunca se envía
+  a Gemini). Tono sobrio, solo hechos de los datos; el servidor descarta lo que se pase de largo o use exclamaciones y usa
+  el estudio sin IA, que sigue el mismo formato.
 - **El juego de `web/` se maneja con un chat de texto**, como el prototipo, en vez del editor de bloques: cada orden
   («ve a la despensa y coge las patatas») pasa por un intérprete local (`web/src/interprete/local.ts`, hecho a partir del
   del prototipo con `web/public/acciones.json`) que la convierte en bloques de `shared/`; el simulador la ejecuta, se anima

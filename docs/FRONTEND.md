@@ -4,6 +4,50 @@
 > repositorio (sigue en el historial de git: `git show 3d105bf:prototipos/cocina-palabras/index.html`). El frontend
 > es `web/`. Esta guía se conserva como referencia de cómo se pasó cada pieza.
 
+## Pendiente en el front (funciones listas, falta la interfaz)
+
+El servidor y las funciones de `web/` están hechos y probados; **faltan los botones y las pantallas**, que hace el
+equipo web. Contrato completo de las rutas en [`API.md`](API.md).
+
+**1. Misiones personales (sala del profesorado, ficha del alumno).** El profesor crea una misión solo para ese alumno
+con la IA; sale como **borrador** (el alumno no la ve) hasta que la publica. Funciones en `web/src/api/profesor.ts`:
+
+| Función | Para qué | Notas |
+|---|---|---|
+| `listarMisiones(alumnoId)` | Borradores y publicadas de ese alumno (las más nuevas primero) | `MisionPersonal[]` |
+| `crearMisionDesdeEstudio(alumnoId)` | «Crear ejercicio sobre lo que falla» | Nunca falla por la IA: sin Gemini usa una plantilla (`origen: "plantilla"`) |
+| `crearMision(alumnoId, descripcion)` | «Crear misión hablando con la IA»: qué verá el alumno, las indicaciones y qué tiene que hacer (10–2000 caracteres) | 503 sin Gemini, 422 si no sale una misión válida |
+| `retocarMision(id, peticion)` | Pedir cambios a la IA sobre un borrador («más corta», «añade la sal») | 409 si ya está publicada |
+| `publicarMision(id)` | El alumno pasa a verla | |
+| `borrarMision(id)` | Descartar un borrador o retirar una publicada | |
+
+Para la vista previa, cada `MisionPersonal` trae `receta` (con `chef.explicacion` y `subobjetivos`: `texto`, `ayuda`
+de la comanda, `consejo` de la rata y `oculto`) y `solucion.instrucciones` (solo la ve el profesor). «Probar» es abrir
+`index.html?receta=<id>` como profesor (puede abrir también los borradores). Tarda unos segundos: conviene un estado
+de «la IA está creando la misión…».
+
+**Alumno y juego.** `GET /api/recetas` ya devuelve las misiones publicadas del alumno con `personal: true`
+(`RecetaResumen.personal`): falta enseñarlas aparte en su zona («Misiones para ti») y que no cuenten como Pinche. En el
+juego tienen `rango: "personal"` y `nivel: 1`: hoy el ticket diría «MISIÓN 1/N»; conviene mostrar «MISIÓN PERSONAL» y
+contar solo las de Pinche (`todasRecetas.filter((r) => !r.personal)`).
+
+**2. Estudio del alumno en PDF.** `web/src/utils/estudioPdf.ts`:
+
+```ts
+import { guardarEstudioEnPdf } from '../utils/estudioPdf';
+boton.addEventListener('click', () =>
+  guardarEstudioEnPdf(det.estudios[0], det.alumno, { intentos, fallos, acierto, pistas: det.pistas.length }));
+```
+
+Imprime solo el estudio (A4, cabecera con la fecha, cifras, «Lo que falla», «Lo que hace bien», «Recomendación») y pone
+de nombre de archivo `Estudio_<Nombre>_<AAAA-MM-DD>`; en el diálogo, «Guardar como PDF». También exporta
+`htmlEstudio(…)` (para una vista previa) y `nombreArchivoEstudio(…)`.
+
+**3. Estudio con el formato nuevo.** El servidor ya lo escribe así: `resumen` = **lo que falla** (con el nombre y el
+patrón, «Ana falla al cortar la patata: siempre coge el cuchillo antes de dejarla…»), `dificultades` = otros fallos
+(0–2), `fortalezas` = **lo que hace bien** (0–3) y `recomendaciones` = **una** recomendación. La ficha del alumno
+todavía los enseña con los títulos antiguos («Resumen», «Dificultades», «Fortalezas»…): falta cambiarlos.
+
 Esta guía describe **todo el frontend que existe hoy** (el prototipo `prototipos/cocina-palabras/`), lo que ya
 hace el backend y **dónde va exactamente cada pieza** cuando se unan. Está escrita para que una persona o una IA
 pueda tocar una parte sin leer todo el código. Si algo del prototipo no aparece en la §11 (lista completa), es un

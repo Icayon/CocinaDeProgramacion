@@ -17,7 +17,12 @@ import cocina.server.profesor.GeneradorEstudios
 import cocina.server.profesor.InstruccionProfesor
 import cocina.server.profesor.IntentoCompleto
 import cocina.server.profesor.RepositorioProfesor
+import cocina.server.routes.DependenciasMisiones
 import cocina.server.routes.DependenciasProfesor
+import cocina.server.misiones.EstadoMision
+import cocina.server.misiones.GeneradorMisiones
+import cocina.server.misiones.MisionGuardada
+import cocina.server.misiones.RepositorioMisiones
 import cocina.server.routes.DependenciasTutor
 import cocina.server.tutor.ClienteGemini
 import cocina.server.tutor.FormatoRespuesta
@@ -121,8 +126,9 @@ fun Application.moduloDePrueba(
     intentos: RepositorioIntentos = RepositorioIntentosEnMemoria(),
     tutor: DependenciasTutor = tutorDePrueba(),
     profesor: DependenciasProfesor = profesorDePrueba(auth.usuarios, intentos, tutor.repositorio),
+    misiones: DependenciasMisiones = misionesDePrueba(recetas = recetas),
     comprobarBaseDeDatos: () -> Unit = {},
-) = modulo("http://localhost:5173", auth, recetas, intentos, tutor, profesor, comprobarBaseDeDatos)
+) = modulo("http://localhost:5173", auth, recetas, intentos, tutor, profesor, misiones, comprobarBaseDeDatos)
 
 /** Gemini de mentira: devuelve lo que se le diga y guarda los prompts que recibe. */
 class GeminiFalso(
@@ -304,3 +310,31 @@ val RECETA_BUCLES_JSON = """
 """.trimIndent()
 
 fun nivelBuclesDePrueba() = CatalogoRecetas.desdeTexto(RECETA_BUCLES_JSON)
+
+/** Misiones personales en memoria. */
+class RepositorioMisionesEnMemoria : RepositorioMisiones {
+    val misiones = ConcurrentHashMap<String, MisionGuardada>()
+
+    override fun guardar(mision: MisionGuardada) {
+        // En Tiger la fecha la pone el servidor; aquí, un reloj que siempre avanza (para ordenar).
+        misiones[mision.id] = mision.copy(creadaEn = ahoraDePrueba())
+    }
+
+    override fun actualizar(mision: MisionGuardada) {
+        misiones.computeIfPresent(mision.id) { _, vieja -> mision.copy(creadaEn = vieja.creadaEn) }
+    }
+
+    override fun buscar(id: String) = misiones[id]
+
+    override fun deAlumno(alumnoId: UUID, soloPublicadas: Boolean) = misiones.values
+        .filter { it.alumnoId == alumnoId && (!soloPublicadas || it.estado == EstadoMision.PUBLICADA) }
+        .sortedByDescending { it.creadaEn }
+
+    override fun borrar(id: String) = misiones.remove(id) != null
+}
+
+fun misionesDePrueba(
+    gemini: ClienteGemini = GeminiFalso(),
+    repositorio: RepositorioMisiones = RepositorioMisionesEnMemoria(),
+    recetas: CatalogoRecetas = catalogoDePrueba(),
+) = DependenciasMisiones(repositorio, GeneradorMisiones(gemini, recetas))

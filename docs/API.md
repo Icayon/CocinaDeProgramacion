@@ -206,6 +206,13 @@ Cualquier rol. Respuesta **200**, ordenada por `id`:
 `pinche_2_huevos` y `pinche_3_cocinar`) o `"vaso"` (el robot del vaso: el servidor lo sigue sabiendo ejecutar,
 pero en `levels/` ya no hay recetas del vaso). La web elige la escena según este campo.
 
+**Misiones personales**: a un alumno se le añaden, **después del catálogo**, las misiones personales que su
+profesor le ha **publicado** (de la más antigua a la más nueva), con `"personal": true`. Las del catálogo no
+llevan el campo. Se juegan igual: `GET /api/recetas/{id}`, `POST /api/intentos` y `POST /api/pistas` aceptan su id.
+```json
+{ "id": "personal_54c5a6f1", "titulo": "La patata de Ana", "conceptos": ["secuencia"], "mundo": "tortilla", "personal": true }
+```
+
 Las recetas de la tortilla traen además, en `GET /api/recetas/{id}`, `rango` («pinche»), `nivel`, `concepto` (como lo ve el
 alumno: «Secuencia») y `chef` con `explicacion`, `analogia` y `fin` (los textos del chef (Little JetMouse) de `niveles.json`).
 Su formato, los bloques con estructura y la ruta de la traza están en
@@ -231,7 +238,10 @@ y el programa con el que empieza el alumno (en las misiones de pinche, vacío). 
   "programaInicial": { "instrucciones": [] }
 }
 ```
-Errores: **404** `{"error":"Esa receta no existe"}`.
+Errores: **404** `{"error":"Esa receta no existe"}`. Una misión personal (`personal_…`) solo la pueden pedir
+su alumno (cuando está publicada) y los profesores (también en borrador, para probarla); a cualquier otro, 404.
+En `POST /api/intentos` y `POST /api/pistas`, el id de una misión personal que no es del alumno (o que aún es
+borrador) también da 404.
 
 ### `POST /api/intentos` — guardar y validar un intento 🔒 (solo alumnos)
 
@@ -474,3 +484,96 @@ Con los datos de demo, en `pinche_2_huevos`:
     { "tipo": "precondicion_no_cumplida", "paso": 5, "bloque": "6",
       "mensaje": "Tengo los huevos en la mano: así no puedo batirlos. Primero déjalos junto al cuenco.", "alumnos": 2, "veces": 4 }, "…" ] }
 ```
+
+## Misiones personales (panel del profesor)
+
+Un profesor crea misiones **solo para un alumno**, con la IA. Hay dos formas:
+1. **A partir de los datos del alumno** («un ejercicio sobre lo que falla»): Gemini recibe los mismos datos
+   agregados que el estudio. Si Gemini falla, la misión se hace **sin IA** con una plantilla elegida por el
+   fallo más frecuente del alumno (cortar sin cuchillo o con la patata en la mano, batir, manos ocupadas, sitio
+   equivocado, cocinar…).
+2. **Descrita por el profesor** con sus palabras (qué verá el alumno, las instrucciones y lo que tiene que hacer).
+   Necesita Gemini.
+
+La IA nunca escribe el nivel: devuelve un borrador sencillo (título, textos del chef, cómo empieza la cocina,
+objetivo, acciones, la solución y los pasos de la comanda). El servidor lo convierte en una receta como las de
+`levels/`, **calcula cuándo está hecho cada paso de la comanda simulando la solución** y comprueba que la solución
+cumple el objetivo (si no, se lo devuelve a Gemini con el error para que lo corrija, hasta dos veces).
+
+Las misiones se crean como **borrador** (solo las ve el profesor); se pueden **retocar** pidiéndole cambios a la IA
+y, al **publicarlas**, el alumno las ve en `GET /api/recetas` y las juega como las demás. Cada profesor ve y cambia
+solo las misiones que ha creado él.
+
+### Tipo `MisionPersonal`
+
+```json
+{
+  "id": "personal_54c5a6f1",
+  "alumnoId": "57b89028-8ce2-4a2f-939a-4d68365b594d",
+  "origen": "profesor",
+  "estado": "borrador",
+  "titulo": "Cortar una patata",
+  "creadaEn": "2026-11-29T02:36:40.509956400Z",
+  "receta": {
+    "id": "personal_54c5a6f1", "titulo": "Cortar una patata", "mundo": "tortilla", "rango": "personal", "nivel": 1,
+    "concepto": "Secuencia", "conceptos": ["secuencia"],
+    "chef": { "explicacion": "Un programa es una lista de instrucciones…", "analogia": "Receta = programa · Paso = instrucción", "fin": "¡Patata cortada! …" },
+    "subobjetivos": [
+      { "id": "paso_1", "texto": "Ir a la despensa", "ayuda": "ve a la despensa", "consejo": "Las patatas están en la despensa…",
+        "cuando": { "cocinero.lugar": "despensa" } },
+      { "id": "paso_4", "texto": "Dejar la patata", "consejo": "Con la patata en la mano no se puede cortar…", "oculto": true,
+        "cuando": { "patatas.posicion": "encimera", "cocinero.manos": { "no": "patatas" } } },
+      { "id": "paso_7", "texto": "Dejar el cuchillo", "ayuda": "deja el cuchillo", "consejo": "…", "cuando": "objetivo" }
+    ],
+    "mundoInicial": {},
+    "objetivo": { "patatasCortadas": true, "manosVacias": true },
+    "instruccionesDisponibles": ["ir_a", "coger", "dejar", "cortar"]
+  },
+  "solucion": { "instrucciones": [ { "nombre": "ir_a", "lugar": "despensa" }, "…" ] }
+}
+```
+| Campo | Descripción |
+|---|---|
+| `origen` | `"estudio"` (Gemini, con los datos del alumno), `"plantilla"` (sin IA, porque Gemini falló) o `"profesor"` (Gemini, con la descripción del profesor) |
+| `estado` | `"borrador"` o `"publicada"` |
+| `publicadaEn` | Solo si está publicada |
+| `receta` | La receta como en los archivos de `levels/` (con `subobjetivos` y `chef`): se puede pasar a `ejecutarJson` para previsualizarla |
+| `solucion` | La solución (solo la ve el profesor; nunca se envía al alumno) |
+
+Errores comunes: **404** `{"error":"Ese alumno no existe"}` (rutas con `{id}`) y **404**
+`{"error":"Esa misión no existe"}` (rutas con `{misionId}`, también si es de otro profesor).
+
+### `GET /api/profesor/alumnos/{id}/misiones` — misiones personales del alumno 🔒
+
+Respuesta **200**: `[MisionPersonal]` creadas por este profesor, de la más nueva a la más antigua.
+
+### `POST /api/profesor/alumnos/{id}/misiones/desde-estudio` — misión sobre lo que falla el alumno 🔒
+
+Cuerpo `{}`. Respuesta **201** `MisionPersonal` en borrador, con `origen` `"estudio"` o, si Gemini falla, tarda
+o no consigue una misión válida, `"plantilla"`. No da 503: siempre hay plantilla.
+
+### `POST /api/profesor/alumnos/{id}/misiones` — misión descrita por el profesor 🔒
+
+Petición:
+```json
+{ "descripcion": "Que corte la patata: primero dejarla en la tabla y luego coger el cuchillo. Sin decirle los pasos." }
+```
+Respuesta **201** `MisionPersonal` en borrador con `origen` `"profesor"`.
+Errores: **400** si `descripcion` no tiene entre 10 y 2000 caracteres; **503**
+`{"error":"La IA no está disponible ahora mismo: inténtalo de nuevo en unos minutos."}`; **422**
+`{"error":"No se ha podido hacer una misión que funcione (…). Prueba a describirla de otra forma."}`.
+
+### `POST /api/profesor/misiones/{misionId}/retocar` — pedirle cambios a la IA 🔒
+
+Petición: `{ "peticion": "Que no salga el paso de coger el cuchillo en la comanda" }` (de 3 a 1000 caracteres).
+Respuesta **200** `MisionPersonal` actualizada (mismo id, sigue en borrador).
+Errores: **400**, **404**, **409** `{"error":"Esta misión ya está publicada: no se puede retocar."}`, **503** y **422** como arriba.
+
+### `POST /api/profesor/misiones/{misionId}/publicar` — publicar para el alumno 🔒
+
+Sin cuerpo. Respuesta **200** `MisionPersonal` con `"estado": "publicada"` y `publicadaEn`. Desde ese momento el
+alumno la ve en `GET /api/recetas`. Publicar una ya publicada no cambia nada.
+
+### `DELETE /api/profesor/misiones/{misionId}` — borrar 🔒
+
+Respuesta **204**. El alumno deja de verla; sus intentos en ella se quedan en su historial.
