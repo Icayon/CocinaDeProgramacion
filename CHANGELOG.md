@@ -3,6 +3,12 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Ivan + Claude Code — rama `docs/readme-web`
+
+### Añadido
+- **README: enlace a la web desplegada**, https://cookingcode.icayon.dev/ (enlace grande arriba, insignia «live demo» y
+  junto al de Devpost, con el usuario de prueba para entrar).
+
 ## 2026-11-29 · Ivan + Claude Code — rama `feat/api-subdominio`
 
 ### Cambiado

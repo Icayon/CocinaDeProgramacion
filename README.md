@@ -3,6 +3,11 @@
 </p>
 
 <p align="center">
+  <a href="https://cookingcode.icayon.dev/"><b>🍳 Try it now: cookingcode.icayon.dev</b></a>
+</p>
+
+<p align="center">
+  <a href="https://cookingcode.icayon.dev/"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-cookingcode.icayon.dev-ff318c?logo=googlechrome&logoColor=white"></a>
   <a href="https://devpost.com/software/cooking-code"><img alt="Devpost" src="https://img.shields.io/badge/Devpost-Cooking%20Code-003E54?logo=devpost&logoColor=white"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-ffc93c"></a>
   <img alt="Kotlin Multiplatform" src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white">
@@ -29,7 +34,9 @@
 It does **exactly** what you say, not what you mean, and that is the first and most important lesson about computers.
 Once that idea clicks, real programming becomes a lot less scary.
 
-Built in a weekend for a hackathon. 👉 **[See it on Devpost](https://devpost.com/software/cooking-code)**
+Built in a weekend for a hackathon. 👉 **[Play it live](https://cookingcode.icayon.dev/)** · **[See it on Devpost](https://devpost.com/software/cooking-code)**
+
+> *"Log in as `ana` with `Cocina-Alumno-2026` and tell me to cook. Go on. I'll wait. I'm a rat, I have time."* — Little JetMouse
 
 ## 🍳 Why a kitchen?
 
