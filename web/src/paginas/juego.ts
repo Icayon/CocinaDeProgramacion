@@ -306,18 +306,24 @@ async function iniciar(): Promise<void> {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#1d2333');
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-  camera.position.set(0, 4.6, 20);
-  camera.lookAt(0, 2.1, 0);
-
-  const VIEW = { w: 14.6, camX: 0 };
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 120);
+  // Cámara alejada: se ve más alto (hasta ALTO_VISTA) sin mover el borde de arriba (BORDE_SUP), así que lo que se gana
+  // es suelo por abajo, donde va el chat. La inclinación es la de siempre (5,5 hacia arriba por 44 hacia atrás = 2,5/20).
+  const ANCHO_VISTA = 17.6, ALTO_VISTA = 10.4, BORDE_SUP = 6.3;
+  const VIEW = { w: 14.6, camX: 0, cy: 2.1 };
+  const colocarCamara = () => {
+    camera.position.set(VIEW.camX, VIEW.cy + 5.5, 44);
+    camera.lookAt(VIEW.camX, VIEW.cy, 0);
+  };
   const resize = () => {
     const w = window.innerWidth;
     const h = window.innerHeight;
     renderer.setSize(w, h);
-    let upp = Math.min(14.6 / w, 8.4 / h);
-    upp = Math.max(upp, 5.6 / h);
+    let upp = Math.min(ANCHO_VISTA / w, ALTO_VISTA / h);
+    upp = Math.max(upp, 7.6 / h);
     VIEW.w = w * upp;
+    VIEW.cy = BORDE_SUP - (h * upp) / 2; // el borde de arriba se queda donde estaba; lo que sobra es suelo
+    colocarCamara();
     camera.left = (-w / 2) * upp;
     camera.right = (w / 2) * upp;
     camera.top = (h / 2) * upp;
@@ -350,7 +356,7 @@ async function iniciar(): Promise<void> {
     }
   });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-  floorTex.repeat.set(30, 11);
+  floorTex.repeat.set(30, 21); // mismo tamaño de baldosa en un suelo el doble de largo
 
   const wallTex = canvasTex(1400, 500, (g, w, h) => {
     g.fillStyle = '#f3ead6';
@@ -495,11 +501,64 @@ async function iniciar(): Promise<void> {
   };
 
   const COUNTER_Y = 0.96;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 22), std({ map: floorTex }));
+  // El suelo llega hasta casi la cámara (z ≈ 40) para cubrir la franja de abajo que se ve ahora.
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 42), std({ map: floorTex }));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, 8.9);
+  floor.position.set(0, 0, 18.9);
   floor.receiveShadow = true;
   scene.add(floor);
+
+  // ---- Decoración de la franja de suelo de abajo ----
+  // Solo adorno: en la parte baja de la pantalla (z entre 19 y 25, lejos de donde camina el cocinero), a la izquierda
+  // (a la derecha va el chat), pequeña, con colores apagados y sin sombras, para que no se confunda con nada del juego.
+  // En pantallas muy anchas y bajas queda fuera de la vista, y no pasa nada.
+  const decor = new THREE.Group();
+  scene.add(decor);
+  const apagado = (color: string) => std({ color, roughness: 0.95 });
+  const sinSombra = <T extends THREE.Object3D>(o: T): T => {
+    o.traverse((m) => {
+      if ((m as THREE.Mesh).isMesh) {
+        (m as THREE.Mesh).castShadow = false;
+        (m as THREE.Mesh).receiveShadow = true;
+      }
+    });
+    return o;
+  };
+  const ponDecor = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number): T => {
+    o.position.set(x, y, z);
+    decor.add(sinSombra(o));
+    return o;
+  };
+  // Planta en maceta
+  const planta = new THREE.Group();
+  planta.add(at(cyl(0.34, 0.25, 0.55, apagado('#b0664a')), 0, 0.275, 0));
+  [[0, 0.85, 0, 0.38], [-0.22, 0.72, 0.08, 0.28], [0.24, 0.75, -0.05, 0.3], [0.05, 1.08, 0.04, 0.24]].forEach(([x, y, z, r]) => {
+    const hoja = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), apagado('#5f7f57'));
+    hoja.position.set(x, y, z);
+    planta.add(hoja);
+  });
+  planta.scale.setScalar(0.8);
+  ponDecor(planta, -7.6, 0, 20);
+  // Caja de madera con cebollas
+  const caja = new THREE.Group();
+  caja.add(at(box(0.95, 0.42, 0.62, apagado('#9a7350')), 0, 0.21, 0));
+  [[-0.24, 0.05], [0.05, -0.1], [0.28, 0.1], [-0.02, 0.15]].forEach(([x, z]) => {
+    const cebolla = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), apagado('#c9a26b'));
+    cebolla.position.set(x, 0.47, z);
+    caja.add(cebolla);
+  });
+  ponDecor(caja, -3.4, 0, 22);
+  // Saco de patatas
+  const saco = new THREE.Group();
+  saco.add(at(cyl(0.3, 0.38, 0.75, apagado('#a8916b'), 16), 0, 0.375, 0));
+  saco.add(at(cyl(0.16, 0.3, 0.14, apagado('#97805c'), 16), 0, 0.82, 0));
+  saco.scale.setScalar(0.85);
+  ponDecor(saco, -6.2, 0, 23.5);
+  // Taburete
+  const taburete = new THREE.Group();
+  taburete.add(at(cyl(0.3, 0.3, 0.07, apagado('#8a6a4a')), 0, 0.62, 0));
+  [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(([x, z]) => taburete.add(at(box(0.05, 0.6, 0.05, apagado('#6f533a')), x, 0.3, z)));
+  ponDecor(taburete, -4.9, 0, 19.5);
 
   wallTex.wrapS = THREE.RepeatWrapping;
   wallTex.repeat.set(60 / 14, 1);
@@ -1668,8 +1727,7 @@ async function iniciar(): Promise<void> {
     const half = VIEW.w / 2;
     const target = VIEW.w >= 14.4 ? 0 : Math.max(-7.2 + half, Math.min(7.2 - half, P.x));
     VIEW.camX += (target - VIEW.camX) * Math.min(1, dt * 4);
-    camera.position.x = VIEW.camX;
-    camera.lookAt(VIEW.camX, 2.1, 0);
+    colocarCamara();
 
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
