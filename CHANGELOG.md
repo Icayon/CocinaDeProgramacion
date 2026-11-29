@@ -3,6 +3,14 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Ivan + Claude Code — rama `feat/web-node`
+
+### Cambiado
+- **Docker: la web se sirve con Node** (`node:22-alpine` + `serve`, puerto 3000) en vez de nginx. El proxy de
+  Coolify (Traefik) reparte por ruta: `/api` al servidor (8081, sin quitar el prefijo) y el resto a la web. Fuera
+  `docker/nginx.conf`; nuevo `docker/serve.json` (sin `cleanUrls`, para no perder `?receta=` al redirigir, y caché
+  larga para `assets/`). `CONFIAR_EN_PROXY` se puede cambiar desde Coolify. Guía actualizada en `docs/DOCKER.md`.
+
 ## 2026-11-29 · Ivan + Claude Code — rama `feat/docker`
 
 ### Añadido

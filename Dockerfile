@@ -1,8 +1,8 @@
 # ═════════════════════════════════════════════════════════════
 #  Cooking Code: una sola Dockerfile con dos imágenes finales
 #    --target server  → API Ktor (Java 21)
-#    --target web     → la web compilada, servida por nginx, que además
-#                       reenvía /api/ al servidor (mismo dominio: sin CORS)
+#    --target web     → la web compilada, servida por Node (serve)
+#  El proxy (Traefik) manda /api/ al servidor y el resto a la web.
 #  La usa docker-compose.yml (Coolify). Dominio: https://cookingcode.icayon.dev
 # ═════════════════════════════════════════════════════════════
 
@@ -34,10 +34,16 @@ ENV VITE_API_URL=${PUBLIC_URL} \
 RUN npm run build
 
 # ── Imagen final: web ──────────────────────────────────────────────────
-FROM nginx:1.27-alpine AS web
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=web-build /app/web/dist /usr/share/nginx/html
-EXPOSE 80
+FROM node:22-alpine AS web
+WORKDIR /app
+RUN npm install -g serve@14.2.8 && npm cache clean --force
+COPY docker/serve.json ./serve.json
+COPY --from=web-build /app/web/dist ./dist
+USER node
+EXPOSE 3000
+# Sin cleanUrls: la app enlaza a index.html?receta=... y la redirección a /index perdería el parámetro.
+# Los archivos de assets/ llevan caché larga (serve.json).
+CMD ["serve", "dist", "--config", "/app/serve.json", "--listen", "tcp://0.0.0.0:3000", "--no-clipboard", "--no-port-switching"]
 
 # ── Imagen final: servidor ─────────────────────────────────────────────
 FROM eclipse-temurin:21-jre AS server
