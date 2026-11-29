@@ -25,7 +25,9 @@
 .estado{display:block;margin-top:2px;font-size:.82rem;color:var(--suave)}
 .estado.ok{color:var(--ok)}
 .estado.libre{color:var(--texto)}
-.prueba{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+/* La prueba de nivel no se enseña (ni el botón ni su texto), pero su hueco se conserva para que la interfaz quede limpia:
+   visibility:hidden mantiene el espacio y además no se puede pulsar ni llegar con el tabulador. */
+.prueba{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;visibility:hidden}
 .prueba small{color:var(--suave);font-size:.85rem}
 
 /* tablero */
@@ -117,7 +119,7 @@
   <section aria-labelledby="t-camino">
     <h2 id="t-camino" class="seccion-t" data-t="tuCamino">Tu camino</h2>
     <div class="cubos" id="cubos"></div>
-    <div class="prueba" id="prueba-zona">
+    <div class="prueba" id="prueba-zona" aria-hidden="true">
       <button type="button" class="boton principal" id="abrir-prueba">
         <span data-t="hacerPrueba">Hacer prueba de nivel</span>
       </button>
@@ -148,28 +150,29 @@
         <ul class="notas" id="notas"></ul>
         <p class="nota-pie" data-t="notasPie">Las notas reales llegarán cuando exista el endpoint de notas del profesor en el servidor.</p>
       </section>
-      <!-- Repaso con Gemini (POST /api/alumno/repaso). No se guarda: al recargar hay que pedirlo otra vez. -->
-      <section class="tarjeta" aria-labelledby="t-repaso">
-        <h2 id="t-repaso"><span data-t="repasoTitulo">Repaso de tus misiones</span> <span class="etiqueta">Gemini</span></h2>
-        <p class="nota-pie" data-t="repasoIntro">Little JetMouse revisa todas tus misiones: qué haces bien, qué te cuesta y un consejo. Nunca te da la solución.</p>
-        <div class="fila-repaso">
-          <button type="button" class="boton principal" id="btn-repaso" data-t="revisar">Revisar mis tareas</button>
-          <button type="button" class="boton" id="btn-repaso-pdf" data-t="descargarPdf" hidden>Descargar en PDF</button>
-        </div>
-        <p class="repaso-estado" id="repaso-estado" role="status" hidden></p>
-        <div class="repaso" id="repaso" hidden>
-          <h3 data-t="comoVas">Cómo vas</h3>
-          <p id="repaso-resumen"></p>
-          <h3 data-t="haceBien">Lo que haces bien</h3>
-          <ul id="repaso-bien"></ul>
-          <h3 data-t="teCuesta">Lo que te cuesta</h3>
-          <ul id="repaso-cuesta"></ul>
-          <h3 data-t="unConsejo">Un consejo</h3>
-          <p id="repaso-consejo"></p>
-        </div>
-      </section>
     </div>
   </div>
+
+  <!-- Repaso con Gemini (POST /api/alumno/repaso). No se guarda: al recargar hay que pedirlo otra vez. -->
+  <section class="tarjeta" aria-labelledby="t-repaso">
+    <h2 id="t-repaso"><span data-t="repasoTitulo">Repaso de tus misiones</span> <span class="etiqueta">Gemini</span></h2>
+    <p class="nota-pie" data-t="repasoIntro">Little JetMouse revisa todas tus misiones: qué haces bien, qué te cuesta y un consejo. Nunca te da la solución.</p>
+    <div class="fila-repaso">
+      <button type="button" class="boton principal" id="btn-repaso" data-t="revisar">Revisar mis tareas</button>
+      <button type="button" class="boton" id="btn-repaso-pdf" data-t="descargarPdf" hidden>Descargar en PDF</button>
+    </div>
+    <p class="repaso-estado" id="repaso-estado" role="status" hidden></p>
+    <div class="repaso" id="repaso" hidden>
+      <h3 data-t="comoVas">Cómo vas</h3>
+      <p id="repaso-resumen"></p>
+      <h3 data-t="haceBien">Lo que haces bien</h3>
+      <ul id="repaso-bien"></ul>
+      <h3 data-t="teCuesta">Lo que te cuesta</h3>
+      <ul id="repaso-cuesta"></ul>
+      <h3 data-t="unConsejo">Un consejo</h3>
+      <p id="repaso-consejo"></p>
+    </div>
+  </section>
 </div>
 
 <!-- ===== Cuenta ===== -->
