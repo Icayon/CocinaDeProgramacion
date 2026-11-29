@@ -201,74 +201,91 @@ Content-Type: application/json
 
 ### ═══════════════ Recetas e intentos (haz antes el login de ana: {{token_alumno}}) ═══════════════
 
-### Lista de recetas
+### Lista de recetas: las tres misiones de pinche
 GET {{host}}/api/recetas
 Authorization: Bearer {{token_alumno}}
 
 > {%
-    client.test("lista con verter_200ml", () => {
+    client.test("lista con pinche_1_patata", () => {
         client.assert(response.status === 200, "status " + response.status);
-        client.assert(response.body.some(r => r.id === "verter_200ml"), JSON.stringify(response.body));
+        client.assert(response.body.some(r => r.id === "pinche_1_patata"), JSON.stringify(response.body));
     });
 %}
 
-### Una receta: la receta y el programa inicial (nunca la solución)
-GET {{host}}/api/recetas/verter_200ml
+### Una receta: la receta (mundo "tortilla", con los textos del chef) y el programa inicial (nunca la solución)
+GET {{host}}/api/recetas/pinche_1_patata
 Authorization: Bearer {{token_alumno}}
 
 > {%
     client.test("receta sin solución", () => {
         client.assert(response.status === 200, "status " + response.status);
-        client.assert(response.body.receta.id === "verter_200ml", JSON.stringify(response.body));
+        client.assert(response.body.receta.id === "pinche_1_patata", JSON.stringify(response.body));
+        client.assert(response.body.receta.mundo === "tortilla", "mundo " + response.body.receta.mundo);
         client.assert(response.body.solucion === undefined, "¡se ha enviado la solución!");
     });
 %}
 
-### Intento que falla: inclina el vaso antes de llevarlo a la cazuela → vaso_derramado
+### Intento que falla: corta con la patata en la mano → precondicion_no_cumplida en el bloque 4
 POST {{host}}/api/intentos
 Authorization: Bearer {{token_alumno}}
 Content-Type: application/json
 
 {
-  "recetaId": "verter_200ml",
+  "recetaId": "pinche_1_patata",
   "programa": { "instrucciones": [
-    { "nombre": "moverMano", "destino": "vaso" },
-    { "nombre": "cerrarMano" },
-    { "nombre": "levantarMano" },
-    { "nombre": "inclinarMano" },
-    { "nombre": "moverMano", "destino": "cazuela" },
-    { "nombre": "esperar", "segundos": 4 }
+    { "nombre": "ir_a", "lugar": "despensa" },
+    { "nombre": "coger", "objeto": "patatas" },
+    { "nombre": "ir_a", "lugar": "encimera" },
+    { "nombre": "cortar" }
   ] }
 }
 
 > {%
-    client.test("falla con vaso_derramado", () => {
+    client.test("falla con precondicion_no_cumplida", () => {
         client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
         client.assert(response.body.exito === false, "exito " + response.body.exito);
-        client.assert(response.body.traza.error.tipo === "vaso_derramado", JSON.stringify(response.body.traza.error));
+        client.assert(response.body.traza.error.tipo === "precondicion_no_cumplida", JSON.stringify(response.body.traza.error));
         client.assert(response.body.fallosEnEstaReceta >= 1, "fallos " + response.body.fallosEnEstaReceta);
     });
 %}
 
-### Intento correcto: 200 ml en la cazuela, vaso en la mesa y mano en reposo
+### Intento que falla: deja la patata pero corta sin el cuchillo → objeto_no_disponible
 POST {{host}}/api/intentos
 Authorization: Bearer {{token_alumno}}
 Content-Type: application/json
 
 {
-  "recetaId": "verter_200ml",
+  "recetaId": "pinche_1_patata",
   "programa": { "instrucciones": [
-    { "nombre": "moverMano", "destino": "vaso" },
-    { "nombre": "cerrarMano" },
-    { "nombre": "levantarMano" },
-    { "nombre": "moverMano", "destino": "cazuela" },
-    { "nombre": "inclinarMano" },
-    { "nombre": "esperar", "segundos": 4 },
-    { "nombre": "enderezarMano" },
-    { "nombre": "moverMano", "destino": "mesa" },
-    { "nombre": "bajarMano" },
-    { "nombre": "abrirMano" },
-    { "nombre": "moverMano", "destino": "reposo" }
+    { "nombre": "ir_a", "lugar": "despensa" },
+    { "nombre": "coger", "objeto": "patatas" },
+    { "nombre": "ir_a", "lugar": "encimera" },
+    { "nombre": "dejar", "lugar": "encimera" },
+    { "nombre": "cortar" }
+  ] }
+}
+
+> {%
+    client.test("falla con objeto_no_disponible", () => {
+        client.assert(response.body.traza.error.tipo === "objeto_no_disponible", JSON.stringify(response.body.traza.error));
+    });
+%}
+
+### Intento correcto: patata cortada y el cuchillo otra vez en la encimera (manos vacías)
+POST {{host}}/api/intentos
+Authorization: Bearer {{token_alumno}}
+Content-Type: application/json
+
+{
+  "recetaId": "pinche_1_patata",
+  "programa": { "instrucciones": [
+    { "nombre": "ir_a", "lugar": "despensa" },
+    { "nombre": "coger", "objeto": "patatas" },
+    { "nombre": "ir_a", "lugar": "encimera" },
+    { "nombre": "dejar", "lugar": "encimera" },
+    { "nombre": "coger", "objeto": "cuchillo" },
+    { "nombre": "cortar" },
+    { "nombre": "dejar", "lugar": "encimera" }
   ] }
 }
 
@@ -276,7 +293,7 @@ Content-Type: application/json
     client.test("cumple el objetivo", () => {
         client.assert(response.status === 200, "status " + response.status + ": " + JSON.stringify(response.body));
         client.assert(response.body.exito === true, JSON.stringify(response.body.traza.error));
-        client.assert(response.body.traza.mundoFinal.cazuela.ml === 200, "ml " + response.body.traza.mundoFinal.cazuela.ml);
+        client.assert(response.body.traza.mundoFinal.patatas.cortadas === true, JSON.stringify(response.body.traza.mundoFinal.patatas));
     });
 %}
 
@@ -285,7 +302,7 @@ POST {{host}}/api/intentos
 Authorization: Bearer {{token_profe}}
 Content-Type: application/json
 
-{ "recetaId": "verter_200ml", "programa": { "instrucciones": [] } }
+{ "recetaId": "pinche_1_patata", "programa": { "instrucciones": [] } }
 
 > {%
     client.test("403", () => {
@@ -295,13 +312,13 @@ Content-Type: application/json
 
 ### ═══════════════ Tutor: pistas (haz antes el login de ana y un intento que falle) ═══════════════
 
-### Pista sobre el último intento fallido de ana en verter_200ml
+### Pista sobre el último intento fallido de ana en pinche_1_patata
 ### Nivel: 1–2 fallos → 1, 3–4 → 2, 5 o más → 3. "origen": gemini o predefinida (si Gemini falla o tarda).
 POST {{host}}/api/pistas
 Authorization: Bearer {{token_alumno}}
 Content-Type: application/json
 
-{ "recetaId": "verter_200ml" }
+{ "recetaId": "pinche_1_patata" }
 
 > {%
     client.test("devuelve una pista", () => {
@@ -317,7 +334,7 @@ POST {{host}}/api/pistas
 Authorization: Bearer {{token_profe}}
 Content-Type: application/json
 
-{ "recetaId": "verter_200ml" }
+{ "recetaId": "pinche_1_patata" }
 
 > {%
     client.test("403", () => {
@@ -325,95 +342,51 @@ Content-Type: application/json
     });
 %}
 
-### ═══════════════ Cocina de la tortilla: misión de bucles (haz antes el login de ana) ═══════════════
+### ═══════════════ A cocinar: pinche_3_cocinar (haz antes el login de ana) ═══════════════
 
-### La misión de bucles: receta del mundo "tortilla" (con los textos del chef) y su programa inicial
-GET {{host}}/api/recetas/tortilla_3_bucles
-Authorization: Bearer {{token_alumno}}
-
-> {%
-    client.test("receta de la tortilla sin solución", () => {
-        client.assert(response.status === 200, "status " + response.status);
-        client.assert(response.body.receta.mundo === "tortilla", "mundo " + response.body.receta.mundo);
-        client.assert(response.body.solucion === undefined, "¡se ha enviado la solución!");
-    });
-%}
-
-### Programa inicial: remueve 6 veces → comida_quemada en el bloque 6.1 (ruta [5, 0]), vuelta 6
+### Echa el huevo sin esperar a que se doren las patatas → precondicion_no_cumplida
 POST {{host}}/api/intentos
 Authorization: Bearer {{token_alumno}}
 Content-Type: application/json
 
-{ "recetaId": "tortilla_3_bucles", "programa": { "instrucciones": [
-  { "nombre": "dejar" },
-  { "nombre": "ir_a", "lugar": "encimera" },
-  { "nombre": "coger", "objeto": "patatas" },
-  { "nombre": "ir_a", "lugar": "fogon" },
+{ "recetaId": "pinche_3_cocinar", "programa": { "instrucciones": [
+  { "nombre": "ir_a", "lugar": "despensa" }, { "nombre": "coger", "objeto": "sal" },
+  { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "echar", "objeto": "sal" }, { "nombre": "dejar", "lugar": "encimera" },
+  { "nombre": "ir_a", "lugar": "despensa" }, { "nombre": "coger", "objeto": "aceite" }, { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "encender_fuego" }, { "nombre": "echar", "objeto": "aceite" }, { "nombre": "dejar", "lugar": "fogon" },
+  { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "coger", "objeto": "patatas" }, { "nombre": "ir_a", "lugar": "fogon" },
   { "nombre": "echar", "objeto": "patatas" },
-  { "nombre": "repetir", "veces": 6, "cuerpo": [ { "nombre": "remover" } ] }
+  { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "coger", "objeto": "cuenco" }, { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "echar", "objeto": "huevos" }
 ] } }
 
 > {%
-    client.test("se queman en el bloque 6.1", () => {
+    client.test("patatas sin dorar", () => {
         client.assert(response.status === 200, "status " + response.status);
-        const e = response.body.traza.error;
-        client.assert(e.tipo === "comida_quemada", "tipo " + e.tipo);
-        client.assert(JSON.stringify(e.ruta) === "[5,0]", "ruta " + JSON.stringify(e.ruta));
+        client.assert(response.body.traza.error.tipo === "precondicion_no_cumplida", JSON.stringify(response.body.traza.error));
     });
 %}
 
-### Remueve 3 veces: salen doradas, pero la misión pide «repetir hasta» → objetivo_no_cumplido
+### Solución: sal al bol, aceite a la sartén y cocinar (27 bloques)
 POST {{host}}/api/intentos
 Authorization: Bearer {{token_alumno}}
 Content-Type: application/json
 
-{ "recetaId": "tortilla_3_bucles", "programa": { "instrucciones": [
-  { "nombre": "dejar" },
-  { "nombre": "ir_a", "lugar": "encimera" },
-  { "nombre": "coger", "objeto": "patatas" },
-  { "nombre": "ir_a", "lugar": "fogon" },
-  { "nombre": "echar", "objeto": "patatas" },
-  { "nombre": "repetir", "veces": 3, "cuerpo": [ { "nombre": "remover" } ] }
+{ "recetaId": "pinche_3_cocinar", "programa": { "instrucciones": [
+  { "nombre": "ir_a", "lugar": "despensa" }, { "nombre": "coger", "objeto": "sal" },
+  { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "echar", "objeto": "sal" }, { "nombre": "dejar", "lugar": "encimera" },
+  { "nombre": "ir_a", "lugar": "despensa" }, { "nombre": "coger", "objeto": "aceite" }, { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "encender_fuego" }, { "nombre": "echar", "objeto": "aceite" }, { "nombre": "dejar", "lugar": "fogon" },
+  { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "coger", "objeto": "patatas" }, { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "echar", "objeto": "patatas" }, { "nombre": "esperar", "segundos": 5 },
+  { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "coger", "objeto": "cuenco" }, { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "echar", "objeto": "huevos" }, { "nombre": "dejar", "lugar": "fogon" },
+  { "nombre": "ir_a", "lugar": "armario" }, { "nombre": "coger", "objeto": "plato" }, { "nombre": "ir_a", "lugar": "fogon" },
+  { "nombre": "dar_la_vuelta" }, { "nombre": "esperar", "segundos": 2 }, { "nombre": "apagar_fuego" }
 ] } }
 
 > {%
-    client.test("falta la estructura", () => {
-        const e = response.body.traza.error;
-        client.assert(e.tipo === "objetivo_no_cumplido", "tipo " + e.tipo);
-        client.assert(JSON.stringify(e.estructurasQueFaltan) === '["repetir_hasta"]', JSON.stringify(e));
-    });
-%}
-
-### Pista sobre ese intento: explica qué es un bucle con condición, sin dar la solución
-POST {{host}}/api/pistas
-Authorization: Bearer {{token_alumno}}
-Content-Type: application/json
-
-{ "recetaId": "tortilla_3_bucles" }
-
-> {%
-    client.test("pista del concepto bucle", () => {
-        client.assert(response.status === 200, "status " + response.status);
-        client.assert(response.body.concepto === "bucle", "concepto " + response.body.concepto);
-    });
-%}
-
-### Solución: repetir hasta que las patatas estén doradas
-POST {{host}}/api/intentos
-Authorization: Bearer {{token_alumno}}
-Content-Type: application/json
-
-{ "recetaId": "tortilla_3_bucles", "programa": { "instrucciones": [
-  { "nombre": "dejar" },
-  { "nombre": "ir_a", "lugar": "encimera" },
-  { "nombre": "coger", "objeto": "patatas" },
-  { "nombre": "ir_a", "lugar": "fogon" },
-  { "nombre": "echar", "objeto": "patatas" },
-  { "nombre": "repetir_hasta", "condicion": "patatas_doradas", "cuerpo": [ { "nombre": "remover" } ] }
-] } }
-
-> {%
-    client.test("resuelta", () => {
+    client.test("tortilla lista", () => {
         client.assert(response.body.exito === true, JSON.stringify(response.body.traza.error));
     });
 %}
@@ -490,7 +463,7 @@ Authorization: Bearer {{token_alumno}}
     });
 %}
 
-### ═══════════════ Demo en directo (docs/DEMO.md): sara en medir_200ml ═══════════════
+### ═══════════════ Demo en directo (docs/DEMO.md): sara en pinche_2_huevos ═══════════════
 ### Antes: ./gradlew :server:recargarDemo y el servidor con DATOS_DEMO=true. Login del profesor hecho.
 
 ### 1. Login de sara (guarda el token en {{token_sara}})
@@ -507,22 +480,20 @@ Content-Type: application/json
     client.global.set("id_sara", response.body.usuario.id);
 %}
 
-### 2. Sara vuelve a probar con 5 segundos → objetivo_no_cumplido (la cazuela acaba con 250 ml)
+### 2. Sara vuelve a batir con los huevos en la mano → precondicion_no_cumplida
 POST {{host}}/api/intentos
 Authorization: Bearer {{token_sara}}
 Content-Type: application/json
 
-{ "recetaId": "medir_200ml", "programa": { "instrucciones": [
-  { "nombre": "moverMano", "destino": "vaso" }, { "nombre": "cerrarMano" }, { "nombre": "levantarMano" },
-  { "nombre": "moverMano", "destino": "cazuela" }, { "nombre": "inclinarMano" }, { "nombre": "esperar", "segundos": 5 },
-  { "nombre": "enderezarMano" }, { "nombre": "moverMano", "destino": "mesa" }, { "nombre": "bajarMano" },
-  { "nombre": "abrirMano" }, { "nombre": "moverMano", "destino": "reposo" }
+{ "recetaId": "pinche_2_huevos", "programa": { "instrucciones": [
+  { "nombre": "ir_a", "lugar": "nevera" }, { "nombre": "abrir" }, { "nombre": "coger", "objeto": "huevos" },
+  { "nombre": "cerrar" }, { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "batir" }
 ] } }
 
 > {%
-    client.test("falla por medir mal", () => {
+    client.test("falla por batir con los huevos en la mano", () => {
         client.assert(response.body.exito === false, JSON.stringify(response.body));
-        client.assert(response.body.traza.mundoFinal.cazuela.ml === 250, "ml " + response.body.traza.mundoFinal.cazuela.ml);
+        client.assert(response.body.traza.error.tipo === "precondicion_no_cumplida", JSON.stringify(response.body.traza.error));
     });
 %}
 
@@ -531,25 +502,24 @@ PUT {{host}}/api/profesor/alumnos/{{id_sara}}/instrucciones
 Authorization: Bearer {{token_profe}}
 Content-Type: application/json
 
-{ "texto": "Le ayudan las cuentas: pregúntale cuántos ml caen en cada segundo." }
+{ "texto": "Le ayudan los ejemplos de casa: pregúntale qué hace ella con las manos antes de batir." }
 
 ### 4. Sara pide una pista (Gemini, con la instrucción del profesor; nivel 3 porque lleva muchos fallos)
 POST {{host}}/api/pistas
 Authorization: Bearer {{token_sara}}
 Content-Type: application/json
 
-{ "recetaId": "medir_200ml" }
+{ "recetaId": "pinche_2_huevos" }
 
-### 5. Sara lo resuelve esperando 4 segundos
+### 5. Sara lo resuelve dejando los huevos junto al bol antes de batir
 POST {{host}}/api/intentos
 Authorization: Bearer {{token_sara}}
 Content-Type: application/json
 
-{ "recetaId": "medir_200ml", "programa": { "instrucciones": [
-  { "nombre": "moverMano", "destino": "vaso" }, { "nombre": "cerrarMano" }, { "nombre": "levantarMano" },
-  { "nombre": "moverMano", "destino": "cazuela" }, { "nombre": "inclinarMano" }, { "nombre": "esperar", "segundos": 4 },
-  { "nombre": "enderezarMano" }, { "nombre": "moverMano", "destino": "mesa" }, { "nombre": "bajarMano" },
-  { "nombre": "abrirMano" }, { "nombre": "moverMano", "destino": "reposo" }
+{ "recetaId": "pinche_2_huevos", "programa": { "instrucciones": [
+  { "nombre": "ir_a", "lugar": "nevera" }, { "nombre": "abrir" }, { "nombre": "coger", "objeto": "huevos" },
+  { "nombre": "cerrar" }, { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "dejar", "lugar": "encimera" },
+  { "nombre": "batir" }
 ] } }
 
 > {%
@@ -557,7 +527,3 @@ Content-Type: application/json
         client.assert(response.body.exito === true, JSON.stringify(response.body.traza.error));
     });
 %}
-
-### 6. Estudio de sara con Gemini, en directo
-POST {{host}}/api/profesor/alumnos/{{id_sara}}/estudio
-Authorization: Bearer {{token_profe}}

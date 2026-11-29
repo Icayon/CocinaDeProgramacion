@@ -92,7 +92,7 @@ Hay **dos mundos**. La receta dice cuál con el campo `mundo`: `"tortilla"` o, s
 
 ### Mundo de la tortilla
 
-La cocina del prototipo `prototipos/cocina-palabras/` (5 misiones, una por concepto). Los nombres son
+La cocina del prototipo `prototipos/cocina-palabras/`. En `levels/` están las tres misiones de pinche (secuencia). Los nombres son
 **los mismos que en su `acciones.json`**, para que la web anime la cocina 3D sin traducir nada.
 
 - **Estado** (`Cocina`, todos los campos con valor por defecto, como en el prototipo al empezar):
@@ -154,16 +154,15 @@ Si un paso acaba en `comida_quemada`, `despues.sarten.quemada` es `true` (la web
   `objetivo_no_cumplido` con `estructurasQueFaltan` y un mensaje como «La receta sale bien, pero esta misión es
   para practicar los bucles: usa «repetir hasta».». Si falla otra parte del objetivo, se dice eso primero.
 
-| Misión (`levels/`) | Concepto | Programa inicial (con error) | Error | Solución (bloques de primer nivel) |
+| Misión (`levels/`) | Objetivo | Error típico | Error | Solución (bloques) |
 |---|---|---|---|---|
-| `tortilla_1_secuencia` | secuencia | bate antes de ir a por los huevos | `objeto_no_disponible` en `[4]` | reordenar (10) |
-| `tortilla_2_programa` | programa | coge el aceite y lo echa en la despensa | `lugar_equivocado` en `[4]`, charco | añadir `ir_a fogon` (6) |
-| `tortilla_3_bucles` | bucle | `repetir 6 { remover }` | `comida_quemada` en `[5, 0]`, vuelta 6 | `repetir_hasta patatas_doradas { remover }` (6) |
-| `tortilla_4_condiciones` | condicion | da la vuelta sin comprobar | `tortilla_rota` en `[3]` | `repetir_hasta tortilla_cuajada` antes (6) |
-| `tortilla_5_funciones` | funcion | dos raciones a mano; en la segunda no va al fogón | `lugar_equivocado` en `[9]` | `aprender` + 2 × `usar_receta` (4) |
+| `pinche_1_patata` | `patatasCortadas`, `manosVacias` | corta con la patata en la mano / sin el cuchillo | `precondicion_no_cumplida` / `objeto_no_disponible` | despensa, coger, encimera, dejar, coger cuchillo, cortar, dejar (7) |
+| `pinche_2_huevos` | `huevosBatidos` | bate con los huevos en la mano / coge con la nevera cerrada | `precondicion_no_cumplida` / `objeto_no_disponible` | nevera, abrir, coger, cerrar, encimera, dejar, batir (7) |
+| `pinche_3_cocinar` | `tortillaLista`, `salEnTortilla`, `fuegoEncendido: false` | echa el huevo con las patatas sin dorar / sin sal | `precondicion_no_cumplida` / `objetivo_no_cumplido` | sal al bol, aceite, fuego, patatas, esperar, huevo, plato, vuelta, esperar, apagar (27) |
 
-Cada misión empieza con la cocina como la deja la anterior y lleva su título, `concepto` y los textos del chef
-(`chef.explicacion`, `chef.analogia`, `chef.fin`) de `niveles.json`.
+Las tres empiezan con el programa vacío y la cocina como la deja la anterior, y llevan `rango` («pinche»), título,
+`concepto`, `subobjetivos` y los textos del chef (`chef.explicacion`, `chef.analogia`, `chef.fin`). Las
+estructuras (`repetir`, `si`, `aprender`…) siguen en el simulador, pero ninguna misión actual las usa.
 
 ## Formato JSON (frontera con la web)
 
@@ -175,7 +174,7 @@ Los campos opcionales que no tienen valor no se escriben (no aparecen como `null
 ### Receta
 
 Cada archivo `levels/<id>.json` tiene tres partes: `{ "receta": {…}, "programaInicial": {…}, "solucion": {…} }`.
-`programaInicial` es el programa con el que empieza el alumno (con un error a propósito) y `solucion`
+`programaInicial` es el programa con el que empieza el alumno (en las misiones de pinche, vacío) y `solucion`
 el correcto, que **nunca se envía a la web**. Un test del servidor comprueba que en cada receta la
 solución cumple el objetivo y el programa inicial falla. La receta tiene esta forma:
 
@@ -202,7 +201,7 @@ solución cumple el objetivo y el programa inicial falla. La receta tiene esta f
 - Los campos desconocidos (como `conceptos`) se ignoran.
 - Una receta de la tortilla lleva `"mundo": "tortilla"`; su `mundoInicial` es una `Cocina`, su `objetivo` un
   `ObjetivoTortilla` y `instruccionesDisponibles` incluye las estructuras que se pueden usar (por defecto,
-  todas las acciones y estructuras). Ejemplo completo: `levels/tortilla_3_bucles.json`.
+  todas las acciones y estructuras). Ejemplo completo: `levels/pinche_3_cocinar.json`.
 
 ### Programa
 
@@ -222,7 +221,8 @@ solución cumple el objetivo y el programa inicial falla. La receta tiene esta f
 ] }
 ```
 
-Este es el programa correcto de `verter_200ml`. `destino` solo lo usa `moverMano` (reposo, vaso,
+Este es el programa correcto de una receta del vaso (la antigua `verter_200ml`; en `levels/` ya no hay
+ninguna, pero el formato y el simulador del vaso siguen). `destino` solo lo usa `moverMano` (reposo, vaso,
 cazuela, mesa) y `segundos` (entero mayor que 0) solo lo usa `esperar`.
 
 ### Traza

@@ -279,8 +279,8 @@ class RegistroRoutesTest {
         conServidor(entorno) {
             // Actividad previa de ana (como los datos de demo).
             val ana = client.tokenDe("ana", "Cocina-Alumno-2026")
-            val programa = jsonCocina.encodeToString(catalogoDePrueba().buscar("verter_200ml")!!.programaInicial)
-            client.postConToken(ana, "/api/intentos", """{"recetaId":"verter_200ml","programa":$programa}""")
+            val programa = PROGRAMA_CORTA_EN_LA_MANO
+            client.postConToken(ana, "/api/intentos", """{"recetaId":"$PATATA","programa":$programa}""")
             val intentosAntes = entorno.intentos.intentos.toList()
 
             val nuevo = client.registrar("sin_actividad", nombre = "Sin Actividad").comoLogin().usuario
@@ -309,7 +309,7 @@ class RegistroRoutesTest {
             // ana, luis, sara y el nuevo; los intentos de la clase siguen siendo los de ana.
             val resumen = jsonApi.decodeFromString<ResumenClase>(clase.bodyAsText())
             assertEquals(4, resumen.alumnos)
-            assertEquals(1, resumen.recetas.single { it.recetaId == "verter_200ml" }.alumnosQueLaIntentan)
+            assertEquals(1, resumen.recetas.single { it.recetaId == PATATA }.alumnosQueLaIntentan)
 
             // El registro no toca la actividad que ya había.
             assertEquals(intentosAntes, entorno.intentos.intentos.toList())

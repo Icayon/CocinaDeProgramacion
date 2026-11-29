@@ -5,6 +5,7 @@ import cocina.server.routes.RespuestaLogin
 import cocina.server.routes.RespuestaPista
 import cocina.server.tutor.OrigenPista
 import cocina.server.tutor.Predefinidas
+import cocina.shared.MUNDO_TORTILLA
 import cocina.shared.TipoError
 import cocina.shared.jsonCocina
 import io.ktor.client.HttpClient
@@ -24,8 +25,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PistasRoutesTest {
-    private val nivel = catalogoDePrueba().buscar("verter_200ml")!!
-    private val programaInicial = jsonCocina.encodeToString(nivel.programaInicial)
+    private val nivel = catalogoDePrueba().buscar(PATATA)!!
+    private val programaQueFalla = PROGRAMA_CORTA_EN_LA_MANO
     private val solucion = jsonCocina.encodeToString(nivel.solucion)
 
     private class Entorno {
@@ -65,10 +66,10 @@ class PistasRoutesTest {
         }
 
     private suspend fun HttpClient.fallar(token: String, veces: Int) = repeat(veces) {
-        postConToken("/api/intentos", token, """{"recetaId":"verter_200ml","programa":$programaInicial}""")
+        postConToken("/api/intentos", token, """{"recetaId":"$PATATA","programa":$programaQueFalla}""")
     }
 
-    private suspend fun HttpClient.pedirPista(token: String, recetaId: String = "verter_200ml") =
+    private suspend fun HttpClient.pedirPista(token: String, recetaId: String = PATATA) =
         postConToken("/api/pistas", token, """{"recetaId":"$recetaId"}""")
 
     private suspend fun HttpResponse.comoPista() = jsonApi.decodeFromString<RespuestaPista>(bodyAsText())
@@ -89,7 +90,7 @@ class PistasRoutesTest {
 
             val guardada = entorno.tutor.pistas.single()
             assertEquals(entorno.idDe("ana"), guardada.alumnoId)
-            assertEquals("verter_200ml", guardada.recetaId)
+            assertEquals(PATATA, guardada.recetaId)
             assertEquals(entorno.intentos.intentos.single().id, guardada.intentoId)
             assertEquals(pista.pista, guardada.texto)
             assertEquals(OrigenPista.GEMINI, guardada.origen)
@@ -111,9 +112,9 @@ class PistasRoutesTest {
         conServidor(entorno) {
             val token = client.tokenDe("ana")
             client.fallar(token, 1)
-            client.postConToken("/api/intentos", token, """{"recetaId":"verter_200ml","programa":$solucion}""")
+            client.postConToken("/api/intentos", token, """{"recetaId":"$PATATA","programa":$solucion}""")
             assertEquals(HttpStatusCode.OK, client.pedirPista(token).status)
-            assertTrue("ERROR (vaso_derramado)" in entorno.gemini.prompts.single())
+            assertTrue("ERROR (precondicion_no_cumplida)" in entorno.gemini.prompts.single())
             assertEquals(entorno.intentos.intentos.first().id, entorno.tutor.pistas.single().intentoId)
         }
     }
@@ -134,14 +135,14 @@ class PistasRoutesTest {
     fun unaPistaConLaSolucionSeDescartaYSeGuardaLaPredefinida() {
         val entorno = Entorno()
         entorno.gemini.respuesta = {
-            """{"pista":"Mueve la mano a la cazuela, inclina el vaso y espera 4 segundos.","concepto":"secuencia"}"""
+            """{"pista":"Deja la patata en la encimera, coge el cuchillo y corta.","concepto":"secuencia"}"""
         }
         conServidor(entorno) {
             val token = client.tokenDe("ana")
             client.fallar(token, 1)
             val pista = client.pedirPista(token).comoPista()
             assertEquals(OrigenPista.PREDEFINIDA, pista.origen)
-            assertEquals(Predefinidas.para(TipoError.VASO_DERRAMADO, 1, 3), pista.pista)
+            assertEquals(Predefinidas.para(TipoError.PRECONDICION_NO_CUMPLIDA, 1, 3, MUNDO_TORTILLA, "4"), pista.pista)
             assertEquals(OrigenPista.PREDEFINIDA, entorno.tutor.pistas.single().origen)
         }
     }
@@ -162,7 +163,7 @@ class PistasRoutesTest {
     @Test
     fun sinIntentosFallidosDa409() = conServidor {
         val token = client.tokenDe("ana")
-        client.postConToken("/api/intentos", token, """{"recetaId":"verter_200ml","programa":$solucion}""")
+        client.postConToken("/api/intentos", token, """{"recetaId":"$PATATA","programa":$solucion}""")
         val respuesta = client.pedirPista(token)
         assertEquals(HttpStatusCode.Conflict, respuesta.status)
         assertTrue("ningún intento fallido" in respuesta.bodyAsText())

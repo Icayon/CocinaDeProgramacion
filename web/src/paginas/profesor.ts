@@ -23,14 +23,13 @@ function nivelDe(a: AlumnoResumen): number {
   return Math.max(1, Math.min(10, Math.round(1 + Math.min(6, a.recetasResueltas) + acierto * 3)));
 }
 
-function banda(n: number): string {
-  return n <= 3 ? 'bajo' : n <= 6 ? 'medio' : 'alto';
+function aciertoDe(intentos: number, fallos: number): number {
+  return intentos > 0 ? Math.round(((intentos - fallos) / intentos) * 100) : 0;
 }
 
-function colorAvatar(nombre: string): string {
-  let h = 7;
-  for (const c of nombre) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `hsl(${h} 55% 48%)`;
+/** Nivel 1–10 con una barra fina, como en el prototipo. */
+function nivelHtml(n: number): string {
+  return `<span class="nivel"><b>${n}</b>/10</span><span class="mini" aria-hidden="true"><i style="--p:${n * 10}%"></i></span>`;
 }
 
 function fmtFecha(iso?: string): string {
@@ -106,67 +105,59 @@ async function iniciar(): Promise<void> {
   const pintarSidebar = () => {
     const totalIntentos = alumnosData.reduce((s, a) => s + a.intentos, 0);
     const totalFallos = alumnosData.reduce((s, a) => s + a.fallos, 0);
-    const aciertoGlobal = totalIntentos > 0 ? Math.round(((totalIntentos - totalFallos) / totalIntentos) * 100) : 0;
+    const aciertoGlobal = aciertoDe(totalIntentos, totalFallos);
 
     $('#general').innerHTML = `
-      <section class="tarjeta">
-        <h2>Seguimiento general <span class="chip bien">Servidor</span></h2>
-        <div class="baldosas">
-          <div class="dato"><b>${claseData?.alumnos ?? alumnosData.length}</b><span>Alumnos</span></div>
-          <div class="dato"><b>${totalIntentos}</b><span>Intentos</span></div>
-          <div class="dato"><b>${totalFallos}</b><span>Fallos</span></div>
-          <div class="dato"><b>${aciertoGlobal}%</b><span>Acierto</span></div>
-        </div>
+      <section class="tarjeta" aria-labelledby="t-gen">
+        <h2 id="t-gen">Seguimiento general</h2>
+        <dl class="lista-dl">
+          <dt>Alumnos</dt><dd>${claseData?.alumnos ?? alumnosData.length}</dd>
+          <dt>Intentos</dt><dd>${totalIntentos}</dd>
+          <dt>Fallos</dt><dd>${totalFallos}</dd>
+          <dt>Acierto</dt><dd>${aciertoGlobal}%</dd>
+        </dl>
       </section>
 
-      <section class="tarjeta">
-        <h2>Clases <span class="chip aviso">Datos de ejemplo</span></h2>
-        <div class="clases" style="grid-template-columns:1fr;">
+      <section class="tarjeta" aria-labelledby="t-clases">
+        <h2 id="t-clases">Clases <span class="etiqueta">Datos de ejemplo</span></h2>
+        <ul class="filas">
           ${CLASES_EJEMPLO.map(
-            (c) => `
-            <div class="clase" style="cursor:default;">
-              <div class="fila"><h3>${escaparHtml(c.nombre)}</h3><span class="nivel ${banda(Math.round(c.nivelMedio))}"><b>${c.nivelMedio.toFixed(1)}</b><small>/10</small></span></div>
-              <div class="fila"><small>${c.alumnos} alumnos (ejemplo)</small></div>
-            </div>
-          `,
+            (c) => `<li><span>${escaparHtml(c.nombre)}<small>${c.alumnos} alumnos</small></span><span class="nivel"><b>${c.nivelMedio.toFixed(1)}</b>/10</span></li>`,
           ).join('')}
-        </div>
-        <p class="pie-nota">La agrupación por clases llegará cuando el servidor añada /api/profesor/clases.</p>
+        </ul>
+        <p class="nota-pie">La agrupación por clases llegará cuando el servidor añada /api/profesor/clases.</p>
       </section>
     `;
   };
 
   const pintarVistaPrincipal = async () => {
-    $('#vista').innerHTML = `<section class="tarjeta"><p class="pie-nota">Cargando datos de la clase...</p></section>`;
+    $('#vista').innerHTML = `<section class="tarjeta"><p class="vacio">Cargando datos de la clase...</p></section>`;
     try {
       await cargarResumenes();
     } catch (e) {
-      $('#vista').innerHTML = `<div class="alerta error">${escaparHtml(e instanceof HttpError ? e.message : 'Error al cargar el panel.')}</div>`;
+      $('#vista').innerHTML = `<section class="tarjeta"><p class="error-carga">${escaparHtml(e instanceof HttpError ? e.message : 'Error al cargar el panel.')}</p></section>`;
       return;
     }
 
     const recetasHtml = (claseData?.recetas || [])
       .map((r) => {
         const fallosHtml = r.fallosMasRepetidos.length
-          ? `<ul class="lista-simple">${r.fallosMasRepetidos
+          ? `<ul class="filas">${r.fallosMasRepetidos
               .map(
                 (f) => `
-              <li class="item-caja">
-                <div class="item-cab">
-                  <strong>${escaparHtml(f.tipo)} ${f.bloque ? `· bloque ${escaparHtml(f.bloque)}` : `· paso ${f.paso + 1}`}</strong>
-                  <span class="chip mal">${f.alumnos} alumno(s) · ${f.veces} veces</span>
-                </div>
-                <span class="pie-nota">${escaparHtml(f.mensaje)}</span>
+              <li>
+                <span>${escaparHtml(f.tipo)} ${f.bloque ? `· bloque ${escaparHtml(f.bloque)}` : typeof f.paso === 'number' ? `· paso ${f.paso + 1}` : ''}<small>${escaparHtml(f.mensaje)}</small></span>
+                <span class="der suave">${f.alumnos} alumno(s) · ${f.veces} veces</span>
               </li>`,
               )
               .join('')}</ul>`
           : '<p class="vacio">Sin fallos repetidos en esta misión.</p>';
 
         return `
-          <div class="item-caja">
-            <div class="item-cab">
-              <strong>${escaparHtml(r.titulo)} <small class="pie-nota">(${escaparHtml(r.recetaId)})</small></strong>
-              <span class="chip ${r.alumnosQueLaResuelven > 0 ? 'bien' : 'aviso'}">${r.alumnosQueLaResuelven}/${r.alumnosQueLaIntentan} resuelven</span>
+          <div class="mision">
+            <div class="cab">
+              <h3>${escaparHtml(r.titulo)} <span class="etiqueta">${escaparHtml(r.recetaId)}</span></h3>
+              <span class="${r.alumnosQueLaResuelven > 0 ? 'txt-ok' : 'suave'}">${r.alumnosQueLaResuelven}/${r.alumnosQueLaIntentan} resuelven</span>
             </div>
             ${fallosHtml}
           </div>
@@ -174,49 +165,51 @@ async function iniciar(): Promise<void> {
       })
       .join('');
 
-    const alumnosHtml = alumnosData
+    const filasAlumnos = alumnosData
       .map((a) => {
         const nv = nivelDe(a);
-        const acierto = a.intentos > 0 ? Math.round(((a.intentos - a.fallos) / a.intentos) * 100) : 0;
         return `
-          <li>
-            <button type="button" class="alumno" data-ir="#/alumno/${escaparHtml(a.id)}">
-              <span class="avatar" style="--av:${colorAvatar(a.nombre)}">${escaparHtml((a.nombre[0] || '?').toUpperCase())}</span>
-              <span class="nom">
-                <b>${escaparHtml(a.nombre)} <small>(@${escaparHtml(a.usuario)})</small></b>
-                <small>${a.intentos} intentos · ${a.fallos} fallos · ${a.recetasResueltas} resueltas · acierto ${acierto}%</small>
-                ${a.instruccion ? `<small style="color:var(--naranja);">IA: ${escaparHtml(a.instruccion.texto)}</small>` : ''}
-              </span>
-              <span class="nv">
-                <span class="nivel ${banda(nv)}"><b>${nv}</b><small>/10</small></span>
-                <div class="barra ${nv <= 3 ? 'rojo' : nv > 6 ? 'mint' : ''}"><i style="--p:${nv * 10}%"></i></div>
-              </span>
-            </button>
-          </li>
+          <tr>
+            <td>
+              <button type="button" class="enlace" data-ir="#/alumno/${escaparHtml(a.id)}">${escaparHtml(a.nombre)}</button>
+              <small class="suave" style="display:block">@${escaparHtml(a.usuario)}</small>
+              ${a.instruccion ? `<small class="suave" style="display:block">Instrucción IA: ${escaparHtml(a.instruccion.texto)}</small>` : ''}
+            </td>
+            <td style="white-space:nowrap">${nivelHtml(nv)}</td>
+            <td class="num">${a.intentos}</td>
+            <td class="num">${a.fallos}</td>
+            <td class="num">${a.recetasResueltas}</td>
+            <td class="num">${aciertoDe(a.intentos, a.fallos)}%</td>
+            <td class="num suave">${escaparHtml(fmtFecha(a.ultimoIntento))}</td>
+          </tr>
         `;
       })
       .join('');
 
     $('#vista').innerHTML = `
-      <div class="tablon">
-        <div>
-          <h1>Panel de la clase</h1>
-          <p>${alumnosData.length} alumnos registrados · resumen en tiempo real (sin IA)</p>
-        </div>
-        <button type="button" class="boton peq" id="btn-refrescar">Actualizar</button>
+      <div class="titulo">
+        <h1>Panel de la clase</h1>
+        <span class="der"><span class="suave">${alumnosData.length} alumnos · resumen en tiempo real (sin IA)</span>
+        <button type="button" class="boton peq" id="btn-refrescar">Actualizar</button></span>
       </div>
 
-      <div class="dos">
-        <section class="tarjeta">
-          <h2>Alumnos <span class="chip bien">Servidor</span></h2>
-          <ul class="alumnos">${alumnosHtml || '<li class="vacio">No hay alumnos todavía.</li>'}</ul>
-        </section>
+      <section class="tarjeta" aria-labelledby="t-al">
+        <h2 id="t-al">Alumnos</h2>
+        ${
+          filasAlumnos
+            ? `<div class="tabla-caja"><table>
+          <thead><tr><th>Nombre</th><th>Nivel</th><th class="num">Intentos</th><th class="num">Fallos</th><th class="num">Resueltas</th><th class="num">Acierto</th><th class="num">Última vez</th></tr></thead>
+          <tbody>${filasAlumnos}</tbody>
+        </table></div>`
+            : '<p class="vacio">No hay alumnos todavía.</p>'
+        }
+        <p class="nota-pie">Nivel de 1 a 10: misiones resueltas y acierto.</p>
+      </section>
 
-        <section class="tarjeta">
-          <h2>Dónde tropieza la clase <span class="chip bien">Servidor</span></h2>
-          <div class="pila">${recetasHtml || '<p class="vacio">Sin intentos registrados.</p>'}</div>
-        </section>
-      </div>
+      <section class="tarjeta" aria-labelledby="t-trop">
+        <h2 id="t-trop">Dónde tropieza la clase</h2>
+        ${recetasHtml || '<p class="vacio">Sin intentos registrados.</p>'}
+      </section>
     `;
 
     $('#btn-refrescar').addEventListener('click', () => void pintarVistaPrincipal());
@@ -225,8 +218,8 @@ async function iniciar(): Promise<void> {
 
   const pintarVistaAlumno = async (id: string) => {
     $('#vista').innerHTML = `
-      <nav class="migas"><a data-ir="#/">Panel de clase</a> › <b>Cargando...</b></nav>
-      <section class="tarjeta"><p class="pie-nota">Cargando detalle del alumno...</p></section>
+      <nav class="migas" aria-label="Ruta"><a data-ir="#/">Panel de clase</a> / Cargando...</nav>
+      <section class="tarjeta"><p class="vacio">Cargando detalle del alumno...</p></section>
     `;
 
     let det: DetalleAlumno;
@@ -234,8 +227,8 @@ async function iniciar(): Promise<void> {
       det = await obtenerDetalleAlumno(id);
     } catch (e) {
       $('#vista').innerHTML = `
-        <nav class="migas"><a data-ir="#/">Panel de clase</a> › <b>Error</b></nav>
-        <div class="alerta error">${escaparHtml(e instanceof HttpError ? e.message : 'No se pudo cargar el alumno.')}</div>
+        <nav class="migas" aria-label="Ruta"><a data-ir="#/">Panel de clase</a> / Error</nav>
+        <section class="tarjeta"><p class="error-carga">${escaparHtml(e instanceof HttpError ? e.message : 'No se pudo cargar el alumno.')}</p></section>
       `;
       return;
     }
@@ -243,63 +236,52 @@ async function iniciar(): Promise<void> {
     const a = det.alumno;
     const totalIntentos = det.intentos.length;
     const totalFallos = det.fallos.length;
-    const acierto = totalIntentos > 0 ? Math.round(((totalIntentos - totalFallos) / totalIntentos) * 100) : 0;
+    const acierto = aciertoDe(totalIntentos, totalFallos);
     const ultimoEstudio = det.estudios[0];
 
     $('#vista').innerHTML = `
-      <nav class="migas" aria-label="Ruta"><a data-ir="#/">Panel de clase</a> › <b>${escaparHtml(a.nombre)}</b></nav>
-
-      <div class="tablon">
-        <div style="display:flex;align-items:center;gap:14px">
-          <span class="avatar grande" style="--av:${colorAvatar(a.nombre)}">${escaparHtml((a.nombre[0] || '?').toUpperCase())}</span>
-          <div>
-            <h1>${escaparHtml(a.nombre)}</h1>
-            <p>@${escaparHtml(a.usuario)}</p>
-          </div>
-        </div>
-      </div>
+      <nav class="migas" aria-label="Ruta"><a data-ir="#/">Panel de clase</a> / ${escaparHtml(a.nombre)}</nav>
+      <div class="titulo"><h1>${escaparHtml(a.nombre)}</h1><span class="suave">@${escaparHtml(a.usuario)}</span></div>
 
       <div class="dos">
-        <section class="tarjeta">
-          <h2>Rendimiento <span class="chip bien">Servidor</span></h2>
-          <div class="baldosas">
-            <div class="dato"><b>${totalIntentos}</b><span>Intentos</span></div>
-            <div class="dato"><b>${totalFallos}</b><span>Fallos</span></div>
-            <div class="dato"><b>${acierto}%</b><span>Acierto</span></div>
-            <div class="dato"><b>${det.pistas.length}</b><span>Pistas</span></div>
-          </div>
+        <section class="tarjeta" aria-labelledby="t-rend">
+          <h2 id="t-rend">Rendimiento</h2>
+          <dl class="lista-dl">
+            <dt>Intentos</dt><dd>${totalIntentos}</dd>
+            <dt>Fallos</dt><dd>${totalFallos}</dd>
+            <dt>Acierto</dt><dd>${acierto}%</dd>
+            <dt>Pistas</dt><dd>${det.pistas.length}</dd>
+          </dl>
 
           <h3>Instrucción para Gemini (tutor del alumno)</h3>
           <form class="formulario" id="form-instr">
             <div class="campo">
-              <textarea id="txt-instr" maxlength="1000" placeholder="Ej.: Le ayudan las cuentas: pregúntale cuántos ml caen cada segundo.">${escaparHtml(det.instruccion?.texto || '')}</textarea>
+              <textarea id="txt-instr" maxlength="1000" aria-label="Instrucción para Gemini" placeholder="Ej.: Le ayudan las cuentas: pregúntale cuántos ml caen cada segundo.">${escaparHtml(det.instruccion?.texto || '')}</textarea>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <div class="fila-botones">
               <button type="submit" class="boton principal" id="btn-instr">Guardar instrucción</button>
-              ${det.instruccion ? `<span class="pie-nota">Última: ${escaparHtml(fmtFecha(det.instruccion.creadoEn))}</span>` : ''}
+              ${det.instruccion ? `<span class="nota-pie">Última: ${escaparHtml(fmtFecha(det.instruccion.creadoEn))}</span>` : ''}
             </div>
           </form>
 
-          <h3>Estudio con IA <span class="chip gemini">Gemini</span></h3>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="boton degradado" id="btn-estudio">Pedir estudio</button>
-            <span class="pie-nota">Puede tardar hasta 25 s; envía solo datos agregados.</span>
+          <h3>Estudio con IA <span class="etiqueta">Gemini</span></h3>
+          <div class="fila-botones">
+            <button type="button" class="boton" id="btn-estudio">Pedir estudio</button>
+            <span class="nota-pie">Puede tardar hasta 25 s; envía solo datos agregados.</span>
           </div>
           <div id="zona-estudio">
             ${
               ultimoEstudio
                 ? `
-              <div class="estudio-bloque">
-                <div class="item-cab">
-                  <strong>Resumen</strong>
-                  <span class="chip gemini">${escaparHtml(ultimoEstudio.origen)} · ${escaparHtml(fmtFecha(ultimoEstudio.creadoEn))}</span>
-                </div>
+              <div class="estudio">
+                <p class="etiqueta">${escaparHtml(ultimoEstudio.origen)} · ${escaparHtml(fmtFecha(ultimoEstudio.creadoEn))}</p>
+                <h3>Resumen</h3>
                 <p>${escaparHtml(ultimoEstudio.resumen)}</p>
-                <strong>Dificultades</strong>
+                <h3>Dificultades</h3>
                 <ul>${ultimoEstudio.dificultades.map((d) => `<li>${escaparHtml(d)}</li>`).join('')}</ul>
-                <strong>Fortalezas</strong>
+                <h3>Fortalezas</h3>
                 <ul>${ultimoEstudio.fortalezas.map((f) => `<li>${escaparHtml(f)}</li>`).join('')}</ul>
-                <strong>Opciones recomendadas para ti</strong>
+                <h3>Opciones recomendadas para ti</h3>
                 <ul>${ultimoEstudio.recomendaciones.map((r) => `<li>${escaparHtml(r)}</li>`).join('')}</ul>
               </div>
             `
@@ -308,62 +290,48 @@ async function iniciar(): Promise<void> {
           </div>
         </section>
 
-        <section class="tarjeta">
-          <h2>Últimos intentos y fallos <span class="chip bien">Servidor</span></h2>
+        <section class="tarjeta" aria-labelledby="t-int">
+          <h2 id="t-int">Últimos intentos y fallos</h2>
           <h3>Intentos (${det.intentos.length})</h3>
-          <ul class="lista-simple" style="max-height:260px;overflow:auto;">
-            ${
-              det.intentos.length
-                ? det.intentos
-                    .map(
-                      (it, idx) => `
-                  <li class="item-caja">
-                    <div class="item-cab">
-                      <strong>${escaparHtml(it.recetaId)}</strong>
-                      <span class="chip ${it.exito ? 'bien' : 'mal'}">${it.exito ? 'Éxito' : 'Fallo'}</span>
-                    </div>
-                    <div class="item-cab">
-                      <span class="pie-nota">${escaparHtml(fmtFecha(it.creadoEn))}</span>
-                      <button type="button" class="boton peq" data-replay="${idx}">▶ Repetir animación 3D</button>
-                    </div>
-                  </li>
-                `,
-                    )
-                    .join('')
-                : '<li class="vacio">Sin intentos todavía.</li>'
-            }
-          </ul>
+          ${
+            det.intentos.length
+              ? `<div class="tabla-caja desplazable"><table>
+            <thead><tr><th>Misión</th><th>Resultado</th><th></th></tr></thead>
+            <tbody>${det.intentos
+              .map(
+                (it, idx) => `
+              <tr>
+                <td>${escaparHtml(it.recetaId)}<small class="suave" style="display:block">${escaparHtml(fmtFecha(it.creadoEn))}</small></td>
+                <td class="${it.exito ? 'txt-ok' : 'txt-mal'}">${it.exito ? 'Éxito' : 'Fallo'}</td>
+                <td class="num"><button type="button" class="boton peq" data-replay="${idx}">Repetir en 3D</button></td>
+              </tr>`,
+              )
+              .join('')}</tbody>
+          </table></div>`
+              : '<p class="vacio">Sin intentos todavía.</p>'
+          }
 
           <h3>Pistas recibidas (${det.pistas.length})</h3>
-          <ul class="lista-simple" style="max-height:180px;overflow:auto;">
-            ${
-              det.pistas.length
-                ? det.pistas
-                    .map(
-                      (p) => `
-                  <li class="item-caja">
-                    <div class="item-cab">
-                      <strong>Nivel ${p.nivel} (${escaparHtml(p.recetaId)})</strong>
-                      <span class="chip">${escaparHtml(p.origen)}</span>
-                    </div>
-                    <span>${escaparHtml(p.pista)}</span>
-                  </li>
-                `,
-                    )
-                    .join('')
-                : '<li class="vacio">Sin pistas todavía.</li>'
-            }
-          </ul>
+          ${
+            det.pistas.length
+              ? `<ul class="filas desplazable">${det.pistas
+                  .map(
+                    (p) => `
+              <li><span>Nivel ${p.nivel} · ${escaparHtml(p.recetaId)}<small>${escaparHtml(p.pista)}</small></span><span class="der etiqueta">${escaparHtml(p.origen)}</span></li>`,
+                  )
+                  .join('')}</ul>`
+              : '<p class="vacio">Sin pistas todavía.</p>'
+          }
 
-          <h3>Niveles adaptados <span class="chip aviso">Datos de ejemplo</span></h3>
-          <p class="pie-nota">El creador de niveles adaptados es una maqueta visual hasta que exista el endpoint en el servidor.</p>
-          <ul class="comandas">
+          <h3>Niveles adaptados <span class="etiqueta">Datos de ejemplo</span></h3>
+          <ul class="creados">
             <li>
-              <div class="cab"><span>Di siempre dónde (ejemplo)</span><span>5/10</span></div>
-              <div class="meta"><span>Secuencia</span><span>Ejemplo</span></div>
+              <div class="cab"><span>Di siempre dónde</span><span>5/10</span></div>
+              <div class="meta">Secuencia</div>
               <p>Prepara la sartén echando el aceite y las patatas indicando siempre el lugar.</p>
             </li>
           </ul>
+          <p class="nota-pie">El creador de niveles adaptados es una maqueta hasta que exista el endpoint en el servidor.</p>
         </section>
       </div>
     `;

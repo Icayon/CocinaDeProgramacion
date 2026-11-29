@@ -234,6 +234,8 @@ class Tutor(
             "la tortilla hecha por los dos lados".takeIf { o.tortillaLista == true },
             o.racionesServidas?.let { "$it raciones servidas en la mesa" },
             "el suelo sin charcos".takeIf { o.sinCharcos == true },
+            "las manos vacías".takeIf { o.manosVacias == true },
+            "sal en la tortilla".takeIf { o.salEnTortilla == true },
             o.estructurasObligatorias?.takeIf { it.isNotEmpty() }?.let { grupos ->
                 "usando " + grupos.joinToString(" y ") { it.joinToString(" o ") }
             },

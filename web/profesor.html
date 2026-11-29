@@ -4,80 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sala del profesorado · Cooking Code</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="estilo.css">
 <style>
-/* Sala del profesorado: basado en prototipos/cocina-palabras/profesor.html */
-.envoltura{max-width:1240px;margin-inline:auto;display:flex;flex-direction:column;gap:22px}
-.marco{display:grid;grid-template-columns:minmax(0, 1fr) 340px;gap:20px;align-items:start}
-@media (max-width:1000px){ .marco{grid-template-columns:1fr} }
+/* Sala del profesorado: lo propio de esta página (lo común está en estilo.css).
+   Basado en prototipos/cocina-palabras/profesor.html */
+.marco{display:grid;grid-template-columns:minmax(0, 1fr) 300px;gap:18px;align-items:start}
+@media (max-width:960px){ .marco{grid-template-columns:1fr} }
 .pila{display:flex;flex-direction:column;gap:18px;min-width:0}
-.dos{display:grid;grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr);gap:18px;align-items:start}
-@media (max-width:860px){ .dos{grid-template-columns:1fr} }
-.tarjeta h3{font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--suave);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pie-nota{font-size:.78rem;color:var(--suave)}
-
-.tablon{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 2px 0}
-.tablon h1{font-size:clamp(1.5rem, 3.4vw, 2rem);letter-spacing:-.01em;line-height:1.2}
-.tablon p{color:var(--suave)}
-.migas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.85rem;color:var(--suave)}
-.migas a{color:var(--suave);text-decoration:none;cursor:pointer}
-.migas a:hover{color:var(--tinta);text-decoration:underline}
-.migas b{color:var(--tinta);font-weight:600}
-
-.nivel{display:inline-flex;align-items:baseline;gap:1px;padding:2px 9px;border-radius:8px;border:1.5px solid var(--c);color:var(--c);background:color-mix(in srgb, var(--c) 10%, transparent);white-space:nowrap;font-weight:700}
-.nivel b{font-size:1.15rem}.nivel small{font-size:.72rem;opacity:.8}
-.nivel.bajo{--c:var(--rojo)}.nivel.medio{--c:var(--aviso)}.nivel.alto{--c:var(--ok)}
-.baldosas{display:grid;grid-template-columns:repeat(auto-fit, minmax(110px, 1fr));gap:10px}
-.dato{background:var(--panel-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
-.dato b{font-size:1.5rem;line-height:1.1}
-.dato span{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--suave)}
-.fila-barra{display:grid;grid-template-columns:minmax(90px, 1.1fr) 2fr auto;gap:10px;align-items:center;font-size:.85rem}
-.fila-barra span:last-child{color:var(--suave);font-variant-numeric:tabular-nums;min-width:2.4ch;text-align:right}
-.barra{height:6px}
-
-.clases{display:grid;grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));gap:14px}
-.clase{text-align:left;cursor:pointer;background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--sombra)}
-.clase h3{font-size:1.05rem;font-weight:700;letter-spacing:0;text-transform:none;color:var(--tinta)}
-.clase .fila{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.clase small{color:var(--suave);font-size:.8rem}
-
-.alumnos{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
-.alumno{width:100%;text-align:left;cursor:pointer;background:var(--panel-2);border:1px solid transparent;border-radius:10px;padding:9px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;transition:border-color .15s, transform .15s}
-.alumno:hover,.alumno:focus-visible{border-color:var(--suave);transform:translateX(2px)}
-.alumno .nom{display:flex;flex-direction:column;min-width:0}
-.alumno .nom b{font-size:.98rem}
-.alumno .nom small{color:var(--suave);font-size:.76rem}
-.alumno .nv{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:84px}
-.alumno .nv .barra{width:84px}
-
-.lista-simple{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
-.item-caja{background:var(--panel-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
-.item-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.estudio-bloque{background:var(--panel-2);border-left:3px solid var(--morado);border-radius:0 10px 10px 0;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.estudio-bloque ul{padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
-
+.dos{display:grid;grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr);gap:18px;align-items:start}
+@media (max-width:820px){ .dos{grid-template-columns:1fr} }
+.titulo{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.titulo h1{font-size:1.5rem;font-weight:700}
+.titulo .der{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.migas{font-size:.88rem;color:var(--suave)}
+.migas a{color:var(--suave);cursor:pointer;text-decoration:none}
+.migas a:hover{color:var(--texto);text-decoration:underline}
+.mini{display:inline-block;width:72px;height:6px;border-radius:3px;background:var(--relleno);overflow:hidden;vertical-align:middle;margin-left:8px}
+.mini i{display:block;height:100%;width:var(--p,0%);background:var(--acento)}
+.nivel{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nivel b{font-weight:600}
+.lista-dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+.lista-dl dt{color:var(--suave)}
+.lista-dl dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.filas{list-style:none;padding:0;display:flex;flex-direction:column}
+.filas li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--borde)}
+.filas li:last-child{border-bottom:0}
+.filas small{color:var(--suave);display:block}
+.filas .der{white-space:nowrap;text-align:right}
 .formulario{display:flex;flex-direction:column;gap:12px}
-.dif{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
-.marcar{display:flex;align-items:flex-start;gap:9px;font-size:.88rem}
-.marcar input{accent-color:var(--rosa);margin-top:3px}
-.dos-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.comandas{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
-.comandas li{border-left:3px solid var(--naranja);background:var(--panel-2);border-radius:0 8px 8px 0;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.comandas .cab{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:600}
-.comandas .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:.74rem;color:var(--suave);text-transform:uppercase;letter-spacing:.08em}
-.comandas .pista{background:color-mix(in srgb, var(--morado) 14%, transparent);border-radius:6px;padding:5px 8px;font-size:.86rem}
+.fila-botones{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.creados{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.creados li{border:1px solid var(--borde);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.creados .cab{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.creados .meta{color:var(--suave);font-size:.82rem}
+.mision{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--borde)}
+.mision:first-child{border-top:0;padding-top:0}
+.mision .cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.estudio{display:flex;flex-direction:column;gap:8px;padding-left:12px;border-left:2px solid var(--borde)}
+.estudio ul{padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.desplazable{max-height:280px;overflow:auto}
+.desplazable td:first-child{overflow-wrap:anywhere}
+.txt-ok{color:var(--ok)}
+.txt-mal{color:var(--error)}
+.error-carga{color:var(--error)}
 </style>
 </head>
 <body>
 <div class="envoltura">
   <header>
-    <div class="marca"><b>Cooking <i>Code</i></b><span>Sala del profesorado</span></div>
+    <div class="marca"><b>Cooking Code</b><span>Sala del profesorado</span></div>
     <div class="acciones">
       <button type="button" class="boton peq" id="tema">Tema</button>
-      <div class="cuenta"><span class="avatar" id="avatar" style="--av:#8b3dff">P</span><span id="nombre-profe">Profesor</span></div>
+      <span class="cuenta-btn" style="cursor:default"><span class="avatar" id="avatar">P</span><span id="nombre-profe">Profesor</span></span>
       <button type="button" class="boton peq" id="salir">Cerrar sesión</button>
     </div>
   </header>

@@ -100,32 +100,44 @@ class DatosDemoTest {
         val primeros = paquete.intentos.map { it.intento }.groupBy { e.nombreDe(it.alumnoId) }.mapValues { it.value.first() }
         assertEquals(setOf("ana", "luis", "sara"), primeros.keys)
         for ((alumno, intento) in primeros) {
-            assertEquals(TipoError.VASO_DERRAMADO, intento.fallo?.tipo, alumno)
-            assertEquals(3, intento.fallo?.paso, alumno)
+            assertEquals(DatosDemo.PATATA, intento.recetaId, alumno)
+            assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, intento.fallo?.tipo, alumno)
+            assertEquals(3, intento.fallo?.paso, alumno) // cortar con la patata en la mano
         }
     }
 
     @Test
-    fun anaFallaPorPrecondicionesYAcabaResolviendo() {
+    fun anaFallaVariasVecesYAcabaResolviendoLasTres() {
         val (paquete, e) = paquete()
         val deAna = paquete.intentos.map { it.intento }.filter { e.nombreDe(it.alumnoId) == "ana" }
-        assertTrue(deAna.count { it.fallo?.concepto == "precondiciones" } >= 4)
+        // corta con la patata en la mano, luego sin cuchillo y al final se queda con el cuchillo
+        assertEquals(
+            listOf(TipoError.PRECONDICION_NO_CUMPLIDA, TipoError.OBJETO_NO_DISPONIBLE, TipoError.OBJETIVO_NO_CUMPLIDO),
+            deAna.filter { it.recetaId == DatosDemo.PATATA }.mapNotNull { it.fallo?.tipo },
+        )
+        val cocinar = deAna.filter { it.recetaId == DatosDemo.COCINAR }
+        assertEquals(2, cocinar.count { it.fallo?.tipo == TipoError.PRECONDICION_NO_CUMPLIDA }) // huevo sin dorar
+        assertTrue(cocinar.any { it.fallo?.tipo == TipoError.OBJETIVO_NO_CUMPLIDO && "sal" in it.fallo!!.mensaje })
+        val todas = setOf(DatosDemo.PATATA, DatosDemo.HUEVOS, DatosDemo.COCINAR)
+        assertEquals(todas, deAna.filter { it.exito }.map { it.recetaId }.toSet())
         assertTrue(deAna.last().exito)
     }
 
     @Test
-    fun luisVaBienYSaraSeAtascaEnLaSegundaReceta() {
+    fun luisVaBienYSaraSeAtascaEnLosHuevos() {
         val (paquete, e) = paquete()
         fun de(alumno: String) = paquete.intentos.map { it.intento }.filter { e.nombreDe(it.alumnoId) == alumno }
-        val vaso = setOf(DatosDemo.VERTER, DatosDemo.MEDIR)
-        val luisEnElVaso = de("luis").filter { it.recetaId in vaso }
-        assertEquals(vaso, luisEnElVaso.filter { it.exito }.map { it.recetaId }.toSet())
-        assertTrue(luisEnElVaso.count { it.fallo != null } <= 2)
+        val todas = setOf(DatosDemo.PATATA, DatosDemo.HUEVOS, DatosDemo.COCINAR)
+        assertEquals(todas, de("luis").filter { it.exito }.map { it.recetaId }.toSet())
+        assertTrue(de("luis").count { it.fallo != null } <= 2)
 
-        val saraMidiendo = de("sara").filter { it.recetaId == DatosDemo.MEDIR }
-        assertTrue(saraMidiendo.size >= 4)
-        assertTrue(saraMidiendo.none { it.exito })
-        assertTrue(saraMidiendo.all { it.fallo?.tipo == TipoError.OBJETIVO_NO_CUMPLIDO && it.fallo?.concepto == "medir" })
+        assertEquals(setOf(DatosDemo.PATATA), de("sara").filter { it.exito }.map { it.recetaId }.toSet())
+        val saraBatiendo = de("sara").filter { it.recetaId == DatosDemo.HUEVOS }
+        assertTrue(saraBatiendo.size >= 4)
+        assertTrue(saraBatiendo.none { it.exito })
+        val mensajes = saraBatiendo.map { it.fallo!!.mensaje }
+        assertTrue(mensajes.any { "en la mano" in it }, mensajes.toString())
+        assertTrue(mensajes.any { "nevera está cerrada" in it }, mensajes.toString())
     }
 
     @Test
@@ -186,7 +198,7 @@ class DatosDemoTest {
         val usuariosAntes = nombresDePrueba().map { e.usuarios.buscarPorNombreUsuario(it) }
         // Filas de pruebas de fases anteriores: un intento suelto, la instrucción de ana y un estudio.
         val intentoViejo = UUID.randomUUID()
-        e.intentos.guardar(NuevoIntento(intentoViejo, e.idDe("ana"), DatosDemo.VERTER, "{}", "{}", true, null))
+        e.intentos.guardar(NuevoIntento(intentoViejo, e.idDe("ana"), DatosDemo.PATATA, "{}", "{}", true, null))
         e.repoProfesor.guardarInstruccion(InstruccionProfesor(e.idDe("ana"), e.idDe("profe"), "Frases cortas", ahora))
         e.repoProfesor.guardarEstudio(
             Estudio(UUID.randomUUID(), e.idDe("ana"), e.idDe("profe"), OrigenEstudio.DATOS, "r", listOf(), listOf(), listOf("x"), ahora),
@@ -228,54 +240,38 @@ class DatosDemoTest {
                 client.get("/api/profesor/clase") { header(HttpHeaders.Authorization, "Bearer $token") }.bodyAsText(),
             )
 
-            val verter = clase.recetas.single { it.recetaId == DatosDemo.VERTER }
-            assertEquals(3, verter.alumnosQueLaIntentan)
-            assertEquals(3, verter.alumnosQueLaResuelven)
-            val masRepetido = verter.fallosMasRepetidos.first()
-            assertEquals(TipoError.VASO_DERRAMADO, masRepetido.tipo)
+
+            val patata = clase.recetas.single { it.recetaId == DatosDemo.PATATA }
+            assertEquals(3, patata.alumnosQueLaIntentan)
+            assertEquals(3, patata.alumnosQueLaResuelven)
+            val masRepetido = patata.fallosMasRepetidos.first()
+            assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, masRepetido.tipo)
             assertEquals(3, masRepetido.paso)
             assertEquals(3, masRepetido.alumnos)
 
-            val medir = clase.recetas.single { it.recetaId == DatosDemo.MEDIR }
-            assertEquals(2, medir.alumnosQueLaIntentan)
-            assertEquals(1, medir.alumnosQueLaResuelven)
-            val atasco = assertNotNull(medir.fallosMasRepetidos.firstOrNull())
-            assertEquals(TipoError.OBJETIVO_NO_CUMPLIDO, atasco.tipo)
+            val huevos = clase.recetas.single { it.recetaId == DatosDemo.HUEVOS }
+            assertEquals(3, huevos.alumnosQueLaIntentan)
+            assertEquals(2, huevos.alumnosQueLaResuelven) // sara sigue atascada
+            val atasco = assertNotNull(huevos.fallosMasRepetidos.firstOrNull())
+            assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, atasco.tipo) // batir con los huevos en la mano
             assertEquals(2, atasco.alumnos)
+
+            val cocinar = clase.recetas.single { it.recetaId == DatosDemo.COCINAR }
+            assertEquals(2, cocinar.alumnosQueLaIntentan)
+            assertEquals(2, cocinar.alumnosQueLaResuelven)
+            assertEquals(2, cocinar.fallosMasRepetidos.first().alumnos) // los dos echan el huevo sin dorar
         }
     }
 
     @Test
-    fun enLaTortillaLosTresQuemanLasPatatasEnElMismoBloque() {
-        val e = Entorno()
-        e.cargador.cargarSiFalta(ahora)
-        val clase = cocina.server.profesor.resumirClase(
-            e.usuarios.listarAlumnos().map { it.id }.toSet(),
-            e.repoProfesor.intentos(null), e.repoProfesor.fallos(null), catalogoDePrueba(),
-        )
-        val bucles = clase.recetas.single { it.recetaId == DatosDemo.T3 }
-        assertEquals(3, bucles.alumnosQueLaIntentan)
-        assertEquals(2, bucles.alumnosQueLaResuelven) // sara sigue atascada
-        val atasco = bucles.fallosMasRepetidos.first()
-        assertEquals(TipoError.COMIDA_QUEMADA, atasco.tipo)
-        assertEquals("6.1", atasco.bloque)
-        assertEquals(3, atasco.alumnos)
-        assertTrue(atasco.veces >= 4)
-        // las cinco misiones salen en el panel con algún intento
-        for (id in listOf(DatosDemo.T1, DatosDemo.T2, DatosDemo.T3, DatosDemo.T4, DatosDemo.T5)) {
-            assertTrue(clase.recetas.single { it.recetaId == id }.alumnosQueLaIntentan > 0, id)
-        }
-    }
-
-    @Test
-    fun laPistaDeRepetir3VecesExplicaLosBuclesSinDarLaSolucion() {
+    fun laPistaDeLaSalNoDaLaSolucion() {
         val (paquete, e) = paquete()
-        val repetir3 = paquete.intentos.map { it.intento }.single {
-            e.nombreDe(it.alumnoId) == "ana" && it.recetaId == DatosDemo.T3 && it.fallo?.tipo == TipoError.OBJETIVO_NO_CUMPLIDO
+        val sinSal = paquete.intentos.map { it.intento }.single {
+            e.nombreDe(it.alumnoId) == "ana" && it.recetaId == DatosDemo.COCINAR && it.fallo?.tipo == TipoError.OBJETIVO_NO_CUMPLIDO
         }
-        assertEquals("bucle", repetir3.fallo?.concepto)
-        val pista = paquete.pistas.single { it.pista.intentoId == repetir3.id }.pista
-        assertTrue("bucles" in pista.texto, pista.texto)
+        assertEquals("secuencia", sinSal.fallo?.concepto)
+        val pista = paquete.pistas.single { it.pista.intentoId == sinSal.id }.pista
+        assertEquals(2, pista.nivel)
         assertEquals(emptySet(), cocina.server.tutor.instruccionesNombradas(pista.texto, cocina.shared.MUNDO_TORTILLA))
     }
 

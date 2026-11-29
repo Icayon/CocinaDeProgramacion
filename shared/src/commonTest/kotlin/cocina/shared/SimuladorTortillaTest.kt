@@ -90,30 +90,113 @@ class SimuladorTortillaTest {
 
     // --- Las cinco misiones con pocos bloques --------------------------------------
 
-    private val mision1 = listOf(
-        irA("despensa"), coger("patatas"), irA("encimera"), cortar,
-        irA("nevera"), abrir, coger("huevos"), cerrar, irA("encimera"), batir,
+    // --- Pinche (levels/pinche_*.json) ---------------------------------------------
+
+    private fun dejarEn(lugar: String) = Instruccion(AccionesTortilla.DEJAR, lugar = lugar)
+
+    private val pinche1 = listOf(
+        irA("despensa"), coger("patatas"), irA("encimera"), dejarEn("encimera"),
+        coger("cuchillo"), cortar, dejarEn("encimera"),
     )
-    private val objetivo1 = ObjetivoTortilla(patatasCortadas = true, huevosBatidos = true, neveraCerrada = true)
+    private val objetivoPinche1 = ObjetivoTortilla(patatasCortadas = true, manosVacias = true)
 
     @Test
-    fun mision1SecuenciaSeResuelveEn10Bloques() {
-        val traza = correr(*mision1.toTypedArray(), objetivo = objetivo1)
+    fun pinche1CortarUnaPatataEn7Pasos() {
+        val traza = correr(*pinche1.toTypedArray(), objetivo = objetivoPinche1)
         assertTrue(traza.objetivoCumplido, traza.error?.mensaje)
-        assertEquals(10, traza.pasos.size)
-        assertTrue(traza.mundoFinal.cuenco.batido)
+        assertEquals(7, traza.pasos.size)
+        assertEquals(PosicionObjeto.ENCIMERA, traza.mundoFinal.cuchillo.posicion)
+    }
+
+    @Test
+    fun pinche1CortarConLaPatataEnLaManoFalla() {
+        val traza = correr(irA("despensa"), coger("patatas"), irA("encimera"), cortar)
+        assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, traza.tipoError())
+        assertEquals(listOf(3), traza.error?.ruta)
+    }
+
+    @Test
+    fun pinche1CortarSinCuchilloFalla() {
+        val traza = correr(*pinche1.take(4).toTypedArray(), cortar)
+        assertEquals(TipoError.OBJETO_NO_DISPONIBLE, traza.tipoError())
+        assertEquals("¿Con qué? Para cortar necesito el cuchillo en la mano.", traza.error?.mensaje)
+    }
+
+    @Test
+    fun pinche1SinSoltarElCuchilloNoCumple() {
+        val traza = correr(*pinche1.dropLast(1).toTypedArray(), objetivo = objetivoPinche1)
+        assertFalse(traza.objetivoCumplido)
+        assertEquals(TipoError.OBJETIVO_NO_CUMPLIDO, traza.tipoError())
+        assertEquals("Al terminar hay que soltar lo que llevas en las manos.", traza.error?.mensaje)
+    }
+
+    private val pinche2Inicio = Cocina(patatas = Patatas(PosicionObjeto.ENCIMERA, cortadas = true))
+    private val pinche2 = listOf(
+        irA("nevera"), abrir, coger("huevos"), cerrar, irA("encimera"), dejarEn("encimera"), batir,
+    )
+
+    @Test
+    fun pinche2BatirLosHuevos() {
+        val traza = correr(*pinche2.toTypedArray(), mundo = pinche2Inicio, objetivo = ObjetivoTortilla(huevosBatidos = true))
+        assertTrue(traza.objetivoCumplido, traza.error?.mensaje)
         assertEquals(PosicionObjeto.USADO, traza.mundoFinal.huevos.posicion)
     }
 
     @Test
-    fun mision1BatirAntesDeCogerLosHuevosFalla() {
-        // bate en la encimera antes de ir a por los huevos
-        val mal = mision1.take(4) + batir + mision1.drop(4).dropLast(1)
-        val traza = correr(*mal.toTypedArray(), objetivo = objetivo1)
+    fun pinche2BatirConLosHuevosEnLaManoFalla() {
+        val traza = correr(irA("nevera"), abrir, coger("huevos"), irA("encimera"), batir, mundo = pinche2Inicio)
+        assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, traza.tipoError())
+        assertEquals("Tengo los huevos en la mano: así no puedo batirlos. Primero déjalos junto al cuenco.", traza.error?.mensaje)
+    }
+
+    @Test
+    fun pinche2BatirAntesDeTraerLosHuevosFalla() {
+        val traza = correr(irA("encimera"), batir, mundo = pinche2Inicio)
         assertEquals(TipoError.OBJETO_NO_DISPONIBLE, traza.tipoError())
         assertEquals("Aquí no hay huevos.", traza.error?.mensaje)
-        assertEquals(listOf(4), traza.error?.ruta)
-        assertEquals(4, traza.error?.paso)
+    }
+
+    private val pinche3Inicio = Cocina(
+        patatas = Patatas(PosicionObjeto.ENCIMERA, cortadas = true),
+        huevos = Huevos(PosicionObjeto.USADO),
+        cuenco = Cuenco(PosicionObjeto.ENCIMERA, batido = true),
+    )
+    private val objetivoPinche3 = ObjetivoTortilla(tortillaLista = true, salEnTortilla = true, fuegoEncendido = false)
+    private val salAlBol = listOf(irA("despensa"), coger("sal"), irA("encimera"), echar("sal"), dejarEn("encimera"))
+    private val cocinar = listOf(
+        irA("despensa"), coger("aceite"), irA("fogon"), encender, echar("aceite"), dejarEn("fogon"),
+        irA("encimera"), coger("patatas"), irA("fogon"), echar("patatas"), esperar(5),
+        irA("encimera"), coger("cuenco"), irA("fogon"), echar("huevos"), dejarEn("fogon"),
+        irA("armario"), coger("plato"), irA("fogon"), darLaVuelta, esperar(2), apagar,
+    )
+
+    @Test
+    fun pinche3CocinarLaTortillaConSal() {
+        val traza = correr(*(salAlBol + cocinar).toTypedArray(), mundo = pinche3Inicio, objetivo = objetivoPinche3)
+        assertTrue(traza.objetivoCumplido, traza.error?.mensaje)
+        assertTrue(traza.mundoFinal.sarten.sal)
+        assertFalse(traza.mundoFinal.fuegoEncendido)
+    }
+
+    @Test
+    fun pinche3SinSalNoCumple() {
+        val traza = correr(*cocinar.toTypedArray(), mundo = pinche3Inicio, objetivo = objetivoPinche3)
+        assertFalse(traza.objetivoCumplido)
+        assertEquals("A la tortilla le falta sal: había que echarla en el cuenco con el huevo.", traza.error?.mensaje)
+    }
+
+    @Test
+    fun pinche3LaSalFueraDelBolCaeAlSuelo() {
+        val traza = correr(irA("despensa"), coger("sal"), irA("fogon"), echar("sal"), mundo = pinche3Inicio)
+        assertEquals(TipoError.LUGAR_EQUIVOCADO, traza.tipoError())
+        assertEquals(listOf(Charco(TipoCharco.SAL, LugarCocina.FOGON)), traza.mundoFinal.charcos)
+    }
+
+    @Test
+    fun pinche3ElHuevoAntesDeDorarLasPatatasFalla() {
+        val sinEsperar = cocinar.filter { it.nombre != AccionesTortilla.ESPERAR }
+        val traza = correr(*(salAlBol + sinEsperar).toTypedArray(), mundo = pinche3Inicio, objetivo = objetivoPinche3)
+        assertEquals("Las patatas aún no están doradas. Espera un poco.", traza.error?.mensaje)
     }
 
     private val objetivo2 = ObjetivoTortilla(fuegoEncendido = true, aceiteEnSarten = true, sinCharcos = true)
@@ -332,8 +415,8 @@ class SimuladorTortillaTest {
     fun cogerSinObjetoConVariasCosasPregunta() {
         val traza = correr(irA("despensa"), coger())
         assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, traza.tipoError())
-        assertEquals("¿Qué cojo? Aquí hay las patatas y el aceite.", traza.error?.mensaje)
-        val soloUno = correr(irA("encimera"), coger(), mundo = Cocina(cuenco = Cuenco(batido = true)))
+        assertEquals("¿Qué cojo? Aquí hay las patatas y el aceite y el salero.", traza.error?.mensaje)
+        val soloUno = correr(irA("encimera"), coger(), mundo = Cocina(cuenco = Cuenco(batido = true), cuchillo = Cuchillo(PosicionObjeto.ARMARIO)))
         assertEquals(Cosa.CUENCO, soloUno.mundoFinal.cocinero.manos)
     }
 

@@ -7,7 +7,7 @@ import cocina.server.routes.RespuestaIntento
 import cocina.server.routes.RespuestaLogin
 import cocina.shared.Programa
 import cocina.shared.TipoError
-import cocina.shared.Traza
+import cocina.shared.TrazaTortilla
 import cocina.shared.jsonCocina
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -35,8 +35,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RecetasEIntentosRoutesTest {
-    private val nivel = catalogoDePrueba().buscar("verter_200ml")!!
-    private val programaInicial = jsonCocina.encodeToString(nivel.programaInicial)
+    private val nivel = catalogoDePrueba().buscar(PATATA)!!
+    private val programaQueFalla = PROGRAMA_CORTA_EN_LA_MANO
     private val solucion = jsonCocina.encodeToString(nivel.solucion)
 
     private fun conServidor(
@@ -66,32 +66,31 @@ class RecetasEIntentosRoutesTest {
             setBody(cuerpo)
         }
 
-    private fun intento(programa: String, recetaId: String = "verter_200ml") =
+    private fun intento(programa: String, recetaId: String = PATATA) =
         """{"recetaId":"$recetaId","programa":$programa}"""
 
     private suspend fun HttpResponse.comoIntento() = jsonApi.decodeFromString<RespuestaIntento>(bodyAsText())
 
-    /** La traza de una receta del vaso, ya leída. */
-    private val RespuestaIntento.trazaVaso: Traza get() = jsonCocina.decodeFromJsonElement(traza)
+    /** La traza de una misión de la tortilla, ya leída. */
+    private val RespuestaIntento.trazaTortilla: TrazaTortilla get() = jsonCocina.decodeFromJsonElement(traza)
 
     // ── Tortilla ─────────────────────────────────────────────────────────
 
     @Test
     fun unIntentoDeLaTortillaGuardaElBloqueYElConceptoDelFallo() {
         val repositorio = RepositorioIntentosEnMemoria()
-        val bucles = catalogoDePrueba().buscar("tortilla_3_bucles")!!
         conServidor(repositorio) {
             val respuesta = client.enviarIntento(
-                client.tokenDe("ana"), intento(jsonCocina.encodeToString(bucles.programaInicial), "tortilla_3_bucles"),
+                client.tokenDe("ana"), intento(PROGRAMA_CORTA_SIN_CUCHILLO),
             ).comoIntento()
             assertFalse(respuesta.exito)
             val traza = respuesta.traza.jsonObject
             assertTrue("cocinero" in traza["mundoFinal"]!!.jsonObject) // traza del mundo tortilla
-            assertEquals("comida_quemada", traza["error"]!!.jsonObject["tipo"]!!.jsonPrimitive.content)
+            assertEquals("objeto_no_disponible", traza["error"]!!.jsonObject["tipo"]!!.jsonPrimitive.content)
             val fallo = assertNotNull(repositorio.intentos.single().fallo)
-            assertEquals(TipoError.COMIDA_QUEMADA, fallo.tipo)
-            assertEquals("6.1", fallo.bloque)
-            assertEquals("bucle", fallo.concepto)
+            assertEquals(TipoError.OBJETO_NO_DISPONIBLE, fallo.tipo)
+            assertEquals("5", fallo.bloque) // corta sin el cuchillo
+            assertEquals("secuencia", fallo.concepto)
         }
     }
 
@@ -100,7 +99,7 @@ class RecetasEIntentosRoutesTest {
         // 2 bloques de primer nivel, pero 201 en total
         val dentro = List(199) { """{"nombre":"esperar","segundos":1}""" }.joinToString(",")
         val programa = """{"instrucciones":[{"nombre":"repetir","veces":1,"cuerpo":[$dentro]},{"nombre":"esperar"}]}"""
-        val respuesta = client.enviarIntento(client.tokenDe("ana"), intento(programa, "tortilla_3_bucles"))
+        val respuesta = client.enviarIntento(client.tokenDe("ana"), intento(programa))
         assertEquals(HttpStatusCode.BadRequest, respuesta.status)
     }
 
@@ -111,10 +110,10 @@ class RecetasEIntentosRoutesTest {
         val respuesta = client.getConToken("/api/recetas", client.tokenDe("ana"))
         assertEquals(HttpStatusCode.OK, respuesta.status)
         val lista = jsonApi.parseToJsonElement(respuesta.bodyAsText()).jsonArray
-        val receta = lista.single { it.jsonObject["id"]!!.jsonPrimitive.content == "verter_200ml" }.jsonObject
+        val receta = lista.single { it.jsonObject["id"]!!.jsonPrimitive.content == PATATA }.jsonObject
         assertEquals(setOf("id", "titulo", "conceptos", "mundo"), receta.keys)
-        assertEquals("Echa 200 ml de agua en la cazuela", receta["titulo"]!!.jsonPrimitive.content)
-        assertEquals(listOf("secuencia", "precondiciones"), receta["conceptos"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("Cortar una patata", receta["titulo"]!!.jsonPrimitive.content)
+        assertEquals(listOf("secuencia"), receta["conceptos"]!!.jsonArray.map { it.jsonPrimitive.content })
     }
 
     @Test
@@ -125,12 +124,12 @@ class RecetasEIntentosRoutesTest {
     @Test
     fun lasRecetasNecesitanToken() = conServidor {
         assertEquals(HttpStatusCode.Unauthorized, client.get("/api/recetas").status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/api/recetas/verter_200ml").status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/api/recetas/$PATATA").status)
     }
 
     @Test
     fun unaRecetaTraeRecetaYProgramaInicialPeroNuncaLaSolucion() = conServidor {
-        val respuesta = client.getConToken("/api/recetas/verter_200ml", client.tokenDe("ana"))
+        val respuesta = client.getConToken("/api/recetas/$PATATA", client.tokenDe("ana"))
         assertEquals(HttpStatusCode.OK, respuesta.status)
         val texto = respuesta.bodyAsText()
         val cuerpo = jsonApi.parseToJsonElement(texto).jsonObject
@@ -139,7 +138,7 @@ class RecetasEIntentosRoutesTest {
 
         // La receta va tal cual (con conceptos), lista para ejecutarJson.
         val receta = cuerpo["receta"]!!.jsonObject
-        assertEquals("verter_200ml", receta["id"]!!.jsonPrimitive.content)
+        assertEquals(PATATA, receta["id"]!!.jsonPrimitive.content)
         assertTrue("conceptos" in receta)
         assertEquals(nivel.programaInicial, jsonCocina.decodeFromJsonElement(Programa.serializer(), cuerpo["programaInicial"]!!))
     }
@@ -157,24 +156,24 @@ class RecetasEIntentosRoutesTest {
     fun unIntentoQueFallaSeGuardaConSuFallo() {
         val repositorio = RepositorioIntentosEnMemoria()
         conServidor(repositorio) {
-            val respuesta = client.enviarIntento(client.tokenDe("ana"), intento(programaInicial))
+            val respuesta = client.enviarIntento(client.tokenDe("ana"), intento(programaQueFalla))
             assertEquals(HttpStatusCode.OK, respuesta.status)
             val cuerpo = respuesta.comoIntento()
             assertFalse(cuerpo.exito)
             assertEquals(1, cuerpo.fallosEnEstaReceta)
-            assertEquals(TipoError.VASO_DERRAMADO, cuerpo.trazaVaso.error?.tipo)
-            assertEquals(4, cuerpo.trazaVaso.pasos.size) // se para en el paso que falla
+            assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, cuerpo.trazaTortilla.error?.tipo)
+            assertEquals(4, cuerpo.trazaTortilla.pasos.size) // se para en el paso que falla
 
             val guardado = repositorio.intentos.single()
             assertEquals(cuerpo.intentoId, guardado.id.toString())
-            assertEquals("verter_200ml", guardado.recetaId)
+            assertEquals(PATATA, guardado.recetaId)
             assertFalse(guardado.exito)
             val fallo = assertNotNull(guardado.fallo)
-            assertEquals(TipoError.VASO_DERRAMADO, fallo.tipo)
-            assertEquals(3, fallo.paso)
+            assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, fallo.tipo)
+            assertEquals(3, fallo.paso) // corta con la patata en la mano
             assertEquals("secuencia", fallo.concepto)
-            assertEquals(nivel.programaInicial, jsonCocina.decodeFromString<Programa>(guardado.programaJson))
-            assertTrue("\"vaso_derramado\"" in guardado.trazaJson)
+            assertEquals(jsonCocina.decodeFromString<Programa>(programaQueFalla), jsonCocina.decodeFromString<Programa>(guardado.programaJson))
+            assertTrue("\"precondicion_no_cumplida\"" in guardado.trazaJson)
         }
     }
 
@@ -183,12 +182,12 @@ class RecetasEIntentosRoutesTest {
         val repositorio = RepositorioIntentosEnMemoria()
         conServidor(repositorio) {
             val token = client.tokenDe("ana")
-            client.enviarIntento(token, intento(programaInicial))
-            client.enviarIntento(token, intento(programaInicial))
+            client.enviarIntento(token, intento(programaQueFalla))
+            client.enviarIntento(token, intento(programaQueFalla))
             val cuerpo = client.enviarIntento(token, intento(solucion)).comoIntento()
             assertTrue(cuerpo.exito)
-            assertTrue(cuerpo.trazaVaso.objetivoCumplido)
-            assertEquals(200, cuerpo.trazaVaso.mundoFinal.cazuela.ml)
+            assertTrue(cuerpo.trazaTortilla.objetivoCumplido)
+            assertTrue(cuerpo.trazaTortilla.mundoFinal.patatas.cortadas)
             assertEquals(2, cuerpo.fallosEnEstaReceta)
             assertNull(repositorio.intentos.last().fallo)
             assertEquals(3, repositorio.intentos.size)
@@ -197,8 +196,8 @@ class RecetasEIntentosRoutesTest {
 
     @Test
     fun losFallosSeCuentanPorAlumno() = conServidor {
-        client.enviarIntento(client.tokenDe("ana"), intento(programaInicial))
-        val deLuis = client.enviarIntento(client.tokenDe("luis"), intento(programaInicial)).comoIntento()
+        client.enviarIntento(client.tokenDe("ana"), intento(programaQueFalla))
+        val deLuis = client.enviarIntento(client.tokenDe("luis"), intento(programaQueFalla)).comoIntento()
         assertEquals(1, deLuis.fallosEnEstaReceta)
     }
 
@@ -207,7 +206,7 @@ class RecetasEIntentosRoutesTest {
         // Aunque la web diga que ha ido bien, el servidor vuelve a ejecutar el programa.
         val repositorio = RepositorioIntentosEnMemoria()
         conServidor(repositorio) {
-            val cuerpo = """{"recetaId":"verter_200ml","programa":$programaInicial,"exito":true,"traza":{"objetivoCumplido":true}}"""
+            val cuerpo = """{"recetaId":"$PATATA","programa":$programaQueFalla,"exito":true,"traza":{"objetivoCumplido":true}}"""
             val respuesta = client.enviarIntento(client.tokenDe("ana"), cuerpo).comoIntento()
             assertFalse(respuesta.exito)
             assertFalse(repositorio.intentos.single().exito)
@@ -219,7 +218,7 @@ class RecetasEIntentosRoutesTest {
         val programa = """{"instrucciones":[{"nombre":"volar"}]}"""
         val respuesta = client.enviarIntento(client.tokenDe("ana"), intento(programa))
         assertEquals(HttpStatusCode.OK, respuesta.status)
-        assertEquals(TipoError.INSTRUCCION_DESCONOCIDA, respuesta.comoIntento().trazaVaso.error?.tipo)
+        assertEquals(TipoError.INSTRUCCION_DESCONOCIDA, respuesta.comoIntento().trazaTortilla.error?.tipo)
     }
 
     @Test
@@ -242,9 +241,9 @@ class RecetasEIntentosRoutesTest {
         for (cuerpo in listOf(
             "esto no es json",
             """{"programa":$solucion}""",
-            """{"recetaId":"verter_200ml"}""",
-            """{"recetaId":"verter_200ml","programa":{"pasos":[]}}""",
-            """{"recetaId":"verter_200ml","programa":"moverMano"}""",
+            """{"recetaId":"$PATATA"}""",
+            """{"recetaId":"$PATATA","programa":{"pasos":[]}}""",
+            """{"recetaId":"$PATATA","programa":"cortar"}""",
         )) {
             assertEquals(HttpStatusCode.BadRequest, client.enviarIntento(token, cuerpo).status, cuerpo)
         }
@@ -252,7 +251,7 @@ class RecetasEIntentosRoutesTest {
 
     @Test
     fun unProgramaDemasiadoLargoDa400() = conServidor {
-        val instrucciones = List(201) { """{"nombre":"bajarMano"}""" }.joinToString(",")
+        val instrucciones = List(201) { """{"nombre":"cortar"}""" }.joinToString(",")
         val respuesta = client.enviarIntento(client.tokenDe("ana"), intento("""{"instrucciones":[$instrucciones]}"""))
         assertEquals(HttpStatusCode.BadRequest, respuesta.status)
     }

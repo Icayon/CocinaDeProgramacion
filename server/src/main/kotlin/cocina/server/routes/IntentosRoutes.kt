@@ -37,7 +37,7 @@ data class RespuestaIntento(
 
 /**
  * Límite de bloques (contando los de dentro de bucles, condiciones y recetas) para no guardar programas
- * enormes. El programa correcto de verter_200ml tiene 11. El simulador además para a los 500 pasos.
+ * enormes. El programa correcto más largo (pinche_3_cocinar) tiene 27. El simulador además para a los 500 pasos.
  */
 const val MAX_INSTRUCCIONES = 200
 

@@ -171,7 +171,7 @@ private class EjecucionTortilla(private val receta: RecetaTortilla) {
             falla(b, ruta, ctx, desconocida("«${b.nombre}» necesita una condición: ${Condiciones.TODAS.joinToString()}."))
         }
         if (c == Condiciones.TENGO_OBJETO && cosaDesde(b.objeto) == null) {
-            falla(b, ruta, ctx, desconocida("«tengo_objeto» necesita un objeto: patatas, huevos, aceite, cuenco o plato."))
+            falla(b, ruta, ctx, desconocida("«tengo_objeto» necesita un objeto: patatas, huevos, aceite, cuenco, plato, cuchillo o sal."))
         }
     }
 
@@ -294,11 +294,19 @@ private fun hacer(c: Cocina, b: Instruccion): Resultado {
             if (c.patatas.cortadas) return mal(precondicion("Las patatas ya están cortadas."))
             if (aqui != LugarCocina.ENCIMERA) return mal(lugarEquivocado(LEJOS.getValue(LugarCocina.ENCIMERA)))
             val p = c.patatas.posicion
-            if (p != PosicionObjeto.MANOS && p != PosicionObjeto.ENCIMERA) {
-                return mal(noDisponible("Aquí no hay patatas que cortar."))
+            if (p == PosicionObjeto.MANOS) {
+                return mal(precondicion("Tengo las patatas en la mano: así no puedo cortarlas. Primero déjalas en la tabla."))
             }
-            val enLaTabla = if (p == PosicionObjeto.MANOS) c.soltar(PosicionObjeto.ENCIMERA) else c
-            return ok(enLaTabla.copy(patatas = enLaTabla.patatas.copy(cortadas = true)))
+            if (p != PosicionObjeto.ENCIMERA) return mal(noDisponible("Aquí no hay patatas que cortar."))
+            if (manos != Cosa.CUCHILLO) {
+                return mal(
+                    noDisponible(
+                        if (manos == null) "¿Con qué? Para cortar necesito el cuchillo en la mano."
+                        else "Para cortar necesito el cuchillo en la mano, pero llevo ${NOMBRE.getValue(manos)}. Primero suéltalo.",
+                    ),
+                )
+            }
+            return ok(c.copy(patatas = c.patatas.copy(cortadas = true)))
         }
 
         AccionesTortilla.BATIR -> {
@@ -307,10 +315,15 @@ private fun hacer(c: Cocina, b: Instruccion): Resultado {
             if (c.cuenco.posicion != PosicionObjeto.ENCIMERA && c.cuenco.posicion != PosicionObjeto.MANOS) {
                 return mal(noDisponible("Aquí no está el cuenco."))
             }
+            if (c.cuenco.posicion == PosicionObjeto.MANOS) {
+                return mal(precondicion("Tengo el cuenco en la mano: así no puedo batir. Déjalo en la encimera."))
+            }
             val h = c.huevos.posicion
-            if (h != PosicionObjeto.MANOS && h != PosicionObjeto.ENCIMERA) return mal(noDisponible("Aquí no hay huevos."))
-            val sinHuevos = if (manos == Cosa.HUEVOS) c.soltar(PosicionObjeto.USADO)
-            else c.conPosicion(Cosa.HUEVOS, PosicionObjeto.USADO)
+            if (h == PosicionObjeto.MANOS) {
+                return mal(precondicion("Tengo los huevos en la mano: así no puedo batirlos. Primero déjalos junto al cuenco."))
+            }
+            if (h != PosicionObjeto.ENCIMERA) return mal(noDisponible("Aquí no hay huevos."))
+            val sinHuevos = c.conPosicion(Cosa.HUEVOS, PosicionObjeto.USADO)
             return ok(sinHuevos.copy(cuenco = sinHuevos.cuenco.copy(batido = true)))
         }
 
@@ -406,7 +419,7 @@ private fun coger(c: Cocina, b: Instruccion): Resultado {
         cosa = aqui.first()
     } else {
         val pedido = cosaDesde(b.objeto)
-            ?: return mal(desconocida("«coger» necesita un objeto: patatas, huevos, aceite, cuenco o plato."))
+            ?: return mal(desconocida("«coger» necesita un objeto: patatas, huevos, aceite, cuenco, plato, cuchillo o sal."))
         if (esPlato(pedido)) {
             if (esPlato(manos)) return ok(c) // ya lleva un plato: no es un error
             cosa = listOf(Cosa.PLATO, Cosa.PLATO2).firstOrNull { c.estaAqui(it) && !c.servido(it) }
@@ -435,12 +448,14 @@ private fun echar(c: Cocina, b: Instruccion): Resultado {
     fun mal(e: ErrorSimulacion): Resultado = c to e
 
     var o = if (b.objeto != null) {
-        cosaDesde(b.objeto) ?: return mal(desconocida("«echar» necesita un objeto: aceite, patatas o huevos."))
+        cosaDesde(b.objeto) ?: return mal(desconocida("«echar» necesita un objeto: aceite, patatas, huevos o sal."))
     } else {
         manos ?: return mal(precondicion("¿Qué echo? Primero coge algo, por ejemplo el aceite."))
     }
     if (o == Cosa.HUEVOS && c.huevos.posicion == PosicionObjeto.USADO) o = Cosa.CUENCO
     if (o == Cosa.HUEVOS) return mal(precondicion("Primero hay que batir los huevos en el cuenco."))
+    if (o == Cosa.CUCHILLO) return mal(precondicion("¿El cuchillo? Eso no se echa en ningún sitio."))
+    if (o == Cosa.SAL) return echarSal(c)
     if (esPlato(o)) return mal(precondicion("¿El plato a la sartén? Mejor «dar_la_vuelta» o «emplatar»."))
     if (manos != o) return mal(noDisponible("No llevo ${EN_LAS_MANOS.getValue(o)} en las manos."))
     if (o == Cosa.CUENCO && !c.cuenco.batido) return mal(precondicion("El cuenco está vacío. Bate los huevos primero."))
@@ -472,9 +487,26 @@ private fun echar(c: Cocina, b: Instruccion): Resultado {
             s.huevo -> mal(precondicion("La sartén ya tiene huevo."))
             !s.patatas -> mal(precondicion("Antes hay que freír las patatas."))
             s.coccionPatatas < Tiempos.PATATAS_DORADAS -> mal(precondicion("Las patatas aún no están doradas. Espera un poco."))
-            else -> ok(c.copy(cuenco = c.cuenco.copy(batido = false), sarten = s.copy(huevo = true, cuajado = 0)))
+            else -> ok(
+                c.copy(cuenco = c.cuenco.copy(batido = false, sal = false), sarten = s.copy(huevo = true, sal = c.cuenco.sal, cuajado = 0)),
+            )
         }
     }
+}
+
+/** La sal va al cuenco de la encimera. Fuera de la encimera cae al suelo (el cocinero es literal). */
+private fun echarSal(c: Cocina): Resultado {
+    fun mal(e: ErrorSimulacion): Resultado = c to e
+    if (c.cocinero.manos != Cosa.SAL) return mal(noDisponible("No llevo el salero en las manos."))
+    val aqui = c.cocinero.lugar
+    if (aqui != LugarCocina.ENCIMERA) {
+        return c.copy(charcos = c.charcos + Charco(TipoCharco.SAL, aqui)) to
+            lugarEquivocado("¡Ups! Aquí no está el cuenco: la sal ha caído al suelo.")
+    }
+    if (c.cuenco.posicion != PosicionObjeto.ENCIMERA) return mal(noDisponible(AQUI_NO.getValue(Cosa.CUENCO)))
+    if (!c.cuenco.batido) return mal(precondicion("El cuenco está vacío: la sal va con el huevo batido."))
+    if (c.cuenco.sal) return mal(precondicion("El huevo ya tiene sal. ¡Más y quedaría salado!"))
+    return ok(c.copy(cuenco = c.cuenco.copy(sal = true)))
 }
 
 private fun servir(c: Cocina): Resultado {
@@ -504,6 +536,11 @@ private fun comprobarObjetivo(o: ObjetivoTortilla, c: Cocina): List<String> = bu
     exige(o.tortillaVolteada, c.sarten.volteada, "Falta darle la vuelta a la tortilla.", "La tortilla no había que darle la vuelta.")
     exige(o.tortillaLista, tortillaLista(c), "La tortilla aún no está lista por los dos lados.", "La tortilla no tenía que estar lista.")
     exige(o.sinCharcos, c.charcos.isEmpty(), "Queda algún charco en el suelo.", "Tenía que haber un charco.")
+    exige(o.manosVacias, c.cocinero.manos == null, "Al terminar hay que soltar lo que llevas en las manos.", "Tenías que acabar con algo en las manos.")
+    exige(
+        o.salEnTortilla, c.sarten.sal || (c.cuenco.batido && c.cuenco.sal),
+        "A la tortilla le falta sal: había que echarla en el cuenco con el huevo.", "La tortilla no tenía que llevar sal.",
+    )
     o.racionesServidas?.let {
         if (c.racionesServidas != it) add("Hay ${c.racionesServidas} raciones en la mesa y tenía que haber $it.")
     }
@@ -563,6 +600,8 @@ private fun Cocina.posicionDe(c: Cosa): PosicionObjeto = when (c) {
     Cosa.CUENCO -> cuenco.posicion
     Cosa.PLATO -> plato.posicion
     Cosa.PLATO2 -> plato2.posicion
+    Cosa.CUCHILLO -> cuchillo.posicion
+    Cosa.SAL -> sal.posicion
 }
 
 private fun Cocina.conPosicion(c: Cosa, p: PosicionObjeto): Cocina = when (c) {
@@ -572,6 +611,8 @@ private fun Cocina.conPosicion(c: Cosa, p: PosicionObjeto): Cocina = when (c) {
     Cosa.CUENCO -> copy(cuenco = cuenco.copy(posicion = p))
     Cosa.PLATO -> copy(plato = plato.copy(posicion = p))
     Cosa.PLATO2 -> copy(plato2 = plato2.copy(posicion = p))
+    Cosa.CUCHILLO -> copy(cuchillo = cuchillo.copy(posicion = p))
+    Cosa.SAL -> copy(sal = sal.copy(posicion = p))
 }
 
 private fun Cocina.plato(c: Cosa): Plato = if (c == Cosa.PLATO2) plato2 else plato
@@ -616,6 +657,8 @@ private fun cosaDesde(texto: String?): Cosa? = when (texto) {
     "cuenco" -> Cosa.CUENCO
     "plato" -> Cosa.PLATO
     "plato2" -> Cosa.PLATO2
+    "cuchillo" -> Cosa.CUCHILLO
+    "sal" -> Cosa.SAL
     else -> null
 }
 
@@ -636,14 +679,18 @@ private val AQUI_NO = mapOf(
     Cosa.ACEITE to "Aquí no hay aceite.",
     Cosa.CUENCO to "Aquí no está el cuenco.",
     Cosa.PLATO to "Aquí no hay platos.",
+    Cosa.CUCHILLO to "Aquí no está el cuchillo.",
+    Cosa.SAL to "Aquí no está el salero.",
 )
 private val NOMBRE = mapOf(
     Cosa.PATATAS to "las patatas", Cosa.HUEVOS to "los huevos", Cosa.ACEITE to "el aceite",
     Cosa.CUENCO to "el cuenco", Cosa.PLATO to "un plato", Cosa.PLATO2 to "un plato",
+    Cosa.CUCHILLO to "el cuchillo", Cosa.SAL to "el salero",
 )
 private val EN_LAS_MANOS = mapOf(
     Cosa.PATATAS to "las patatas", Cosa.HUEVOS to "los huevos", Cosa.ACEITE to "el aceite",
     Cosa.CUENCO to "el cuenco", Cosa.PLATO to "ningún plato", Cosa.PLATO2 to "ningún plato",
+    Cosa.CUCHILLO to "el cuchillo", Cosa.SAL to "el salero",
 )
 
 private fun desconocida(m: String) = ErrorSimulacion(TipoError.INSTRUCCION_DESCONOCIDA, m)

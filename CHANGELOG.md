@@ -3,6 +3,36 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Ivan + Claude Code — rama `feat/web-chat` (`web/`, `shared/`, `levels/`, `server/`)
+
+### Cambiado
+- **El juego de `web/` se maneja con un chat de texto**, como el prototipo, en vez del editor de bloques: cada orden
+  («ve a la despensa y coge las patatas») pasa por un intérprete local (`web/src/interprete/local.ts`, hecho a partir del
+  del prototipo con `web/public/acciones.json`) que la convierte en bloques de `shared/`; el simulador la ejecuta, se anima
+  y el programa se va acumulando. «Deshacer», «reinicia», «pista», «ayuda», bucles, «si…» y recetas guardadas («Guardar» o
+  «aprende X: …»). Si una orden falla, la cocina vuelve a como estaba antes. Las órdenes escritas mientras el cocinero se
+  mueve esperan su turno.
+- **Zona de alumnos y sala del profesorado con la estética sobria del prototipo** (`estilo.css` de JetBrains, sin
+  degradados ni Google Fonts); se quitan el color del avatar y los ajustes de pistas y animaciones.
+- **Logros, animaciones y velocidades del prototipo en el juego**: los 31 logros en carteles que salen de uno en uno,
+  gestos de cada acción (cortar, batir, verter, dar la vuelta…), 24 trucos, andar a 2,4 unidades/s, «espera N» dura N
+  segundos y la sartén se cocina poco a poco, vapor, medidor de cocción y charcos como en el prototipo.
+- **Botón «Menú principal»** arriba a la izquierda; los logros cuelgan debajo, lejos de la rata.
+- **Little JetMouse solo ayuda cuando fallas y la pulsas**: al fallar sale una «!» amarilla encima de su círculo; al
+  pulsarla (o escribir «pista») dice qué ha pasado y qué falta, también de los pasos ocultos.
+- **Pinche con tres misiones nuevas** (se borran las 7 anteriores, también las del vaso):
+  `pinche_1_patata` (cortar una patata paso a paso: despensa → coger → tabla → dejar → cuchillo → cortar → soltar el
+  cuchillo), `pinche_2_huevos` (coger el huevo de la nevera y batirlo; abrir, llevar y dejar quedan ocultos) y
+  `pinche_3_cocinar` (sal al bol, aceite a la sartén y cocinar la tortilla entera, con todos los pasos de la cocción
+  ocultos). Cada misión trae `subobjetivos` que la comanda va tachando y que la rata usa para aconsejar.
+- **Simulador (`shared/`)**: cuchillo (empieza en la tabla de cortar) y salero (en la despensa); cortar exige la patata
+  en la tabla y el cuchillo en la mano; batir, los huevos dejados junto al bol; la sal se echa en el bol y pasa a la
+  tortilla; objetivos nuevos `manosVacias` y `salEnTortilla`.
+- **Servidor**: datos de demo, tests y `requests.http` rehechos para las tres misiones de pinche (22 intentos, 15 fallos
+  y 8 pistas); el prompt del tutor conoce los objetivos nuevos.
+- `web/vite.config.ts`: Vite vuelve a empaquetar el simulador cuando se recompila `shared/` (antes se quedaba con el viejo
+  en su caché).
+
 ## 2026-11-29 · Eidur + Claude Code — rama `feat/web-rata` (`web/`)
 
 ### Cambiado

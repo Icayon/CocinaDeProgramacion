@@ -1,0 +1,53 @@
+{
+  "receta": {
+    "id": "pinche_2_huevos",
+    "titulo": "Batir los huevos",
+    "mundo": "tortilla",
+    "rango": "pinche",
+    "nivel": 2,
+    "concepto": "Secuencia",
+    "conceptos": ["secuencia"],
+    "chef": {
+      "explicacion": "Ahora la comanda solo dice qué conseguir, no cada paso. Coger el huevo de la nevera y batirlo en el bol parecen dos cosas, pero para el cocinero son muchas: ir, abrir, coger, llevar, dejar… Esas instrucciones las pones tú, en orden. Si te atascas, Little JetMouse te dirá qué falta.",
+      "analogia": "Objetivo = qué quiero · Programa = cómo se consigue",
+      "fin": "¡Huevos batidos! La comanda solo decía dos cosas y tú las has convertido en todas las instrucciones que hacían falta, en orden. Eso es programar: partir un objetivo en pasos que el ordenador entiende."
+    },
+    "subobjetivos": [
+      { "id": "nevera", "oculto": true, "texto": "Ir a la nevera",
+        "cuando": [{ "cocinero.lugar": "nevera" }, { "huevos.posicion": { "no": "nevera" } }],
+        "consejo": "Los huevos están en la nevera, y el cocinero no va solo: «ve a la nevera»." },
+      { "id": "abrir", "oculto": true, "texto": "Abrir la nevera",
+        "cuando": [{ "neveraAbierta": true }, { "huevos.posicion": { "no": "nevera" } }],
+        "consejo": "La nevera está cerrada: estando delante, «abre la nevera»." },
+      { "id": "coger", "texto": "Coger el huevo de la nevera", "ayuda": "ve a la nevera",
+        "cuando": { "huevos.posicion": { "no": "nevera" } },
+        "consejo": "Con la nevera abierta, «coge los huevos». Si llevas algo en las manos, suéltalo antes." },
+      { "id": "bol", "oculto": true, "texto": "Ir al bol",
+        "cuando": [{ "cocinero.lugar": "encimera", "huevos.posicion": "manos" }, { "huevos.posicion": "encimera" }, { "cuenco.batido": true }],
+        "consejo": "El bol está en la encimera: «ve a la encimera» con los huevos en la mano." },
+      { "id": "dejar", "oculto": true, "texto": "Dejar el huevo",
+        "cuando": [{ "huevos.posicion": "encimera" }, { "cuenco.batido": true }],
+        "consejo": "Con los huevos en la mano no se puede batir: «deja los huevos en la encimera», junto al bol." },
+      { "id": "batir", "texto": "Batir el huevo", "ayuda": "ve al bol de la encimera",
+        "cuando": { "cuenco.batido": true },
+        "consejo": "Con los huevos junto al bol: «bate los huevos en el cuenco». Y no te dejes la nevera abierta." }
+    ],
+    "mundoInicial": {
+      "patatas": { "posicion": "encimera", "cortadas": true }
+    },
+    "objetivo": { "huevosBatidos": true },
+    "instruccionesDisponibles": ["ir_a", "coger", "dejar", "batir", "abrir", "cerrar"]
+  },
+  "programaInicial": { "instrucciones": [] },
+  "solucion": {
+    "instrucciones": [
+      { "nombre": "ir_a", "lugar": "nevera" },
+      { "nombre": "abrir" },
+      { "nombre": "coger", "objeto": "huevos" },
+      { "nombre": "cerrar" },
+      { "nombre": "ir_a", "lugar": "encimera" },
+      { "nombre": "dejar", "lugar": "encimera" },
+      { "nombre": "batir" }
+    ]
+  }
+}
