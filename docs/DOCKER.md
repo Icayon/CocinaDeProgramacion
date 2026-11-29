@@ -1,65 +1,64 @@
-# Cooking Code con Docker
+# Cooking Code en Coolify
 
-Para montarlo en un servidor propio. Hacen falta **Docker** y **Docker Compose** (`docker compose version`).
+| Dirección | Qué es |
+|---|---|
+| `https://cookingcode.icayon.dev` | La web (contenedor `web`: nginx con la web compilada) |
+| `https://cookingcode.icayon.dev/api/` | La API (nginx la reenvía al contenedor `server`, Ktor en Java 21) |
 
-## Qué se levanta
+La base de datos es la de **Tiger Data** (cloud): no se despliega ningún Postgres.
 
-| Contenedor | Qué es | Puerto |
-|---|---|---|
-| `web` | nginx con la web compilada. Reenvía `/api/` al servidor, así que todo va en el mismo dominio | `WEB_PORT` (8080) hacia fuera |
-| `server` | API Ktor (Java 21) con el simulador y las recetas de `levels/` | 8081, **solo dentro** de Docker |
-| `db` (opcional) | Postgres + TimescaleDB propio, en vez de Tiger Data | solo dentro de Docker |
-
-Las claves **nunca** entran en las imágenes: el servidor las recibe del `.env` al arrancar (`.dockerignore` lo deja fuera).
-
-## Ponerlo en marcha
-
-```bash
-git clone https://github.com/Icayon/CocinaDeProgramacion.git
-cd CocinaDeProgramacion
-cp .env.example .env
-nano .env        # GEMINI_API_KEY, DATABASE_URL, JWT_SECRET y PUBLIC_URL
-docker compose up -d --build
+```
+Navegador ──HTTPS──▶ Traefik (Coolify) ──▶ web (nginx :80) ──/api/──▶ server (Ktor :8081) ──▶ Tiger Data
 ```
 
-- `PUBLIC_URL` es la dirección con la que se entra desde el navegador, por ejemplo `http://203.0.113.10:8080` o
-  `https://cocina.midominio.com`. Se graba en la web al compilar: si la cambias, vuelve a ejecutar
-  `docker compose up -d --build`.
-- `JWT_SECRET` en Linux: `openssl rand -base64 48`.
-- La primera vez tarda unos minutos (Gradle y npm descargan todo). Las siguientes usan la caché.
-- Al arrancar, el servidor crea las tablas (Flyway) y los usuarios de prueba.
+Solo `web` lleva dominio. `server` no se publica: solo lo ve nginx por la red interna del compose.
+Las claves **nunca** entran en las imágenes (`.dockerignore` deja fuera el `.env`): Coolify se las pasa al arrancar.
 
-## Comandos útiles
+## Crear el recurso en Coolify
 
-```bash
-docker compose ps                    # estado
-docker compose logs -f server        # registros del servidor
-git pull && docker compose up -d --build   # actualizar a la última versión
-docker compose down                  # parar (los datos de la base de datos se conservan)
-```
+1. **+ New → Resource → Docker Compose** (repositorio de GitHub `Icayon/CocinaDeProgramacion`, rama `main`).
+   - Build Pack: **Docker Compose**. Docker Compose Location: `/docker-compose.yml`.
+2. En el servicio **web**: Domains → `https://cookingcode.icayon.dev` (puerto 80; Coolify configura Traefik y el
+   certificado). El servicio **server** se deja **sin dominio**.
+3. **Environment Variables** (Coolify las saca del `docker-compose.yml`):
 
-## Base de datos propia (sin Tiger Data)
+   | Variable | Valor |
+   |---|---|
+   | `GEMINI_API_KEY` | Obligatoria |
+   | `DATABASE_URL` | Obligatoria: la de Tiger Data (`postgres://tsdbadmin:…@…:…/tsdb?sslmode=require`) |
+   | `JWT_SECRET` | Obligatoria, 32 caracteres o más (`openssl rand -base64 48`) |
+   | `PUBLIC_URL` | `https://cookingcode.icayon.dev` (por defecto) |
+   | `LOGIN_PRUEBA_ACTIVO`, `REGISTRO_ACTIVO`, `REGISTRO_PROFESOR_ACTIVO`, `VITE_MOSTRAR_USUARIOS_DEMO`, `DATOS_DEMO` | Opcionales (ver abajo) |
 
-1. En el `.env`: `DB_PASSWORD=una-contraseña-larga` y `DATABASE_URL=postgres://cocina:una-contraseña-larga@db:5432/cocina`.
-2. `docker compose --profile db up -d --build`
+   `PUBLIC_URL` y `VITE_MOSTRAR_USUARIOS_DEMO` se graban en la web al compilar: si las cambias, vuelve a desplegar.
+4. **Deploy**. La primera vez tarda unos minutos (Gradle y npm descargan todo) y Gradle usa hasta 2 GB de RAM.
+   Al arrancar, el servidor aplica las migraciones (Flyway) y crea los usuarios de prueba si faltan.
 
-Los datos quedan en el volumen `datos-db`. TimescaleDB ya viene activado en esa imagen.
+## Comprobar que funciona
 
-## HTTPS
-
-El contenedor `web` sirve HTTP. Para HTTPS, pon delante el proxy que ya uses (Caddy, Traefik, nginx con Certbot…)
-apuntando a `localhost:WEB_PORT`, y pon `PUBLIC_URL=https://tu-dominio`. Si ese proxy está en la misma máquina,
-puedes publicar la web solo en local: `WEB_PORT=127.0.0.1:8080`.
+- `https://cookingcode.icayon.dev` abre la intro.
+- `https://cookingcode.icayon.dev/api/recetas` responde **401** (pide iniciar sesión): la API está viva.
+- En los logs de `server` sale `Servidor en http://localhost:8081`.
 
 ## Demo abierta a cualquiera
 
-Los usuarios de prueba tienen contraseñas públicas. En un servidor abierto a internet, valora en el `.env`:
+Los usuarios de prueba tienen contraseñas públicas. Para una demo abierta a internet, valora
 `LOGIN_PRUEBA_ACTIVO=false`, `REGISTRO_PROFESOR_ACTIVO=false` y `VITE_MOSTRAR_USUARIOS_DEMO=false`
 (ver `docs/DECISIONES.md`, D14 y D15).
 
-## Límite de registros por IP
+## IP real y límite de registros
 
-Detrás de nginx todas las peticiones llegan desde el contenedor `web`. Por eso `docker-compose.yml` pone
-`CONFIAR_EN_PROXY=true`: el servidor cuenta los registros por la IP real que nginx escribe en `X-Real-IP` (nginx
-pisa la que pudiera mandar el navegador). Es seguro porque al servidor no se puede llegar sin pasar por nginx.
-Fuera de Docker se queda en `false`.
+Traefik pone la IP del visitante en `X-Real-IP`; nginx solo la acepta si viene de una red interna (`set_real_ip_from`)
+y se la pasa al servidor. `docker-compose.yml` pone `CONFIAR_EN_PROXY=true`, así que el límite de registros por IP
+cuenta por visitante y no por la IP de nginx. Fuera de Docker se queda en `false`.
+
+## Probarlo en local (sin Coolify)
+
+```bash
+cp .env.example .env    # rellena las claves; Compose lee ese .env para las variables ${...}
+PUBLIC_URL=http://localhost:8080 docker compose -f docker-compose.yml -f - up --build <<'EOF'
+services:
+  web:
+    ports: ["8080:80"]
+EOF
+```
