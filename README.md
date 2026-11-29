@@ -67,7 +67,7 @@ A spilled bottle of oil, a burnt omelette or a fridge left open are remembered f
 The golden rule: **the simulator decides, the AI only explains.**
 
 ```mermaid
-flowchart LR
+flowchart TB
     S["👩‍🎓 Student<br/>types an order"] --> I["Interpreter<br/>text → blocks"]
     I --> SimW["🧩 Simulator<br/>(Kotlin → JavaScript)"]
     SimW --> K["🍳 3D kitchen<br/>Three.js"]

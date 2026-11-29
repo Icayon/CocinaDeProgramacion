@@ -66,7 +66,7 @@ Una botella de aceite derramada, una tortilla quemada o la nevera abierta se rec
 La regla de oro: **el simulador decide, la IA solo explica.**
 
 ```mermaid
-flowchart LR
+flowchart TB
     S["👩‍🎓 Alumno<br/>escribe una orden"] --> I["Intérprete<br/>texto → bloques"]
     I --> SimW["🧩 Simulador<br/>(Kotlin → JavaScript)"]
     SimW --> K["🍳 Cocina 3D<br/>Three.js"]
