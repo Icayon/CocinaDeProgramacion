@@ -2,7 +2,7 @@
 #  Cooking Code: una sola Dockerfile con dos imágenes finales
 #    --target server  → API Ktor (Java 21)
 #    --target web     → la web compilada, servida por Node (serve)
-#  El proxy (Traefik) manda /api/ al servidor y el resto a la web.
+#  Web: https://cookingcode.icayon.dev · API: https://api.cookingcode.icayon.dev
 #  La usa docker-compose.yml (Coolify). Dominio: https://cookingcode.icayon.dev
 # ═════════════════════════════════════════════════════════════
 
@@ -25,11 +25,11 @@ COPY --from=kotlin /app/shared/build/dist/js/productionLibrary /app/shared/build
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
-# Dirección pública de la web (la del navegador). La API va en la misma, bajo /api/.
-ARG PUBLIC_URL=https://cookingcode.icayon.dev
+# Dirección pública de la API: la web la graba al compilar y llama a ${API_URL}/api/...
+ARG API_URL=https://api.cookingcode.icayon.dev
 # true: botones rápidos de los usuarios de prueba en el login.
 ARG MOSTRAR_USUARIOS_DEMO=true
-ENV VITE_API_URL=${PUBLIC_URL} \
+ENV VITE_API_URL=${API_URL} \
     VITE_MOSTRAR_USUARIOS_DEMO=${MOSTRAR_USUARIOS_DEMO}
 RUN npm run build
 
