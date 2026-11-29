@@ -261,6 +261,37 @@ class RegistroRoutesTest {
     }
 
     @Test
+    fun detrasDelProxyElLimiteVaPorLaIpDeXRealIp() {
+        val entorno = Entorno(ConfigRegistro(limitePorIp = 1, confiarEnProxy = true))
+        conServidor(entorno) {
+            suspend fun desde(ip: String, usuario: String) = client.post("/api/auth/registro") {
+                header("X-Real-IP", ip)
+                contentType(ContentType.Application.Json)
+                setBody("""{"usuario":"$usuario","nombre":"Persona","contrasena":"una-contrasena-larga","rol":"alumno"}""")
+            }
+            assertEquals(HttpStatusCode.Created, desde("203.0.113.1", "primera").status)
+            // Otra persona (otra IP real) no se queda sin hueco aunque todo llegue desde nginx.
+            assertEquals(HttpStatusCode.Created, desde("203.0.113.2", "segunda").status)
+            assertEquals(HttpStatusCode.TooManyRequests, desde("203.0.113.1", "tercera").status)
+        }
+    }
+
+    @Test
+    fun sinConfiarEnElProxyLaCabeceraXRealIpNoCuenta() {
+        val entorno = Entorno(ConfigRegistro(limitePorIp = 1))
+        conServidor(entorno) {
+            suspend fun desde(ip: String, usuario: String) = client.post("/api/auth/registro") {
+                header("X-Real-IP", ip)
+                contentType(ContentType.Application.Json)
+                setBody("""{"usuario":"$usuario","nombre":"Persona","contrasena":"una-contrasena-larga","rol":"alumno"}""")
+            }
+            assertEquals(HttpStatusCode.Created, desde("203.0.113.1", "primera").status)
+            // Cambiar la cabecera no sirve para saltarse el límite.
+            assertEquals(HttpStatusCode.TooManyRequests, desde("203.0.113.2", "segunda").status)
+        }
+    }
+
+    @Test
     fun siLaBaseDeDatosFallaDevuelve503() {
         val rota = object : cocina.server.usuarios.RepositorioUsuarios by RepositorioUsuariosEnMemoria() {
             override fun buscarPorNombreUsuario(nombreUsuario: String) = error("sin conexión")

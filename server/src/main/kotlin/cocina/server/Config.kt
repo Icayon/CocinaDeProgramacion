@@ -114,6 +114,7 @@ class Config(
                 activo = booleano("REGISTRO_ACTIVO", porDefecto = true),
                 profesorActivo = booleano("REGISTRO_PROFESOR_ACTIVO", porDefecto = true),
                 limitePorIp = limitePorIp,
+                confiarEnProxy = booleano("CONFIAR_EN_PROXY", porDefecto = false),
             )
 
             return Config(
