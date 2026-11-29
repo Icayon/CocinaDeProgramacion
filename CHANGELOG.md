@@ -3,6 +3,12 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `feat/web-login` (`web/`)
+
+### Cambiado
+- **Login de `web/` con el diseño pulido**: plano, sin sombras ni degradados, marca «Auth0» con el 0 en azul, pie abajo y fundido de entrada y salida (respeta «reducir movimiento»); el botón de estudiante queda enfocado (basta Intro). Sigue conectado al servidor: Entrar y Registrarse contra `POST /api/auth/login` y `/api/auth/registro`, con los mismos avisos de error.
+- **Login en castellano, catalán e inglés**: botones de idioma en la tarjeta; toma el idioma de `cocina.ajustes` (el mismo que la zona de alumnos) o el del navegador, y guarda el elegido para que la zona de alumnos lo respete.
+
 ## 2026-11-29 · Ivan + Claude Code — rama `feat/web-chat` (`web/`, `shared/`, `levels/`, `server/`)
 
 ### Añadido
