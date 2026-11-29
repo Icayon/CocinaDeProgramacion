@@ -22,6 +22,9 @@ import cocina.server.routes.DependenciasAuth
 import cocina.server.routes.DependenciasMisiones
 import cocina.server.routes.DependenciasProfesor
 import cocina.server.routes.DependenciasTutor
+import cocina.server.alumno.GeneradorRepasos
+import cocina.server.routes.DependenciasAlumno
+import cocina.server.routes.rutasDeAlumno
 import cocina.server.routes.rutasDeAuth
 import cocina.server.routes.rutasDeIntentos
 import cocina.server.routes.rutasDePistas
@@ -119,6 +122,8 @@ fun main() {
             profesor,
             misiones,
             comprobarBaseDeDatos = baseDeDatos::comprobar,
+            // Repaso del alumno («revisa mis tareas»): Gemini con 15 s como mucho; si no, calculado con los datos.
+            alumno = DependenciasAlumno(profesor.repositorio, profesor.usuarios, GeneradorRepasos(gemini, tiempoMaximo = 15.seconds)),
         )
     }
     Runtime.getRuntime().addShutdownHook(
@@ -206,6 +211,8 @@ fun Application.modulo(
     profesor: DependenciasProfesor,
     misiones: DependenciasMisiones,
     comprobarBaseDeDatos: () -> Unit,
+    // Repaso que pide el alumno; por defecto, sin IA (los tests que no lo usan no tienen que pasarlo).
+    alumno: DependenciasAlumno = DependenciasAlumno(profesor.repositorio, profesor.usuarios, GeneradorRepasos(null)),
 ) {
     configurarSerializacion()
     configurarCors(clientUrl)
@@ -232,5 +239,6 @@ fun Application.modulo(
         rutasDeIntentos(buscador, intentos)
         rutasDePistas(buscador, intentos, tutor)
         rutasDeProfesor(buscador, profesor, misiones)
+        rutasDeAlumno(buscador, alumno)
     }
 }

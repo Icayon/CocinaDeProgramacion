@@ -48,6 +48,14 @@ patrón, «Ana falla al cortar la patata: siempre coge el cuchillo antes de deja
 (0–2), `fortalezas` = **lo que hace bien** (0–3) y `recomendaciones` = **una** recomendación. La ficha del alumno
 todavía los enseña con los títulos antiguos («Resumen», «Dificultades», «Fortalezas»…): falta cambiarlos.
 
+**4. Zona del alumno: «Revisar mis tareas» (sustituye «Cosas a mejorar · Datos de ejemplo»).** Un botón que llama a
+`POST /api/alumno/repaso` (sin cuerpo, con el token del alumno) y enseña `resumen` («Cómo vas»), `loQueHacesBien`,
+`loQueTeCuesta` y `consejo`. Tarda unos segundos (estado de carga). Errores con `{error}` en español para enseñarlo tal
+cual: `409` si aún no ha jugado, `429` si lo pide otra vez antes de 30 s. Después, un botón «Descargar en PDF» que hace
+`GET /api/alumno/repaso/pdf` con el token y descarga el archivo (`Repaso_Ana_2026-11-29.pdf`); el código está en
+[`API.md`](API.md#get-apialumnorepasopdf--descargar-mi-último-repaso-en-pdf--solo-alumnos). `404` si aún no ha pedido
+el repaso. El repaso no se guarda: al recargar la página hay que pedirlo otra vez.
+
 Esta guía describe **todo el frontend que existe hoy** (el prototipo `prototipos/cocina-palabras/`), lo que ya
 hace el backend y **dónde va exactamente cada pieza** cuando se unan. Está escrita para que una persona o una IA
 pueda tocar una parte sin leer todo el código. Si algo del prototipo no aparece en la §11 (lista completa), es un

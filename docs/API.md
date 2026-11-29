@@ -350,6 +350,45 @@ if (r.status === 409) { /* todavía no hay fallos: no hay nada que explicar */ }
 const { pista, nivel } = await r.json();
 ```
 
+## Repaso del alumno («Revisar mis tareas»)
+
+El alumno pide que Gemini revise **todas sus misiones**: qué hace bien, qué le cuesta y un consejo. Le habla de tú y
+**nunca le da la solución** (cada texto pasa el mismo filtro que las pistas; si Gemini da la solución, tarda más de 15 s
+o responde mal, el repaso se calcula solo con los datos). Gemini recibe sus datos agregados y las órdenes que dio hasta
+cada fallo; ni su nombre ni las notas del profesor. **No se guarda en la base de datos**: el servidor recuerda solo el
+último de cada alumno, en memoria, para el PDF (al reiniciar el servidor hay que pedirlo otra vez).
+
+### `POST /api/alumno/repaso` — revisar mis tareas 🔒 (solo alumnos)
+
+Sin cuerpo. Respuesta `200`:
+```json
+{
+  "origen": "gemini",
+  "resumen": "Has resuelto «Cortar una patata», pero te atascaste antes.",
+  "loQueHacesBien": ["Vas a la despensa y coges la patata sin problemas."],
+  "loQueTeCuesta": ["En «Cortar una patata» intentas cortar con la patata todavía en la mano."],
+  "consejo": "¿Qué tiene que pasar con la patata antes de poder cortarla?",
+  "creadoEn": "2026-11-29T03:10:00Z"
+}
+```
+`origen`: `gemini` o `datos` (sin IA). Listas de 0 a 3 frases; `consejo`, una. Errores: `409` si aún no ha jugado
+ninguna misión, `429` si pide otro antes de 30 s (cada repaso llama a Gemini), `403` para profesores. Tarda unos segundos.
+
+### `GET /api/alumno/repaso/pdf` — descargar mi último repaso en PDF 🔒 (solo alumnos)
+
+Devuelve `application/pdf` con `Content-Disposition: attachment; filename=Repaso_<Nombre>_<AAAA-MM-DD>.pdf` (nombre sin
+tildes). Hoja A4: «Repaso de tus misiones», nombre y fecha, «Cómo vas», «Lo que haces bien», «Lo que te cuesta» y «Un
+consejo». `404` si todavía no ha pedido ningún repaso (o se reinició el servidor). Como lleva el token, desde la web se
+descarga con `fetch` y un enlace temporal:
+
+```ts
+const r = await fetch(`${API_URL}/api/alumno/repaso/pdf`, { headers: { Authorization: `Bearer ${token}` } });
+const nombre = /filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'Repaso.pdf';
+const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await r.blob()), download: nombre });
+a.click();
+URL.revokeObjectURL(a.href);
+```
+
 ## Panel del profesor
 
 Todas las rutas de `/api/profesor/…` son **solo para el rol profesor**: devuelven **401** sin token
