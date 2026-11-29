@@ -38,11 +38,11 @@ Seis niveles, uno por concepto, siguiendo la receta (`niveles.json`):
 
 | Nivel | Concepto | Parte de la receta | Reto |
 |---|---|---|---|
-| 1 | Secuencia | cortar patatas, batir huevos y cerrar la nevera | dar las órdenes en orden |
-| 2 | Programa | encender el fuego y echar aceite | 3 órdenes en un solo mensaje |
-| 3 | Variables | apuntar «pizcas = 2» y echar la sal | crear una variable y usarla: «echa pizcas de sal en la sartén» |
-| 4 | Bucles | freír las patatas | «remueve las patatas 3 veces» o «espera hasta que estén doradas» |
-| 5 | Condiciones | añadir el huevo y darle la vuelta | «si la tortilla está cuajada, dale la vuelta a la tortilla» |
+| 1 | Secuencia | tres partes: patatas (te dice qué hacer), huevos (solo dónde ir) y cocción: fuego y aceite (solo el objetivo) | dar las órdenes en orden, paso a paso: dejar la patata en la encimera, coger el cuchillo, cortar, soltar el cuchillo… |
+| 2 | Programa | llevar la sal al fogón | 3 órdenes en un solo mensaje |
+| 3 | Variables | apuntar «pizcas = 2» y echar la sal en la sartén | crear una variable y usarla: «echa pizcas de sal en la sartén» |
+| 4 | Bucles | freír las patatas | con la espátula en la mano, «remueve las patatas 3 veces» o «espera hasta que estén doradas» |
+| 5 | Condiciones | añadir el huevo y darle la vuelta | con la espátula en la mano, «si la tortilla está cuajada, dale la vuelta a la tortilla» |
 | 6 | Funciones | apagar el fuego y servir una ración a Ana y otra a Luis | pulsar «Guardar» en la orden de Ana y reutilizarla para Luis |
 
 Un chef rata, **Little JetMouse** (gorro con los colores de JetBrains y «JB_» en la cinta), explica

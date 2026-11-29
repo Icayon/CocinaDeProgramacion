@@ -3,6 +3,17 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `feat/pasos-minimos-y-partes` (prototipo)
+
+### Cambiado
+- **Nivel 1 en tres partes con ayuda decreciente**: patatas (la franja del chat dice qué hacer), huevos (solo dónde ir) y cocción (solo el objetivo: fuego encendido y aceite en la sartén, que antes eran del nivel 2). El nivel 2 pasa a ser llevar la sal al fogón en una sola orden y el nivel 3 solo la echa. La rata sigue dando las órdenes completas si se le pide.
+- **El círculo de la rata ya no se mueve** al salir el bocadillo.
+- **Pasos mínimos con utensilios**: cuchillo y batidor en la encimera, espátula en el fogón. Cortar exige las patatas en la encimera y el cuchillo en la mano; batir, huevos y cuenco en la encimera y el batidor en la mano; remover y dar la vuelta, la espátula (dar la vuelta ya no usa un plato). Solo hay una mano, así que hay que soltar cada cosa antes de coger otra.
+- **Más formas de decir cada orden**: «ves/vas a…», «coje», «levanta», «suelta», «posa», «trocea», «parte», «mezcla», «revuelve», «tira … en la sartén», y sitios como «reserva», «almacén», «bancada» o «vitro». Soltar sin decir dónde sigue dejándolo en el suelo.
+- **«deja X» solo deja X**: antes soltaba lo que llevara en la mano aunque fuera otra cosa.
+- Estos cambios son del **prototipo**; `web/` tiene sus propias copias (`web/public/*.json`, `web/src/paginas/juego.ts`) y no los recibe solo.
+- `docs/FRONTEND.md`: `web/` ya existe (PR #14) con su propia copia del juego; diferencias 12 (utensilios) y 13 (reparto de los niveles 1 y 2) con `shared/` y `levels/`.
+
 ## 2026-11-29 · Antigravity (Gemini) — PR 3 de `web/`: sala del profesorado (`profesor.html`) y repetición 3D de intentos
 
 ### Añadido / Cambiado

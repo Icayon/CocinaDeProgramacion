@@ -7,17 +7,20 @@
       "tortilla": ["tortilla"],
       "aceite": ["aceite", "botella"],
       "patatas": ["patata"],
-      "cuenco": ["cuenco", "bol$", "batid"],
+      "cuenco": ["cuenco", "bol$", "batido$", "batidos$"],
       "huevos": ["huevo"],
       "plato": ["plato"],
-      "sal": ["sal$", "salero"]
+      "sal": ["sal$", "salero"],
+      "cuchillo": ["cuchillo", "navaja", "cuchilla"],
+      "batidor": ["batidor", "varilla", "barilla"],
+      "espatula": ["espatula", "paleta", "rasqueta"]
     },
     "lugares": {
-      "nevera": ["nevera", "frigo", "refri", "heladera"],
-      "despensa": ["despensa", "alacena", "cesta"],
-      "encimera": ["encimera", "tabla", "cuenco", "bol$", "mostrador"],
-      "fogon": ["fogon", "cocina$", "sarten", "fuego", "hornilla", "estufa"],
-      "armario": ["armario", "fregadero", "plato", "escurridor", "pila$"],
+      "nevera": ["nevera", "frigo", "refri", "heladera", "congelador"],
+      "despensa": ["despensa", "alacena", "cesta", "reserva", "almacen", "estanteria", "balda"],
+      "encimera": ["encimera", "tabla", "cuenco", "bol$", "mostrador", "banco", "bancada", "mesada", "tablero"],
+      "fogon": ["fogon", "cocina$", "sarten", "fuego", "hornilla", "estufa", "vitro", "placa", "quemador"],
+      "armario": ["armario", "fregadero", "plato", "escurridor", "pila$", "lavaplatos", "pica$"],
       "mesa": ["mesa", "comedor"]
     },
     "direcciones": {
@@ -234,7 +237,7 @@
     },
     {
       "nombre": "dar_la_vuelta",
-      "descripcion": "Da la vuelta a la tortilla con la ayuda de un plato. Hay que nombrar la tortilla: «dale la vuelta» a secas hace que el cocinero se gire él.",
+      "descripcion": "Da la vuelta a la tortilla. Hay que estar en el fogón con la espátula en la mano y la tortilla cuajada por abajo.",
       "parametros": { "type": "object", "properties": {} },
       "ejemplos": ["dale la vuelta a la tortilla"],
       "local_patrones": [
@@ -262,9 +265,9 @@
     {
       "nombre": "coger",
       "descripcion": "Coge un objeto que esté donde está el cocinero. Necesita las manos libres. Sin objeto («cógelo») coge lo único que haya allí.",
-      "parametros": { "type": "object", "properties": { "objeto": { "type": "string", "enum": ["patatas", "huevos", "aceite", "cuenco", "plato"] } } },
-      "ejemplos": ["coge las patatas"],
-      "local_patrones": [ { "todas": [["cog", "agarr", "tom", "sac", "pill", "recog"]] } ]
+      "parametros": { "type": "object", "properties": { "objeto": { "type": "string", "enum": ["patatas", "huevos", "aceite", "cuenco", "plato", "sal", "cuchillo", "batidor", "espatula"] } } },
+      "ejemplos": ["coge las patatas", "coge el cuchillo", "agarra el batidor", "toma la espátula"],
+      "local_patrones": [ { "todas": [["cog", "coj", "agarr", "tom", "sac", "pill", "recog", "levant", "sujet", "atrap", "hazte con"]] } ]
     },
     {
       "nombre": "echar",
@@ -276,23 +279,23 @@
       } },
       "ejemplos": ["echa el aceite en la sartén", "echa pizcas de sal en la sartén", "echa las patatas en la sartén", "echa los huevos en la sartén"],
       "local_patrones": [
-        { "todas": [["ech", "viert", "verter", "anad", "agreg", "vacia"]] },
-        { "todas": [["pon", "mete"]], "lugar": "fogon", "sin_objeto": "plato" }
+        { "todas": [["ech", "viert", "verter", "anad", "agreg", "vacia", "tir", "derram"]] },
+        { "todas": [["pon", "mete"]], "lugar": "fogon", "sin_objeto": ["plato", "cuchillo", "batidor", "espatula"] }
       ]
     },
     {
       "nombre": "cortar",
-      "descripcion": "Pela y corta las patatas en la tabla de la encimera.",
+      "descripcion": "Corta las patatas. Hay que estar en la encimera, con las patatas en la encimera (no en la mano) y el cuchillo en la mano.",
       "parametros": { "type": "object", "properties": {} },
       "ejemplos": ["córtalas"],
-      "local_patrones": [ { "todas": [["cort", "pel", "trocea", "pic"]] } ]
+      "local_patrones": [ { "todas": [["cort", "pel", "trocea", "pic", "rebana", "trinch", "part", "lamin", "filete"]] } ]
     },
     {
       "nombre": "batir",
-      "descripcion": "Casca y bate los huevos. Hay que decir «en el cuenco» (lugar encimera); si no, los casca sobre la encimera y se pierden.",
+      "descripcion": "Bate los huevos en el cuenco. Hay que estar en la encimera, con los huevos y el cuenco en la encimera y el batidor en la mano. Sin «en el cuenco» los casca sobre la encimera.",
       "parametros": { "type": "object", "properties": { "lugar": { "type": "string", "enum": ["encimera"] } } },
       "ejemplos": ["bate los huevos en el cuenco"],
-      "local_patrones": [ { "todas": [["bat"]] } ]
+      "local_patrones": [ { "todas": [["bat", "mezcl"]], "sin_objeto": ["batidor"] } ]
     },
     {
       "nombre": "encender_fuego",
@@ -310,17 +313,17 @@
     },
     {
       "nombre": "remover",
-      "descripcion": "Remueve lo que hay en la sartén para que se haga antes. Hay que decir qué («remueve las patatas»); si no, remueve el aire.",
+      "descripcion": "Remueve lo que hay en la sartén. Hay que estar en el fogón con la espátula en la mano.",
       "parametros": { "type": "object", "properties": { "objeto": { "type": "string" }, "lugar": { "type": "string" } } },
       "ejemplos": ["remueve las patatas"],
-      "local_patrones": [ { "todas": [["remuev", "remov", "agit", "mene"]] } ]
+      "local_patrones": [ { "todas": [["remuev", "remov", "agit", "mene", "revuelv", "remen"]] } ]
     },
     {
       "nombre": "dejar",
       "descripcion": "Deja lo que lleva en las manos en el sitio que se diga («en la mesa», «en la encimera»), si está allí. Sin decir dónde lo deja en el suelo; un plato con su ración en el suelo es un desastre.",
-      "parametros": { "type": "object", "properties": { "lugar": { "type": "string", "enum": ["nevera", "despensa", "encimera", "fogon", "armario", "mesa"] } } },
-      "ejemplos": ["deja el aceite en el fogón", "deja el plato en la mesa"],
-      "local_patrones": [ { "todas": [["dej", "suelt", "pon", "coloc"]] } ]
+      "parametros": { "type": "object", "properties": { "objeto": { "type": "string", "enum": ["patatas", "huevos", "aceite", "cuenco", "plato", "sal", "cuchillo", "batidor", "espatula"], "description": "Lo que se deja. Si se dice y no es lo que lleva en la mano, no deja nada." }, "lugar": { "type": "string", "enum": ["nevera", "despensa", "encimera", "fogon", "armario", "mesa"] } } },
+      "ejemplos": ["deja el aceite en el fogón", "suelta el cuchillo en la encimera", "pon el plato en la mesa"],
+      "local_patrones": [ { "todas": [["dej", "suelt", "pon", "coloc", "pos", "deposit", "larga$", "libera"]] } ]
     },
     {
       "nombre": "bailar",
@@ -362,7 +365,7 @@
       "descripcion": "Camina hasta un lugar de la cocina.",
       "parametros": { "type": "object", "properties": { "lugar": { "type": "string", "enum": ["nevera", "despensa", "encimera", "fogon", "armario", "mesa"] }, "correr": { "type": "boolean" } }, "required": ["lugar"] },
       "ejemplos": ["ve a la nevera", "corre a la mesa"],
-      "local_patrones": [ { "todas": [["ve$", "ir$", "vete", "camina", "anda", "acercate", "dirigete", "corr", "vuelve", "regresa", "avanza"]], "necesita": ["lugar"] } ]
+      "local_patrones": [ { "todas": [["ve$", "ves$", "vas$", "vamos$", "vaya$", "ir$", "vete", "andate", "camina", "anda", "acercate", "acude", "dirig", "muevete", "pasate", "llegate", "corr", "vuelve", "regresa", "avanza"]], "necesita": ["lugar"] } ]
     },
     {
       "nombre": "volver",
