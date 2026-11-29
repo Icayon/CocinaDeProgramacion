@@ -3,7 +3,7 @@
 #    --target server  → API Ktor (Java 21)
 #    --target web     → la web compilada, servida por nginx, que además
 #                       reenvía /api/ al servidor (mismo dominio: sin CORS)
-#  Lo normal es no usarla a mano: docker compose up -d --build
+#  La usa docker-compose.yml (Coolify). Dominio: https://cookingcode.icayon.dev
 # ═════════════════════════════════════════════════════════════
 
 # ── 1. Kotlin: simulador (JVM + JavaScript) y servidor ─────────────────
@@ -26,7 +26,7 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
 # Dirección pública de la web (la del navegador). La API va en la misma, bajo /api/.
-ARG PUBLIC_URL=http://localhost:8080
+ARG PUBLIC_URL=https://cookingcode.icayon.dev
 # true: botones rápidos de los usuarios de prueba en el login.
 ARG MOSTRAR_USUARIOS_DEMO=true
 ENV VITE_API_URL=${PUBLIC_URL} \
