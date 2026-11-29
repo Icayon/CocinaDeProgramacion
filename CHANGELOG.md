@@ -3,6 +3,12 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `feat/web-camara-suelo` (`web/`)
+
+### Cambiado
+- **Juego: cámara más alejada y más suelo** para que el chat quepa sin tapar la cocina. La vista llega a 10,4 unidades de alto (antes 8,4) y 17,6 de ancho, con el borde de arriba en el mismo sitio: lo que se gana es suelo por abajo. La cámara conserva su inclinación y el suelo pasa de 22 a 42 de fondo (mismas baldosas). Probado a 1366×768 y 1920×1080.
+- **Decoración en el suelo de abajo**: una planta, un saco de patatas, un taburete y una caja de cebollas en la esquina inferior izquierda (a la derecha va el chat). Pequeños, de colores apagados y sin sombras, lejos de donde camina el cocinero: solo adorno, no se pueden usar ni tapan la cocina.
+
 ## 2026-11-29 · Eidur + Claude Code — rama `feat/web-alumno-sin-prueba` (`web/`)
 
 ### Cambiado
