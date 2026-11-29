@@ -16,6 +16,13 @@ Formato: fecha · autor · qué cambió y por qué.
 ## 2026-11-29 · Ivan + Claude Code — rama `feat/web-chat` (`web/`, `shared/`, `levels/`, `server/`)
 
 ### Añadido
+- **Repaso del alumno («Revisar mis tareas», solo servidor)**: `POST /api/alumno/repaso` — Gemini revisa todas las
+  misiones del alumno y le dice, de tú, lo que hace bien, lo que le cuesta y un consejo, **sin darle la solución** (mismo
+  filtro que las pistas; si no cumple, se calcula con los datos). Recibe sus datos agregados y las órdenes hasta cada
+  fallo, sin su nombre ni las notas del profesor. Un repaso cada 30 s por alumno. `GET /api/alumno/repaso/pdf`
+  descarga el último en PDF (`Repaso_<Nombre>_<AAAA-MM-DD>.pdf`), generado en el servidor sin librerías
+  (`PdfSencillo`); CORS expone `Content-Disposition` para que la web lea el nombre. No se guarda en la base de datos.
+  Va a sustituir «Cosas a mejorar · Datos de ejemplo» de la zona del alumno (la interfaz la hace el equipo web).
 - **Misiones personales (servidor)**: el profesor crea misiones solo para un alumno con Gemini, a partir de sus
   datos («un ejercicio sobre lo que falla») o describiéndolas con sus palabras; las retoca pidiéndole cambios a la
   IA y las publica. La IA solo escribe un borrador sencillo (`BorradorMision`: textos del chef, cómo empieza la

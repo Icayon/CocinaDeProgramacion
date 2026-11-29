@@ -1,5 +1,6 @@
 package cocina.server
 
+import cocina.server.routes.DependenciasAlumno
 import cocina.server.auth.Contrasenas
 import cocina.server.auth.LimiteDeIntentos
 import cocina.server.auth.TokensLocales
@@ -128,7 +129,13 @@ fun Application.moduloDePrueba(
     profesor: DependenciasProfesor = profesorDePrueba(auth.usuarios, intentos, tutor.repositorio),
     misiones: DependenciasMisiones = misionesDePrueba(recetas = recetas),
     comprobarBaseDeDatos: () -> Unit = {},
-) = modulo("http://localhost:5173", auth, recetas, intentos, tutor, profesor, misiones, comprobarBaseDeDatos)
+    /** Repaso del alumno; null: el de por defecto, sin IA. */
+    alumno: DependenciasAlumno? = null,
+) = if (alumno == null) {
+    modulo("http://localhost:5173", auth, recetas, intentos, tutor, profesor, misiones, comprobarBaseDeDatos)
+} else {
+    modulo("http://localhost:5173", auth, recetas, intentos, tutor, profesor, misiones, comprobarBaseDeDatos, alumno)
+}
 
 /** Gemini de mentira: devuelve lo que se le diga y guarda los prompts que recibe. */
 class GeminiFalso(

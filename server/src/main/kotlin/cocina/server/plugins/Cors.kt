@@ -15,6 +15,8 @@ fun Application.configurarCors(clientUrl: String) {
         allowHost(host, schemes = listOf(uri.scheme ?: "http"))
         allowHeader(HttpHeaders.ContentType)
         allowHeader(HttpHeaders.Authorization) // la web manda el token: "Authorization: Bearer …"
+        // para que la web lea el nombre del archivo al descargar un PDF (p. ej. el repaso del alumno)
+        exposeHeader(HttpHeaders.ContentDisposition)
         allowMethod(HttpMethod.Get)
         allowMethod(HttpMethod.Post)
         allowMethod(HttpMethod.Put)
