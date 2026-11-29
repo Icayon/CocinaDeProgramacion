@@ -211,6 +211,9 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 .log .bot{color:var(--ink)}
 .log .warn{color:var(--yolk)}
 .cmd{display:flex;gap:8px}
+/* franja de la parte del nivel: qué hacer → dónde ir → solo el objetivo */
+.guia{font-size:12.5px;line-height:1.45;color:var(--ink);border:1px solid var(--glass-line);border-radius:8px;padding:6px 10px;background:rgba(255,255,255,.05)}
+.guia b{color:var(--yolk);font-weight:600;letter-spacing:.04em}
 .cmd input{flex:1;min-width:0;font:inherit;font-size:16px;background:rgba(8,11,22,.6);color:var(--ink);border:1px solid var(--glass-line);border-radius:8px;padding:9px 12px}
 .cmd input::placeholder{color:#6d769a}
 .cmd button{font-family:var(--f-mono);font-weight:600;font-size:13px;background:var(--yolk);color:#2b1f00;border:0;border-radius:8px;padding:0 16px;cursor:pointer}
@@ -227,7 +230,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
   position:fixed;z-index:25;
   top:calc(env(safe-area-inset-top,0px) + 8px);
   right:max(16px, env(safe-area-inset-right,0px));
-  display:flex;align-items:center;gap:10px;pointer-events:none;
+  pointer-events:none;   /* el bocadillo va aparte (absoluto): el círculo nunca se mueve */
 }
 .raton > *{pointer-events:auto}
 .raton-circulo{background:none;border:0;padding:0;cursor:pointer;border-radius:50%;filter:drop-shadow(0 4px 8px #0006)}
@@ -243,14 +246,14 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 @keyframes talk{0%{transform:scaleY(1)}100%{transform:scaleY(.3)}}
 @keyframes stir{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
 .raton-bocadillo{
-  position:relative;max-width:290px;margin-top:22px;
+  position:absolute;right:calc(100% + 10px);top:26px;width:max-content;max-width:290px;
   background:var(--glass);border:1px solid var(--glass-line);border-radius:12px;
   backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);
   box-shadow:0 8px 20px #0006;
   padding:9px 12px;display:flex;flex-direction:column;gap:8px;
   font-size:12.5px;line-height:1.45;color:var(--ink);
 }
-.raton-bocadillo::after{content:"";position:absolute;right:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-right:0;border-left-color:var(--glass-line)}
+.raton-bocadillo::after{content:"";position:absolute;right:-7px;top:22px;border:7px solid transparent;border-right:0;border-left-color:var(--glass-line)}
 .raton-bocadillo p{margin:0}
 .raton-botones{display:flex;gap:6px;flex-wrap:wrap}
 .raton-botones button{font:inherit;font-size:12px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--glass-line);border-radius:8px;padding:4px 10px;cursor:pointer}
@@ -326,6 +329,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
       <div class="pane-title">Conversación</div>
       <div class="log" id="log" aria-live="polite"></div>
       <div class="recipes" id="recipes" hidden><span class="recipes-label">Mis recetas</span></div>
+      <div class="guia" id="guia" aria-live="polite" hidden><b id="guia-parte"></b> <span id="guia-texto"></span></div>
       <form class="cmd" id="cmd" autocomplete="off">
         <input id="cmd-input" type="text" placeholder="p. ej. «ve a la despensa y coge las patatas»" aria-label="Orden para el cocinero" spellcheck="false">
         <button type="button" class="undo" id="undo" disabled title="No hay nada que deshacer">↶ Deshacer</button>
@@ -684,6 +688,19 @@ function makePlatoMesh(){
 const labelPlato = it => it.state === 'tortilla' ? 'el plato con la ración' : 'un plato';
 ['plato', 'plato2'].forEach(id => { const [g, tort] = makePlatoMesh(); makeItem(id, g, 0, labelPlato); I[id].tort = tort; });
 
+// Utensilios: para cortar, batir, remover o dar la vuelta hay que cogerlos antes (y soltarlos después).
+const metalMat = std({color:'#c9ced8', metalness:.6, roughness:.3}), mangoMat = std({color:'#3a2a1e', roughness:.7});
+const cuchilloMesh = new THREE.Group();
+{ const hoja = box(0.3, 0.012, 0.06, metalMat); hoja.position.set(0.1, 0.01, 0); const mango = box(0.14, 0.035, 0.045, mangoMat); mango.position.set(-0.12, 0.018, 0); cuchilloMesh.add(hoja, mango); }
+makeItem('cuchillo', cuchilloMesh, -0.62, () => 'el cuchillo');
+const batidorMesh = new THREE.Group();
+{ const mango = cyl(0.02, 0.02, 0.16, mangoMat); mango.rotation.z = Math.PI/2; mango.position.set(-0.12, 0.03, 0); batidorMesh.add(mango);
+  for(let i = 0; i < 3; i++){ const aro = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.006, 6, 18), metalMat); aro.scale.set(1.6, 1, 1); aro.rotation.x = Math.PI/2 + (i - 1) * 0.5; aro.position.set(0.04, 0.03, 0); batidorMesh.add(aro); } }
+makeItem('batidor', batidorMesh, 0.72, () => 'el batidor');
+const espatulaMesh = new THREE.Group();
+{ const mango = box(0.2, 0.025, 0.035, mangoMat); mango.position.set(-0.13, 0.015, 0); const pala = box(0.14, 0.01, 0.1, std({color:'#2b2f3a', roughness:.5})); pala.position.set(0.05, 0.008, 0); espatulaMesh.add(mango, pala); }
+makeItem('espatula', espatulaMesh, -0.55, () => 'la espátula');
+
 /* ---------- Personaje ---------- */
 const hero = new THREE.Group(); hero.rotation.order = 'YXZ'; scene.add(hero);   // primero el rumbo, luego las inclinaciones
 const skin = std({color:'#f0c39c'}), shirt = std({color:'#74e6c9'}), pants = std({color:'#33407a'}), dark = std({color:'#141a2e'}), apronMat = std({color:'#fffcf3'});
@@ -773,6 +790,10 @@ function renderSteps(){
   };
   L.pasos.forEach((p, i) => add(p.id, `${i+1}. ${p.t}`, p.h, G.done.has(p.id), !!cur && cur.id === p.id));
   if(L.reto.tipo !== 'ninguno') add('reto', 'Reto: ' + L.reto.texto, L.reto.ejemplo, retoDone(), !cur && !retoDone());
+  // Partes del nivel (hoy solo el 1): cada parte ayuda menos que la anterior.
+  const guia = $('#guia'), partes = L.partes || null, iParte = partes ? partes.findIndex(pt => pt.pasos.some(id => !G.done.has(id))) : -1;
+  guia.hidden = iParte < 0;
+  if(iParte >= 0){ const pt = partes[iParte]; $('#guia-parte').textContent = `Parte ${iParte + 1}/${partes.length} · ${pt.nombre} · ${pt.ayuda}:`; $('#guia-texto').textContent = pt.texto; }
   const stamp = $('#stamp');
   const complete = L.pasos.every(p => G.done.has(p.id)) && retoDone();
   stamp.textContent = G.won ? '** SERVIDO **' : complete ? '** NIVEL SUPERADO **' : '** MARCHANDO **';
@@ -915,10 +936,10 @@ const LEJOS = {
   nevera:'Aquí no está la nevera.', despensa:'Aquí no está la despensa.', encimera:'Aquí no está la tabla de cortar.',
   fogon:'Aquí no está la sartén.', armario:'Aquí no está el fregadero.', mesa:'Aquí no está la mesa.',
 };
-const AQUI_NO = {patatas:'Aquí no hay patatas.', huevos:'Aquí no hay huevos.', aceite:'Aquí no hay aceite.', cuenco:'Aquí no está el cuenco.', plato:'Aquí no hay platos.', sal:'Aquí no está el salero.'};
-const DONDE = {patatas:'Las patatas están', huevos:'Los huevos están', aceite:'El aceite está', cuenco:'El cuenco está', plato:'Los platos están', sal:'El salero está'};
-const EN_MANO = {patatas:'las patatas', huevos:'los huevos', aceite:'el aceite', cuenco:'el cuenco', plato:'ningún plato', sal:'el salero'};
-const NOMBRE = {patatas:'las patatas', huevos:'los huevos', aceite:'el aceite', cuenco:'el cuenco', plato:'un plato', plato2:'un plato', sal:'el salero'};
+const AQUI_NO = {patatas:'Aquí no hay patatas.', huevos:'Aquí no hay huevos.', aceite:'Aquí no hay aceite.', cuenco:'Aquí no está el cuenco.', plato:'Aquí no hay platos.', sal:'Aquí no está el salero.', cuchillo:'Aquí no está el cuchillo.', batidor:'Aquí no está el batidor.', espatula:'Aquí no está la espátula.'};
+const DONDE = {patatas:'Las patatas están', huevos:'Los huevos están', aceite:'El aceite está', cuenco:'El cuenco está', plato:'Los platos están', sal:'El salero está', cuchillo:'El cuchillo está', batidor:'El batidor está', espatula:'La espátula está'};
+const EN_MANO = {patatas:'las patatas', huevos:'los huevos', aceite:'el aceite', cuenco:'el cuenco', plato:'ningún plato', sal:'el salero', cuchillo:'el cuchillo', batidor:'el batidor', espatula:'la espátula'};
+const NOMBRE = {patatas:'las patatas', huevos:'los huevos', aceite:'el aceite', cuenco:'el cuenco', plato:'un plato', plato2:'un plato', sal:'el salero', cuchillo:'el cuchillo', batidor:'el batidor', espatula:'la espátula'};
 function cerca(st){ return Math.abs(P.x - STATIONS[st].x) < 0.7; }
 function estacionAqui(){ return Object.keys(STATIONS).find(cerca) || null; }
 function estaAqui(it){
@@ -937,6 +958,14 @@ function needInHand(id){
   const h = heldItem();
   if(h && (h.id === id || (id.startsWith('plato') && h.id.startsWith('plato')))) return null;
   return {err:`No llevo ${EN_MANO[id.startsWith('plato') ? 'plato' : id] || 'eso'} en las manos.`, pista: h ? null : 'Primero cógelo: «coge …».'};
+}
+
+// Para usar un utensilio hay que tenerlo en la mano (y solo hay una mano libre: lo demás hay que soltarlo antes).
+function needTool(id, accion){
+  const h = heldItem(); if(h && h.id === id) return null;
+  const it = I[id], donde = it.at && it.at !== 'hand' ? `${DONDE[id]} ${lugarDe(it)}: «coge ${NOMBRE[id]}».` : null;
+  if(h) return {err:`Para ${accion} necesito ${NOMBRE[id]} en la mano, pero llevo ${h.label(h)}. Primero suéltalo.`, pista: donde};
+  return {err:`¿Con qué? Para ${accion} necesito ${NOMBRE[id]} en la mano.`, pista: donde};
 }
 
 /* ---------- Charcos en el suelo ---------- */
@@ -1024,7 +1053,7 @@ function grabTask(id){
     if(!id){   // «cógelo»: lo que haya aquí
       const aqui = itemsAqui();
       if(!aqui.length) return cerca('nevera') && !G.fridgeOpen ? {err:'La nevera está cerrada.', pista:'Primero ábrela: «abre la nevera».'} : {err:'Aquí no hay nada que coger.'};
-      const distintos = [...new Set(aqui.map(i => ({patatas:'patatas', huevos:'huevos', aceite:'aceite', cuenco:'un cuenco', sal:'sal'})[i.id] || 'platos'))];
+      const distintos = [...new Set(aqui.map(i => ({patatas:'patatas', huevos:'huevos', aceite:'aceite', cuenco:'un cuenco', sal:'sal', cuchillo:'el cuchillo', batidor:'el batidor', espatula:'la espátula'})[i.id] || 'platos'))];
       if(distintos.length > 1) return {err:`¿Qué cojo? Aquí hay ${distintos.join(' y ')}.`};
       it = aqui[0];
     } else if(id === 'plato'){
@@ -1042,10 +1071,13 @@ function grabTask(id){
     return {run(){ return reach(() => { place(it, 'hand'); say(`Cojo ${it.label(it)}.`); }); }};
   });
 }
-function dropTask(st){
+function dropTask(st, id){
   return task(() => {
     const h = heldItem();
     if(!h) return {err:'No llevo nada en las manos.'};
+    // «deja el cuenco» solo deja el cuenco: si lleva otra cosa, no la suelta por su cuenta
+    if(id && id !== 'tortilla' && !(h.id === id || (id.startsWith('plato') && h.id.startsWith('plato'))))
+      return {err:`No llevo ${EN_MANO[id.startsWith('plato') ? 'plato' : id] || 'eso'} en las manos: llevo ${h.label(h)}.`};
     if(st && !cerca(st)) return {err: LEJOS[st]};
     const target = st;   // literal: si no dices dónde, lo deja en el suelo
     if(target === 'mesa' && h.id.startsWith('plato') && h.state === 'tortilla') return serveResolve();
@@ -1055,7 +1087,7 @@ function dropTask(st){
       if(h.id.startsWith('plato') && h.state === 'tortilla') return fail('La ración ha acabado en el suelo. Había que decir dónde: «deja el plato en la mesa».');
       if(!G.floorTip){ G.floorTip = true; chefSay(`Si no dices dónde, lo deja en el suelo. Prueba «deja ${h.label(h).replace(/^un /, 'el ')} en ${STATIONS[estacionAqui()] ? STATIONS[estacionAqui()].name : 'la encimera'}».`, 'hint'); }
     }); }};
-    return {run(){ return reach(() => { place(h, target); say(`Dejo ${h.label(h)} en ${STATIONS[target].name}.`); }); }};
+    return {run(){ return reach(() => { place(h, target); say(`Dejo ${h.label(h)} en ${STATIONS[target].name}.`); if(h.id === 'sal' && target === 'fogon') markDone('prepara'); }); }};
   });
 }
 
@@ -1066,10 +1098,11 @@ function cutTask(){
     const p = I.patatas;
     if(p.state === 'cortadas') return {err:'Las patatas ya están cortadas.'};
     if(!cerca('encimera')) return {err:LEJOS.encimera, pista:'La tabla de cortar está en la encimera: «ve a la encimera».'};
-    if(p.at !== 'hand' && p.at !== 'encimera') return {err:'Aquí no hay patatas que cortar.', pista: p.at ? `${DONDE.patatas} ${lugarDe(p)}.` : null};
+    if(p.at === 'hand') return {err:'Tengo las patatas en la mano: así no puedo cortarlas.', pista:'Primero déjalas en la tabla: «deja las patatas en la encimera».'};
+    if(p.at !== 'encimera') return {err:'Aquí no hay patatas que cortar.', pista: p.at ? `${DONDE.patatas} ${lugarDe(p)}.` : null};
+    const sinCuchillo = needTool('cuchillo', 'cortar'); if(sinCuchillo) return sinCuchillo;
     return {station:'encimera', run(){
-      if(p.at === 'hand') place(p, 'encimera');
-      return chop(1.5, () => { p.state = 'cortadas'; refreshItemLooks(); say('Pelo y corto en rodajas finas. ¡Listas!'); markDone('corta'); });
+      return chop(1.5, () => { p.state = 'cortadas'; refreshItemLooks(); say('Pelo y corto en rodajas finas con el cuchillo. ¡Listas!'); markDone('corta'); });
     }};
   });
 }
@@ -1079,8 +1112,11 @@ function beatTask(lugar){
     const e = I.huevos, b = I.cuenco;
     if(b.state === 'batido') return {err:'Los huevos ya están batidos.'};
     if(!cerca('encimera')) return {err:'Aquí no está el cuenco.', pista:'El cuenco está en la encimera: «ve a la encimera».'};
-    if(b.at !== 'encimera' && b.at !== 'hand') return {err:'Aquí no está el cuenco.'};
-    if(e.at !== 'hand' && e.at !== 'encimera') return {err:'Aquí no hay huevos.', pista: e.at ? `${DONDE.huevos} ${lugarDe(e)}.` : null};
+    if(b.at === 'hand') return {err:'Tengo el cuenco en la mano: así no puedo batir.', pista:'Déjalo en la encimera: «deja el cuenco en la encimera».'};
+    if(b.at !== 'encimera') return {err:'Aquí no está el cuenco.'};
+    if(e.at === 'hand') return {err:'Tengo los huevos en la mano: así no puedo batirlos.', pista:'Primero déjalos en la encimera: «deja los huevos en la encimera».'};
+    if(e.at !== 'encimera') return {err:'Aquí no hay huevos.', pista: e.at ? `${DONDE.huevos} ${lugarDe(e)}.` : null};
+    const sinBatidor = needTool('batidor', 'batir'); if(sinBatidor) return sinBatidor;
     if(lugar !== 'encimera') return {station:'encimera', run(){   // sin «en el cuenco»: los casca sobre la encimera
       return whisk(1.0, () => {
         place(e, null); const [x, z] = delante(0.5); addPuddle('huevo', x, z); refreshItemLooks();
@@ -1089,7 +1125,7 @@ function beatTask(lugar){
       });
     }};
     return {station:'encimera', run(){
-      return whisk(1.6, () => { place(e, null); b.state = 'batido'; refreshItemLooks(); say('Casco, una pizca de sal y bato, bato, bato. ¡Listo!'); markDone('bate'); });
+      return whisk(1.6, () => { place(e, null); b.state = 'batido'; refreshItemLooks(); say('Casco los huevos en el cuenco y bato, bato, bato con el batidor. ¡Listo!'); markDone('bate'); });
     }};
   });
 }
@@ -1114,7 +1150,7 @@ function pourResolve(id, lugar, cantidad){
   if(id === 'huevos'){ if(I.cuenco.state === 'batido') id = 'cuenco'; else return {err:'Primero hay que batir los huevos en el cuenco.'}; }
   const it = I[id];
   const lk = bloqueado({aceite:'aceite', patatas:'frie', cuenco:'huevos', sal:'sal'}[id]); if(lk) return lk;
-  if(id.startsWith('plato')) return {err:'¿El plato a la sartén? Mejor «dale la vuelta» o «emplata».'};
+  if(id.startsWith('plato')) return {err:'¿El plato a la sartén? Para servir, «emplata».'};
   if(id === 'cuenco' && it.state !== 'batido') return {err:'El cuenco está vacío. Bate los huevos primero.'};
   const nh = needInHand(id); if(nh) return nh;
   if(lugar !== 'fogon') return {run(){ return pourAnim(0.9, () => derramar(it, lugar)); }};   // sin «en la sartén»: lo echa ahí mismo
@@ -1149,7 +1185,8 @@ function stirTask(queCosa){
     if(!queCosa) return {run(){ return whisk(0.8, () => { say('Remuevo… ¿el qué? Remuevo el aire. No ha pasado nada.', 'warn'); chefSay('Di qué remover: «remueve las patatas».', 'hint'); }); }};
     if(!cerca('fogon')) return {err:LEJOS.fogon};
     if(PAN.stage !== 'friendo') return {err: PAN.stage === 'vacia' ? 'No hay nada que remover.' : 'Ahora no hace falta remover.'};
-    return {station:'fogon', run(){ return whisk(1.0, () => { PAN.t = Math.min(FRY, PAN.t + 1.2); say('Remuevo para que no se peguen.'); award('remueve'); }); }};
+    const sinEspatula = needTool('espatula', 'remover'); if(sinEspatula) return sinEspatula;
+    return {station:'fogon', run(){ return whisk(1.0, () => { PAN.t = Math.min(FRY, PAN.t + 1.2); say('Remuevo con la espátula para que no se peguen.'); award('remueve'); }); }};
   });
 }
 function flipTask(){
@@ -1159,8 +1196,7 @@ function flipTask(){
     if(PAN.stage === 'cuajando') return {err:'Todavía está líquida por arriba. Espera un poco.'};
     if(PAN.stage === 'cuajando2' || PAN.stage === 'lista') return {err:'Ya le he dado la vuelta.'};
     if(PAN.stage !== 'lado1') return {err:'Todavía no hay tortilla a la que dar la vuelta.'};
-    const nh = needInHand('plato'); if(nh) return {err:'Necesito un plato en la mano para darle la vuelta.', pista:'Los platos están en el fregadero: «ve al fregadero» y «coge un plato».'};
-    if(heldItem().state === 'tortilla') return {err:'El plato ya tiene una ración.'};
+    const sinEspatula = needTool('espatula', 'darle la vuelta'); if(sinEspatula) return sinEspatula;
     return {station:'fogon', run(){
       PAN.stage = 'volteando';
       return timed(1.3, t => {
@@ -1173,7 +1209,7 @@ function flipTask(){
         // la cara de abajo (dorada) pasa a estar arriba
         const below = eggMat.color.clone(); tortillaTopMat.color.copy(below); eggMat.color.set('#ffe680');
         PAN.stage = 'cuajando2'; PAN.t = 0; refreshItemLooks();
-        say('¡Hop! Vuelta y vuelta.'); markDone('vuelta');
+        say('¡Hop! Vuelta y vuelta con la espátula.'); markDone('vuelta');
       });
     }};
   });
@@ -1246,7 +1282,7 @@ function cook(dt){
     PAN.t += dt;
     eggMat.color.lerpColors(new THREE.Color('#ffe680'), new THREE.Color('#e8b04a'), Math.min(1, PAN.t/SET1));
     tortillaTopMat.color.lerpColors(new THREE.Color('#fff09a'), new THREE.Color('#ffe27a'), Math.min(1, PAN.t/SET1));
-    if(PAN.t >= SET1){ PAN.stage = 'lado1'; PAN.overcook = 0; say('Ya ha cuajado por abajo. Toca darle la vuelta con un plato.'); markDone('huevos'); }
+    if(PAN.t >= SET1){ PAN.stage = 'lado1'; PAN.overcook = 0; say('Ya ha cuajado por abajo. Toca darle la vuelta con la espátula.'); markDone('huevos'); }
   } else if(PAN.stage === 'cuajando2'){
     PAN.t += dt;
     eggMat.color.lerpColors(new THREE.Color('#ffe680'), new THREE.Color('#e8b04a'), Math.min(1, PAN.t/SET2));
@@ -1358,7 +1394,7 @@ function matchAction(c){
       if(p.necesita && p.necesita.some(k => !ctx[k])) continue;
       if(p.sin && p.sin.some(k => ctx[k])) continue;
       if(p.lugar && ctx.lugar !== p.lugar) continue;
-      if(p.sin_objeto && ctx.objeto === p.sin_objeto) continue;
+      if(p.sin_objeto && [].concat(p.sin_objeto).includes(ctx.objeto)) continue;
       const args = {};
       Object.keys((a.parametros && a.parametros.properties) || {}).forEach(k => {
         if(k === 'segundos' || k === 'pasos' || k === 'veces' || k === 'cantidad') args[k] = ctx.numero;
@@ -1515,7 +1551,7 @@ const HANDLERS = {
     return trickTask(id);
   },
   remover:        a => stirTask(/patata|sarten|tortilla|huevo/.test(a._texto || '') || a.lugar === 'fogon'),
-  dejar:          a => dropTask(a.lugar || null),
+  dejar:          a => dropTask(a.lugar || null, a.objeto || null),
   bailar:         () => dance(),
   saludar:        () => wave(),
   saltar:         a => Array.from({length:Math.min(4, Math.max(1, a.veces || 1))}, () => jump()),
@@ -1654,19 +1690,19 @@ function hintText(){
 function hintBase(){
   const L = levelData(), cur = currentStep();
   if(cur){
-    if(cur.id === 'frie' && PAN.stage === 'friendo') return 'Las patatas se están friendo. Prueba un bucle: «espera hasta que estén doradas» o «remueve las patatas 3 veces».';
+    if(cur.id === 'frie' && PAN.stage === 'friendo') return 'Las patatas se están friendo. Prueba un bucle: «espera hasta que estén doradas» o, con la espátula en la mano, «remueve las patatas 3 veces».';
     if(cur.id === 'sal' && !Object.keys(G.vars).length) return 'Primero apunta cuánta sal: «pizcas = 2».';
     if(cur.id === 'frie' && !G.fire) return 'Sin fuego no se fríe nada. Desde el fogón: «enciende el fuego».';
     if(cur.id === 'huevos' && PAN.stage === 'cuajando') return 'El huevo está cuajando. Puedes escribir «espera hasta que esté cuajada».';
-    if(cur.id === 'vuelta' && PAN.stage === 'cuajando') return 'Aún está líquida. Combina un bucle y una condición: «espera hasta que esté cuajada y si la tortilla está cuajada, dale la vuelta a la tortilla».';
-    if(cur.id === 'apaga' && PAN.stage === 'cuajando2') return 'La tortilla aún se está haciendo por este lado. Escribe «espera hasta que esté lista y apaga el fuego».';
+    if(cur.id === 'vuelta' && PAN.stage === 'cuajando') return 'Aún está líquida. Con la espátula en la mano, combina un bucle y una condición: «espera hasta que esté cuajada y si la tortilla está cuajada, dale la vuelta a la tortilla».';
+    if(cur.id === 'apaga' && PAN.stage === 'cuajando2') return 'La tortilla aún se está haciendo por este lado. Escribe «espera hasta que esté lista y apaga el fuego». Antes de servir, suelta la espátula: «deja la espátula en el fogón».';
     if(cur.id === 'racion1') return 'Escribe «ve al fregadero, coge un plato, ve al fogón, emplata, ve a la mesa y deja el plato en la mesa». Cuando termine, pulsa «Guardar» junto a esa orden.';
     if(cur.id === 'racion2'){
       const n = Object.keys(G.funcs);
       return n.length ? `Usa tu receta guardada: pulsa «${n[n.length - 1]}» en «Mis recetas» o escribe su nombre.`
                       : 'Busca en la conversación la orden con la que serviste a Ana y pulsa «Guardar» a su lado. Luego úsala para Luis.';
     }
-    return `Siguiente paso: ${cur.t.toLowerCase()}. Escribe ${cur.h}.`;
+    return `Siguiente paso: ${cur.t.toLowerCase()}. Escribe ${cur.pista || cur.h}.`;
   }
   if(!retoDone()) return `Ya has hecho los pasos; falta el reto del nivel: ${L.reto.texto.toLowerCase()}. Por ejemplo: ${L.reto.ejemplo}.`;
   return '¡Nivel completado! Enseguida empieza el siguiente.';
@@ -1772,6 +1808,7 @@ function reset(){
   place(I.sal, 'despensa');
   I.plato.state = 'vacio'; place(I.plato, 'armario');
   I.plato2.state = 'vacio'; place(I.plato2, 'armario');
+  place(I.cuchillo, 'encimera'); place(I.batidor, 'encimera'); place(I.espatula, 'fogon');
   potatoMat.color.set('#f2dc8a'); eggMat.color.set('#ffe680'); tortillaTopMat.color.set('#ffe680');
   tortilla.rotation.set(0,0,0); tortilla.position.y = 0.14; hand.rotation.set(0,0,0);
   resetPose(); undoStack.length = 0; updateUndo();

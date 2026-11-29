@@ -7,7 +7,7 @@ fallo de esta guía: añádelo.
 
 > **Resumen en cinco frases.** El frontend de hoy es un prototipo estático (HTML + CSS + JavaScript, Three.js
 > desde CDN) con cinco pantallas: intro, login temporal, zona de alumnos, sala del profesorado y el juego de la
-> cocina. No hay `web/` (Vite + TypeScript) todavía. El servidor de Ivan ya tiene el simulador de la tortilla
+> cocina. Ya existe un primer `web/` (Vite + TypeScript, PR #14 del equipo web), hecho a partir de una versión anterior del prototipo. El servidor de Ivan ya tiene el simulador de la tortilla
 > (`shared/`), 5 misiones (`levels/tortilla_*.json`), login, **registro abierto para la demo**, intentos, pistas con
 > Gemini y un panel del profesor básico. Hoy el prototipo **no habla con el servidor**: guarda todo en el navegador
 > y decide él mismo si algo sale bien. Unirlos es: mover las piezas a `web/`, cambiar `localStorage` por la API y
@@ -60,7 +60,7 @@ clave en el navegador; todo en español; los cambios se documentan en `CHANGELOG
 | Parte | Estado |
 |---|---|
 | Intro, login temporal, zona de alumnos, sala del profesorado, juego | ✅ Prototipo estático en `prototipos/cocina-palabras/` |
-| `web/` (Vite + TypeScript + Three.js + Blockly) | ❌ No existe todavía |
+| `web/` (Vite + TypeScript + Three.js) | ⚠️ Existe desde el PR #14 (equipo web): intro, login/registro, alumno y juego con `ejecutarJson` y editor de bloques. Tiene **sus propias copias** (`web/public/acciones.json`, `niveles.json`, `web/src/paginas/juego.ts`) de una versión anterior del prototipo: no incluye utensilios, rata en círculo ni las partes del nivel 1. La estructura de carpetas real difiere de la propuesta de §10 |
 | Conexión del frontend con el servidor | ❌ Ninguna: todo va a `localStorage`/`sessionStorage` |
 | Login con usuario y contraseña | ✅ Servidor (`POST /api/auth/login`); ❌ el prototipo no lo usa |
 | Registro abierto (solo demo, decisión D15) | ✅ Servidor (`POST /api/auth/registro`); ❌ el prototipo no tiene pantalla |
@@ -170,8 +170,9 @@ Elementos de pantalla:
 - **Ticket** de comanda arriba en el centro: pasos del nivel, se imprime a tirones y se rompe («ROMPER» /
   «IMPRIMIR COMANDA»).
 - **Chat** abajo a la derecha, ancho (760 px) y bajo: solo la conversación, el campo de órdenes, **Deshacer**,
-  **Decir**, contador de órdenes y reloj. Se arrastra y se minimiza.
-- **Little JetMouse**: un **círculo fijo arriba a la derecha** con su cabeza (el gorro asoma por arriba) y un
+  **Decir**, contador de órdenes y reloj. Se arrastra y se minimiza. Encima del campo, una **franja de ayuda** con la
+  parte del nivel (§8.2).
+- **Little JetMouse**: un **círculo fijo arriba a la derecha** con su cabeza (el gorro asoma por arriba; el círculo no se mueve al salir el texto) y un
   bocadillo a su izquierda.
 - **Carteles de logros** colgados con cadenas, arriba a la izquierda.
 - **Bocadillo del cocinero** y **medidor de cocción** sobre la escena (siguen a su objeto).
@@ -186,6 +187,14 @@ bocadillo («Sí, dame una pista» / «No, gracias»). Pulsar la rata o escribir
 oferta, cada pista y cada subida de nivel. La presentación del nivel, las felicitaciones y los avisos de «Guardar»
 van a la **conversación** (`log(…, 'bot')`).
 
+**Pasos mínimos con utensilios.** Solo hay una mano: para coger algo hay que soltar lo que se lleva. Cortar pide
+**las patatas en la encimera y el cuchillo en la mano**; batir, **huevos y cuenco en la encimera y el batidor en la
+mano**; remover y dar la vuelta, **la espátula en la mano** (dar la vuelta ya no usa un plato). Ejemplo del nivel 1:
+«ve a la despensa», «coge las patatas», «ve a la encimera», «deja las patatas en la encimera», «coge el cuchillo»,
+«corta las patatas», «deja el cuchillo en la encimera». El intérprete acepta muchas formas de decir cada orden
+(«ves a reserva», «coje», «agarra», «suelta», «pon», «trocea», «mezcla»…; lista en `acciones.json`). Soltar sin decir
+dónde sigue dejándolo en el suelo (cocinero literal).
+
 **Variables** (desde el nivel 3): «pizcas = 2» se guarda en `G.vars` y se anuncia en la conversación
 («Apuntado: pizcas = 2.»). Ya **no hay pizarra** en la pared.
 
@@ -198,7 +207,7 @@ van a la **conversación** (`log(…, 'bot')`).
 |---|---|---|
 | Datos | Carga `acciones.json` y `niveles.json` al arrancar | `ACCIONES`, `NIVELES`, `STEPS`, `prepararDatos()` |
 | Three.js | Escena, cámara ortográfica, texturas dibujadas en canvas, muebles, nevera, fogón | `resize()`, `canvasTex()`, `STATIONS` |
-| Objetos | Patatas, huevos, cuenco, aceite, sal, dos platos | `makeItem()`, `I`, `place()` |
+| Objetos | Patatas, huevos, cuenco, aceite, sal, dos platos y **utensilios**: cuchillo y batidor (encimera), espátula (fogón) | `makeItem()`, `I`, `place()`, `needTool()` |
 | Personaje | Cocinero con brazos, piernas, cabeza y gorro | `hero`, `hand` |
 | Estado | Posición, fuego, sartén, nivel, recetas, variables, pista guardada, fallos | `P`, `G`, `PAN` |
 | Bocadillo y registro | Bocadillo del cocinero, conversación, errores para «Cosas a mejorar» | `say()`, `log()`, `registrarError()` |
@@ -275,8 +284,14 @@ Acciones por tipo, para saber **cuáles viajan al servidor**:
 
 ### 8.2 `niveles.json`
 `{version, receta, chef:{nombre, saludo, no_entiendo, bloqueado, inactivo, final}, niveles:[…]}`. Cada nivel:
-`{id, concepto, titulo, explicacion, analogia, pasos:[{id, t, h}], reto:{tipo, texto, ejemplo}, fin}`. El `reto.tipo`
-puede ser `ninguno`, `frase`, `variable`, `bucle`, `condicion` o `funcion`.
+`{id, concepto, titulo, explicacion, analogia, pasos:[{id, t, h, pista?}], partes?:[…], reto:{tipo, texto, ejemplo}, fin}`.
+El `reto.tipo` puede ser `ninguno`, `frase`, `variable`, `bucle`, `condicion` o `funcion`.
+
+- `h` es lo que enseña el ticket; `pista` (opcional) son las órdenes completas que da la rata si se le pide.
+- **`partes`** (hoy solo el nivel 1): `{nombre, ayuda, pasos:[ids], texto}`. La franja del chat muestra la primera parte
+  con pasos sin hacer, y cada parte ayuda menos que la anterior. Nivel 1: **Patatas** (qué hacer: todas las órdenes),
+  **Huevos** (dónde ir: solo los sitios) y **Cocción** (solo el objetivo: fuego encendido y aceite en la sartén).
+- Nivel 2 (Programa) es ahora **llevar la sal al fogón en una sola orden**; el nivel 3 solo la echa con la variable.
 
 - `chef.saludo` y `chef.inactivo` **ya no se usan** (la rata no habla sola y no hay avisos por inactividad).
   `analogia` tampoco se muestra ya en el juego. Se conservan porque los textos están copiados en `levels/`.
@@ -286,8 +301,8 @@ puede ser `ninguno`, `frase`, `variable`, `bucle`, `condicion` o `funcion`.
 
 | Nivel del prototipo | Concepto | Receta del servidor |
 |---|---|---|
-| 1 | Secuencia | `tortilla_1_secuencia` |
-| 2 | Programa | `tortilla_2_programa` |
+| 1 | Secuencia (patatas, huevos, cocción) | `tortilla_1_secuencia` + el fuego y el aceite de `tortilla_2_programa` (§9, diferencia 13) |
+| 2 | Programa (sal junto al fogón) | `tortilla_2_programa` (otro contenido) |
 | 3 | Variables | **ninguna** (ver §9, diferencia 1) |
 | 4 | Bucles | `tortilla_3_bucles` |
 | 5 | Condiciones | `tortilla_4_condiciones` |
@@ -311,6 +326,8 @@ Son casi lo mismo, con estas traducciones:
 | `{tipo:'desconocido', texto}` | *(no se envía)* | El cliente lo muestra como «No entiendo» y cuenta como fallo para la rata |
 
 Objetos: el prototipo dice `plato` (el que toque) y `sal`; `shared/` distingue `plato` y `plato2` y no tiene `sal`.
+El prototipo tiene además `cuchillo`, `batidor` y `espatula`, que `shared/` no tiene (§9, diferencia 12). `dejar` lleva
+`objeto` opcional: «deja el cuenco» con la espátula en la mano no suelta nada.
 
 ## 9. Diferencias entre el prototipo y el simulador de `shared/`
 
@@ -331,6 +348,8 @@ gana `shared/`; el JavaScript del prototipo pasa a ser solo animación.**
 | 9 | Estructuras obligatorias | El reto del nivel se comprueba en el cliente | `estructurasObligatorias` en el objetivo | Usar la del servidor (`estructurasQueFaltan` en el error) |
 | 10 | Deshacer, Reiniciar nivel, desastres | Foto del estado en el cliente | No existen (el estado vive en la traza) | Se reconstruye desde la traza; es lógica **de cliente** |
 | 11 | Pistas | La rata ofrece ayuda a los **dos fallos** con pistas locales (`hintText()` y los avisos guardados) | `POST /api/pistas`: pista de Gemini sobre el **último intento fallido**, más directa cuantos más fallos (niveles 1–3); 409 si no hay fallo | Ofrecer ayuda cuando `fallosEnEstaReceta >= 2` (lo devuelve `POST /api/intentos`) y pedir la pista a `POST /api/pistas`. Las pistas locales quedan de respaldo sin servidor |
+| 12 | Utensilios y pasos mínimos | Cortar, batir, remover y dar la vuelta exigen cuchillo, batidor o espátula en la mano; cortar y batir, los ingredientes en la encimera (no en la mano). Dar la vuelta con espátula, no con plato | No hay utensilios: cortar/batir solo comprueban el sitio; dar la vuelta usa el plato | Proponer a Ivan objetos `cuchillo`, `batidor`, `espatula` y las precondiciones nuevas en `shared/` y en `levels/` (`instruccionesDisponibles`, `programaInicial`); si no, quitarlos del juego |
+| 13 | Reparto de los niveles 1 y 2 | Nivel 1 en tres partes (patatas, huevos, cocción con fuego y aceite) con ayuda decreciente; nivel 2 = llevar la sal al fogón | Misión 1 = patatas, huevos y nevera; misión 2 = fuego y aceite | Proponer a Ivan el mismo reparto en `levels/tortilla_1_secuencia.json` y `tortilla_2_programa.json` (objetivo, `instruccionesDisponibles`, textos), o volver al reparto anterior |
 
 ## 10. Dónde va cada cosa (carpetas de `web/`)
 
@@ -360,7 +379,7 @@ web/
 │   ├── cocina/                el juego, solo vista
 │   │   ├── escena.ts          Three.js, cámara, muebles, texturas, STATIONS
 │   │   ├── cocinero.ts        personaje y animaciones de cada acción
-│   │   ├── objetos.ts         patatas, huevos, cuenco, aceite, sal, platos
+│   │   ├── objetos.ts         patatas, huevos, cuenco, aceite, sal, platos, cuchillo, batidor, espátula
 │   │   ├── trucos.ts          TRUCOS_ANIM
 │   │   └── animador.ts        NUEVO: recorre la traza y anima antes → después
 │   ├── interprete/
@@ -449,7 +468,7 @@ Para que no se quede nada fuera. «Cliente» = vive solo en la web; «Servidor»
 |---|---|---|
 | Escena 3D, muebles, nevera, fogón, sartén, llamas | `cocina/escena.ts` | Cliente |
 | Cocinero y sus animaciones por acción | `cocina/cocinero.ts` | Cliente |
-| Objetos (patatas, huevos, cuenco, aceite, sal, dos platos) | `cocina/objetos.ts` | Cliente (estado: traza) |
+| Objetos (patatas, huevos, cuenco, aceite, sal, dos platos, cuchillo, batidor, espátula) | `cocina/objetos.ts` | Cliente (estado: traza) |
 | Reglas del cocinero literal y desastres | **`shared/`** | Simulador |
 | Cocción por tiempo, medidor sobre la sartén | `cocina/animador.ts` (tics de la traza) | Simulador + cliente |
 | Bocadillo del cocinero (`say()`) | `ui/chat.ts` o `cocina/cocinero.ts` | Cliente |
