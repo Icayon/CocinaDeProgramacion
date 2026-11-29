@@ -3,6 +3,13 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `feat/web-rata` (`web/`)
+
+### Cambiado
+- **Little JetMouse en `web/` como en el prototipo**: círculo fijo arriba a la derecha con su cabeza (el gorro asoma) y un bocadillo que no mueve el círculo. No habla sola: tras **dos intentos fallidos** en la receta (`fallosEnEstaReceta` de `POST /api/intentos`) ofrece una pista («Sí, dame una pista» / «No, gracias»), que pide a `POST /api/pistas` y muestra en el bocadillo. Pulsarla también pide pista (al profesor le dice que son para alumnos).
+- El panel derecho del chat pasa a **«Avisos de la misión»** (explicación, errores del simulador, felicitaciones), sin la rata.
+- No se migran los utensilios, los verbos nuevos ni las partes del nivel 1: dependen de `shared/` y `levels/` o del chat de texto, que `web/` no tiene (ver `docs/FRONTEND.md`, diferencias 12 y 13).
+
 ## 2026-11-29 · Eidur + Claude Code — rama `feat/pasos-minimos-y-partes` (prototipo)
 
 ### Cambiado
