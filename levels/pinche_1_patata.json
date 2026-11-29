@@ -1,0 +1,54 @@
+{
+  "receta": {
+    "id": "pinche_1_patata",
+    "titulo": "Cortar una patata",
+    "mundo": "tortilla",
+    "rango": "pinche",
+    "nivel": 1,
+    "concepto": "Secuencia",
+    "conceptos": ["secuencia"],
+    "chef": {
+      "explicacion": "Un programa es una lista de instrucciones que se siguen una detrás de otra, en orden. El cocinero es como un ordenador: muy literal. No va solo a ningún sitio, no suelta nada si no se lo dices y solo tiene dos manos para una cosa. La comanda te dice cada paso: dáselos uno a uno.",
+      "analogia": "Receta = programa · Paso = instrucción",
+      "fin": "¡Patata cortada! Has dado las instrucciones una a una y en orden, sin saltarte ni siquiera ir de un sitio a otro o soltar el cuchillo. Eso es una secuencia, la base de todo programa."
+    },
+    "subobjetivos": [
+      { "id": "despensa", "texto": "Ir a la despensa", "ayuda": "«ve a la despensa»",
+        "cuando": { "cocinero.lugar": "despensa" },
+        "consejo": "Las patatas están en la despensa. El cocinero no va solo: dile «ve a la despensa»." },
+      { "id": "coger", "texto": "Coger la patata", "ayuda": "«coge las patatas»",
+        "cuando": { "patatas.posicion": "manos" },
+        "consejo": "Estando en la despensa, «coge las patatas». Si llevas algo en las manos, suéltalo antes." },
+      { "id": "tabla", "texto": "Ir a la tabla de cortar", "ayuda": "«ve a la encimera»",
+        "cuando": [{ "cocinero.lugar": "encimera", "patatas.posicion": "manos" }, { "patatas.posicion": "encimera" }],
+        "consejo": "La tabla de cortar está en la encimera: «ve a la encimera» con las patatas en la mano." },
+      { "id": "dejar", "texto": "Dejar la patata", "ayuda": "«deja las patatas en la encimera»",
+        "cuando": { "patatas.posicion": "encimera" },
+        "consejo": "Con las patatas en la mano no se puede cortar: primero «deja las patatas en la encimera»." },
+      { "id": "cuchillo", "texto": "Coger el cuchillo", "ayuda": "«coge el cuchillo»",
+        "cuando": [{ "cuchillo.posicion": "manos" }, { "patatas.cortadas": true }],
+        "consejo": "Para cortar hace falta el cuchillo, que está en la encimera: «coge el cuchillo». Solo tienes una mano libre." },
+      { "id": "cortar", "texto": "Cortar la patata", "ayuda": "«corta las patatas»",
+        "cuando": { "patatas.cortadas": true },
+        "consejo": "Con la patata en la tabla y el cuchillo en la mano: «corta las patatas»." },
+      { "id": "soltar", "texto": "Dejar el cuchillo", "ayuda": "«deja el cuchillo en la encimera»",
+        "cuando": { "patatas.cortadas": true, "cuchillo.posicion": { "no": "manos" } },
+        "consejo": "Un buen pinche no se queda con el cuchillo en la mano: «deja el cuchillo en la encimera»." }
+    ],
+    "mundoInicial": {},
+    "objetivo": { "patatasCortadas": true, "manosVacias": true },
+    "instruccionesDisponibles": ["ir_a", "coger", "dejar", "cortar"]
+  },
+  "programaInicial": { "instrucciones": [] },
+  "solucion": {
+    "instrucciones": [
+      { "nombre": "ir_a", "lugar": "despensa" },
+      { "nombre": "coger", "objeto": "patatas" },
+      { "nombre": "ir_a", "lugar": "encimera" },
+      { "nombre": "dejar", "lugar": "encimera" },
+      { "nombre": "coger", "objeto": "cuchillo" },
+      { "nombre": "cortar" },
+      { "nombre": "dejar", "lugar": "encimera" }
+    ]
+  }
+}

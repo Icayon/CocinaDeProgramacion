@@ -228,3 +228,79 @@ fun profesorDePrueba(
     ),
     GeneradorEstudios(gemini),
 )
+
+// ── Programas de las misiones de pinche que usan varios tests ────────────────────────────────
+
+const val PATATA = "pinche_1_patata"
+
+/**
+ * pinche_1_patata cortando con la patata aún en la mano: `precondicion_no_cumplida` en el bloque 4
+ * (paso 3). Es el fallo más típico de la primera misión.
+ */
+const val PROGRAMA_CORTA_EN_LA_MANO = """{"instrucciones":[{"nombre":"ir_a","lugar":"despensa"},""" +
+    """{"nombre":"coger","objeto":"patatas"},{"nombre":"ir_a","lugar":"encimera"},{"nombre":"cortar"}]}"""
+
+/** pinche_1_patata dejando la patata pero sin coger el cuchillo: `objeto_no_disponible` en el paso 4. */
+const val PROGRAMA_CORTA_SIN_CUCHILLO = """{"instrucciones":[{"nombre":"ir_a","lugar":"despensa"},""" +
+    """{"nombre":"coger","objeto":"patatas"},{"nombre":"ir_a","lugar":"encimera"},""" +
+    """{"nombre":"dejar","lugar":"encimera"},{"nombre":"cortar"}]}"""
+
+/**
+ * Una receta del vaso escrita aquí: en levels/ ya no hay ninguna, pero el servidor sigue sabiendo
+ * ejecutar ese mundo. El programa inicial inclina el vaso antes de llegar a la cazuela.
+ */
+val RECETA_VASO_JSON = """
+    { "receta": {
+        "id": "vaso_de_prueba", "titulo": "Echa 200 ml de agua en la cazuela",
+        "mundoInicial": {
+          "mano": { "posicion": "reposo", "abierta": true, "sujeta": "nada", "levantada": false, "inclinada": false },
+          "vaso": { "posicion": "mesa", "ml": 250 }, "cazuela": { "ml": 0 } },
+        "objetivo": { "cazuelaMl": 200, "vasoPosicion": "mesa", "manoPosicion": "reposo" },
+        "instruccionesDisponibles": ["moverMano", "abrirMano", "cerrarMano", "levantarMano",
+                                     "bajarMano", "inclinarMano", "enderezarMano", "esperar"],
+        "conceptos": ["secuencia", "precondiciones"] },
+      "programaInicial": { "instrucciones": [
+        { "nombre": "moverMano", "destino": "vaso" }, { "nombre": "cerrarMano" }, { "nombre": "levantarMano" },
+        { "nombre": "inclinarMano" }, { "nombre": "moverMano", "destino": "cazuela" }, { "nombre": "esperar", "segundos": 4 },
+        { "nombre": "enderezarMano" }, { "nombre": "moverMano", "destino": "mesa" }, { "nombre": "bajarMano" },
+        { "nombre": "abrirMano" }, { "nombre": "moverMano", "destino": "reposo" } ] },
+      "solucion": { "instrucciones": [
+        { "nombre": "moverMano", "destino": "vaso" }, { "nombre": "cerrarMano" }, { "nombre": "levantarMano" },
+        { "nombre": "moverMano", "destino": "cazuela" }, { "nombre": "inclinarMano" }, { "nombre": "esperar", "segundos": 4 },
+        { "nombre": "enderezarMano" }, { "nombre": "moverMano", "destino": "mesa" }, { "nombre": "bajarMano" },
+        { "nombre": "abrirMano" }, { "nombre": "moverMano", "destino": "reposo" } ] } }
+""".trimIndent()
+
+fun nivelVasoDePrueba() = CatalogoRecetas.desdeTexto(RECETA_VASO_JSON)
+
+/**
+ * Una misión de bucles de la tortilla escrita aquí (la antigua `tortilla_3_bucles`): en levels/ ahora solo
+ * hay misiones de secuencia, pero el simulador y el tutor siguen sabiendo de bloques anidados y de
+ * estructuras obligatorias. El programa inicial quema las patatas en el bloque 6.1.
+ */
+val RECETA_BUCLES_JSON = """
+    { "receta": {
+        "id": "bucles_de_prueba", "titulo": "Repetir sin repetirse", "mundo": "tortilla",
+        "conceptos": ["bucle", "secuencia"],
+        "mundoInicial": {
+          "cocinero": { "lugar": "fogon", "manos": "aceite" },
+          "patatas": { "posicion": "encimera", "cortadas": true },
+          "huevos": { "posicion": "usado" },
+          "cuenco": { "posicion": "encimera", "batido": true },
+          "aceite": { "posicion": "manos" },
+          "fuegoEncendido": true,
+          "sarten": { "aceite": true } },
+        "objetivo": { "patatasDoradas": true, "estructurasObligatorias": ["repetir_hasta"] },
+        "instruccionesDisponibles": ["ir_a", "coger", "dejar", "echar", "remover", "esperar",
+                                     "encender_fuego", "apagar_fuego", "repetir", "repetir_hasta"] },
+      "programaInicial": { "instrucciones": [
+        { "nombre": "dejar" }, { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "coger", "objeto": "patatas" },
+        { "nombre": "ir_a", "lugar": "fogon" }, { "nombre": "echar", "objeto": "patatas" },
+        { "nombre": "repetir", "veces": 6, "cuerpo": [ { "nombre": "remover" } ] } ] },
+      "solucion": { "instrucciones": [
+        { "nombre": "dejar" }, { "nombre": "ir_a", "lugar": "encimera" }, { "nombre": "coger", "objeto": "patatas" },
+        { "nombre": "ir_a", "lugar": "fogon" }, { "nombre": "echar", "objeto": "patatas" },
+        { "nombre": "repetir_hasta", "condicion": "patatas_doradas", "cuerpo": [ { "nombre": "remover" } ] } ] } }
+""".trimIndent()
+
+fun nivelBuclesDePrueba() = CatalogoRecetas.desdeTexto(RECETA_BUCLES_JSON)

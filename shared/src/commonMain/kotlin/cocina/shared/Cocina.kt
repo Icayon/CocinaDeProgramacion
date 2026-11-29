@@ -42,12 +42,17 @@ enum class Cosa {
     @SerialName("cuenco") CUENCO,
     @SerialName("plato") PLATO,
     @SerialName("plato2") PLATO2,
+    /** El cuchillo: para cortar hay que tenerlo en la mano (misiones de Pinche). */
+    @SerialName("cuchillo") CUCHILLO,
+    /** El salero. La sal se echa en el cuenco con los huevos. */
+    @SerialName("sal") SAL,
 }
 
 @Serializable
 enum class TipoCharco {
     @SerialName("aceite") ACEITE,
     @SerialName("huevo") HUEVO,
+    @SerialName("sal") SAL,
 }
 
 @Serializable
@@ -65,7 +70,18 @@ data class Patatas(val posicion: PosicionObjeto = PosicionObjeto.DESPENSA, val c
 data class Huevos(val posicion: PosicionObjeto = PosicionObjeto.NEVERA)
 
 @Serializable
-data class Cuenco(val posicion: PosicionObjeto = PosicionObjeto.ENCIMERA, val batido: Boolean = false)
+data class Cuenco(
+    val posicion: PosicionObjeto = PosicionObjeto.ENCIMERA,
+    val batido: Boolean = false,
+    /** Lleva sal (se echa en el cuenco y pasa a la sartén con el huevo). */
+    val sal: Boolean = false,
+)
+
+@Serializable
+data class Cuchillo(val posicion: PosicionObjeto = PosicionObjeto.ENCIMERA)
+
+@Serializable
+data class Salero(val posicion: PosicionObjeto = PosicionObjeto.DESPENSA)
 
 @Serializable
 data class Aceite(val posicion: PosicionObjeto = PosicionObjeto.DESPENSA)
@@ -87,6 +103,8 @@ data class Sarten(
     val patatas: Boolean = false,
     val coccionPatatas: Int = 0,
     val huevo: Boolean = false,
+    /** El huevo que se echó llevaba sal. */
+    val sal: Boolean = false,
     val cuajado: Int = 0,
     val volteada: Boolean = false,
     val coccionVuelta: Int = 0,
@@ -109,6 +127,8 @@ data class Cocina(
     val aceite: Aceite = Aceite(),
     val plato: Plato = Plato(),
     val plato2: Plato = Plato(),
+    val cuchillo: Cuchillo = Cuchillo(),
+    val sal: Salero = Salero(),
     val neveraAbierta: Boolean = false,
     val fuegoEncendido: Boolean = false,
     val sarten: Sarten = Sarten(),

@@ -33,17 +33,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProfesorRoutesTest {
-    private val nivel = catalogoDePrueba().buscar("verter_200ml")!!
-    private val programaInicial = jsonCocina.encodeToString(nivel.programaInicial)
+    private val nivel = catalogoDePrueba().buscar(PATATA)!!
+    private val programaQueFalla = PROGRAMA_CORTA_EN_LA_MANO
     private val solucion = jsonCocina.encodeToString(nivel.solucion)
 
-    /** Rompe el vaso: soltarlo levantado (paso 3). */
-    private val programaQueRompe = """{"instrucciones":[{"nombre":"moverMano","destino":"vaso"},{"nombre":"cerrarMano"},
-        |{"nombre":"levantarMano"},{"nombre":"abrirMano"}]}""".trimMargin()
+    /** Otro fallo: deja la patata pero corta sin el cuchillo (bloque 5). */
+    private val programaSinCuchillo = PROGRAMA_CORTA_SIN_CUCHILLO
 
-    private val estudioDeGemini = """{"resumen":"Ana entiende el objetivo, pero inclina el vaso antes de llegar.",
-        |"dificultades":["Inclina el vaso fuera de la cazuela (paso 4)."],"fortalezas":["Coge y levanta bien el vaso."],
-        |"recomendaciones":["Podrías pedirle que diga dónde está la mano antes de inclinar."]}""".trimMargin()
+    private val estudioDeGemini = """{"resumen":"Ana entiende el objetivo, pero corta con la patata en la mano.",
+        |"dificultades":["Intenta cortar sin dejar la patata en la tabla (paso 4)."],"fortalezas":["Va a la despensa y coge bien la patata."],
+        |"recomendaciones":["Podrías pedirle que diga qué tiene en la mano antes de cortar."]}""".trimMargin()
 
     private class Entorno {
         val usuarios = repositorioConUsuariosDePrueba()
@@ -89,7 +88,7 @@ class ProfesorRoutesTest {
         }
 
     private suspend fun HttpClient.intento(token: String, programa: String) =
-        postJson(token, "/api/intentos", """{"recetaId":"verter_200ml","programa":$programa}""")
+        postJson(token, "/api/intentos", """{"recetaId":"$PATATA","programa":$programa}""")
 
     private suspend fun HttpClient.ponerInstruccion(token: String, alumnoId: Any, texto: String): HttpResponse =
         put("/api/profesor/alumnos/$alumnoId/instrucciones") {
@@ -131,8 +130,8 @@ class ProfesorRoutesTest {
         val entorno = Entorno()
         conServidor(entorno) {
             val ana = client.tokenDe("ana")
-            client.intento(ana, programaInicial)
-            client.intento(ana, programaInicial)
+            client.intento(ana, programaQueFalla)
+            client.intento(ana, programaQueFalla)
             client.intento(ana, solucion)
             val profe = client.tokenDe("profe")
             client.ponerInstruccion(profe, entorno.idDe("ana"), "Frases cortas")
@@ -164,8 +163,8 @@ class ProfesorRoutesTest {
         entorno.geminiEstudio.respuesta = { estudioDeGemini }
         conServidor(entorno) {
             val ana = client.tokenDe("ana")
-            client.intento(ana, programaInicial)
-            client.postJson(ana, "/api/pistas", """{"recetaId":"verter_200ml"}""")
+            client.intento(ana, programaQueFalla)
+            client.postJson(ana, "/api/pistas", """{"recetaId":"$PATATA"}""")
             client.intento(ana, solucion)
             val profe = client.tokenDe("profe")
             client.postJson(profe, "/api/profesor/alumnos/${entorno.idDe("ana")}/estudio")
@@ -178,11 +177,11 @@ class ProfesorRoutesTest {
             // Intentos del más nuevo al más antiguo, con programa y traza para repetir la animación.
             assertEquals(listOf(true, false), detalle.intentos.map { it.exito })
             val fallido = detalle.intentos.last()
-            assertEquals(nivel.programaInicial, jsonCocina.decodeFromJsonElement(Programa.serializer(), fallido.programa))
-            assertEquals("vaso_derramado", fallido.traza.jsonObject["error"]!!.jsonObject["tipo"].toString().trim('"'))
+            assertEquals(jsonCocina.decodeFromString<Programa>(programaQueFalla), jsonCocina.decodeFromJsonElement(Programa.serializer(), fallido.programa))
+            assertEquals("precondicion_no_cumplida", fallido.traza.jsonObject["error"]!!.jsonObject["tipo"].toString().trim('"'))
 
             val fallo = detalle.fallos.single()
-            assertEquals(TipoError.VASO_DERRAMADO, fallo.tipo)
+            assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, fallo.tipo)
             assertEquals(3, fallo.paso)
             assertEquals(fallido.id, fallo.intentoId)
 
@@ -223,8 +222,8 @@ class ProfesorRoutesTest {
             assertEquals(entorno.idDe("profe"), guardada.profesorId)
 
             val ana = client.tokenDe("ana")
-            client.intento(ana, programaInicial)
-            client.postJson(ana, "/api/pistas", """{"recetaId":"verter_200ml"}""")
+            client.intento(ana, programaQueFalla)
+            client.postJson(ana, "/api/pistas", """{"recetaId":"$PATATA"}""")
             val prompt = entorno.geminiTutor.prompts.single()
             assertTrue("Usa ejemplos de la cocina de casa" in prompt, prompt)
             assertTrue("Primera versión" !in prompt, "solo vale la más reciente")
@@ -251,23 +250,23 @@ class ProfesorRoutesTest {
         entorno.geminiEstudio.respuesta = { estudioDeGemini }
         conServidor(entorno) {
             val ana = client.tokenDe("ana")
-            repeat(3) { client.intento(ana, programaInicial) }
-            client.intento(ana, programaQueRompe)
+            repeat(3) { client.intento(ana, programaQueFalla) }
+            client.intento(ana, programaSinCuchillo)
             val profe = client.tokenDe("profe")
 
             val respuesta = client.postJson(profe, "/api/profesor/alumnos/${entorno.idDe("ana")}/estudio")
             assertEquals(HttpStatusCode.OK, respuesta.status)
             val estudio = jsonApi.decodeFromString<DatosEstudio>(respuesta.bodyAsText())
             assertEquals(OrigenEstudio.GEMINI, estudio.origen)
-            assertEquals(listOf("Podrías pedirle que diga dónde está la mano antes de inclinar."), estudio.recomendaciones)
+            assertEquals(listOf("Podrías pedirle que diga qué tiene en la mano antes de cortar."), estudio.recomendaciones)
 
             assertEquals(FormatoRespuesta.ESTUDIO, entorno.geminiEstudio.formatos.single())
             val prompt = entorno.geminiEstudio.prompts.single()
             // Agregados por tipo, paso, concepto y receta...
-            assertTrue(""""clave": "vaso_derramado"""" in prompt && """"veces": 3""" in prompt, prompt)
+            assertTrue(""""clave": "precondicion_no_cumplida"""" in prompt && """"veces": 3""" in prompt, prompt)
             assertTrue(""""numeroDePaso": 4""" in prompt, prompt)
-            assertTrue(""""clave": "precondiciones"""" in prompt, prompt)
-            assertTrue(""""recetaId": "verter_200ml"""" in prompt, prompt)
+            assertTrue(""""clave": "secuencia"""" in prompt, prompt)
+            assertTrue(""""recetaId": "$PATATA"""" in prompt, prompt)
             // ...y nada de trazas, programas ni el nombre del alumno.
             assertTrue("mundoFinal" !in prompt && "instrucciones" !in prompt && "Ana" !in prompt, prompt)
             assertTrue("opciones" in entorno.geminiEstudio.sistemas.single().lowercase())
@@ -285,7 +284,7 @@ class ProfesorRoutesTest {
         entorno.geminiEstudio.respuesta = { throw RuntimeException("Gemini no responde") }
         conServidor(entorno) {
             val ana = client.tokenDe("ana")
-            repeat(2) { client.intento(ana, programaInicial) }
+            repeat(2) { client.intento(ana, programaQueFalla) }
             client.intento(ana, solucion)
             val profe = client.tokenDe("profe")
 
@@ -294,8 +293,8 @@ class ProfesorRoutesTest {
             )
             assertEquals(OrigenEstudio.DATOS, estudio.origen)
             assertEquals("Ha hecho 3 intentos en 1 receta(s) y ha resuelto 1. Tiene 2 fallos.", estudio.resumen)
-            assertEquals(listOf("Derrama el agua 2 veces en el paso 4 de «Echa 200 ml de agua en la cazuela»."), estudio.dificultades)
-            assertEquals(listOf("Ha resuelto «Echa 200 ml de agua en la cazuela» en 3 intento(s)."), estudio.fortalezas)
+            assertEquals(listOf("Hace una instrucción sin lo que necesita antes 2 veces en el bloque 4 de «Cortar una patata»."), estudio.dificultades)
+            assertEquals(listOf("Ha resuelto «Cortar una patata» en 3 intento(s)."), estudio.fortalezas)
             assertTrue(estudio.recomendaciones.isNotEmpty())
             assertTrue(estudio.recomendaciones.all { it.startsWith("Podrías") || it.startsWith("Una opción") }, estudio.recomendaciones.toString())
             assertEquals(OrigenEstudio.DATOS, entorno.repoProfesor.estudiosGuardados.single().first.origen)
@@ -307,7 +306,7 @@ class ProfesorRoutesTest {
         val entorno = Entorno()
         conServidor(entorno) {
             val ana = client.tokenDe("ana")
-            client.intento(ana, programaInicial)
+            client.intento(ana, programaQueFalla)
             val profe = client.tokenDe("profe")
             for (malo in listOf(
                 "no es json",
@@ -340,12 +339,12 @@ class ProfesorRoutesTest {
     fun elResumenDeLaClaseMuestraCuantosAlumnosFallanEnElMismoPaso() = conServidor {
         for (alumno in listOf("ana", "luis", "sara")) {
             val token = client.tokenDe(alumno)
-            client.intento(token, programaInicial)
+            client.intento(token, programaQueFalla)
             if (alumno == "ana") {
-                client.intento(token, programaInicial)
+                client.intento(token, programaQueFalla)
                 client.intento(token, solucion)
             }
-            if (alumno == "sara") client.intento(token, programaQueRompe)
+            if (alumno == "sara") client.intento(token, programaSinCuchillo)
         }
         val profe = client.tokenDe("profe")
 
@@ -353,20 +352,20 @@ class ProfesorRoutesTest {
         assertEquals(HttpStatusCode.OK, respuesta.status)
         val clase = jsonApi.decodeFromString<ResumenClase>(respuesta.bodyAsText())
         assertEquals(3, clase.alumnos)
-        val receta = clase.recetas.single { it.recetaId == "verter_200ml" }
+        val receta = clase.recetas.single { it.recetaId == PATATA }
         assertEquals(3, receta.alumnosQueLaIntentan)
         assertEquals(1, receta.alumnosQueLaResuelven)
 
         val masRepetido = receta.fallosMasRepetidos.first()
-        assertEquals(TipoError.VASO_DERRAMADO, masRepetido.tipo)
+        assertEquals(TipoError.PRECONDICION_NO_CUMPLIDA, masRepetido.tipo)
         assertEquals(3, masRepetido.paso)
         assertEquals(3, masRepetido.alumnos) // los 3 alumnos fallan en el mismo paso
         assertEquals(4, masRepetido.veces) // ana dos veces
-        assertTrue(masRepetido.mensaje.startsWith("Has inclinado el vaso"))
+        assertTrue(masRepetido.mensaje.startsWith("Tengo las patatas en la mano"))
 
-        val roto = receta.fallosMasRepetidos[1]
-        assertEquals(TipoError.VASO_ROTO, roto.tipo)
-        assertEquals(1, roto.alumnos)
+        val sinCuchillo = receta.fallosMasRepetidos[1]
+        assertEquals(TipoError.OBJETO_NO_DISPONIBLE, sinCuchillo.tipo)
+        assertEquals(1, sinCuchillo.alumnos)
     }
 
     @Test

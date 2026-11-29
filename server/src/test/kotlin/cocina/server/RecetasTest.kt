@@ -5,6 +5,7 @@ import cocina.server.recetas.CatalogoRecetas
 import cocina.server.recetas.ErrorDeReceta
 import cocina.shared.TipoError
 import cocina.shared.ejecutar
+import cocina.shared.jsonCocina
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
@@ -12,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Las recetas de levels/ y la carga del catálogo. */
@@ -32,10 +34,10 @@ class RecetasTest {
     }
 
     @Test
-    fun verter200mlFallaPorInclinarElVasoAntesDeLlegarALaCazuela() {
-        val nivel = assertNotNull(catalogoDePrueba().buscar("verter_200ml"))
+    fun elMundoDelVasoSigueFuncionandoAunqueNoHayaMisionesDelVaso() {
+        val nivel = nivelVasoDePrueba()
+        assertEquals("vaso", nivel.mundo)
         assertEquals(listOf("secuencia", "precondiciones"), nivel.conceptos)
-        assertEquals(200, nivel.vaso!!.objetivo.cazuelaMl)
 
         val traza = ejecutar(nivel.vaso!!, nivel.programaInicial)
         assertEquals(TipoError.VASO_DERRAMADO, traza.error?.tipo)
@@ -45,106 +47,79 @@ class RecetasTest {
         assertEquals(200, solucion.mundoFinal.cazuela.ml)
     }
 
-    @Test
-    fun medir200mlFallaPorEsperarUnSegundoDeMas() {
-        val nivel = assertNotNull(catalogoDePrueba().buscar("medir_200ml"))
-        assertEquals(listOf("secuencia", "medir"), nivel.conceptos)
+    // ── Las tres misiones de pinche ──────────────────────────────────────
 
-        val traza = ejecutar(nivel.vaso!!, nivel.programaInicial)
-        assertEquals(TipoError.OBJETIVO_NO_CUMPLIDO, traza.error?.tipo)
-        assertEquals(250, traza.mundoFinal.cazuela.ml)
-        assertEquals("medir", conceptoDe(TipoError.OBJETIVO_NO_CUMPLIDO, nivel.conceptos))
-
-        val solucion = ejecutar(nivel.vaso!!, nivel.solucion)
-        assertEquals(200, solucion.mundoFinal.cazuela.ml)
-    }
-
-    // ── Las cinco misiones de la tortilla ────────────────────────────────
-
-    private val misiones = listOf(
-        "tortilla_1_secuencia", "tortilla_2_programa", "tortilla_3_bucles", "tortilla_4_condiciones", "tortilla_5_funciones",
-    )
+    private val misiones = listOf("pinche_1_patata", "pinche_2_huevos", "pinche_3_cocinar")
 
     private fun mision(id: String) = assertNotNull(catalogoDePrueba().buscar(id), id)
 
-    /** Error del programa inicial de cada misión: el tipo, el bloque donde falla y su concepto. */
+    private fun sinElPrimero(nivel: cocina.server.recetas.Nivel, nombre: String) =
+        cocina.shared.Programa(nivel.solucion.instrucciones.toMutableList().apply { removeAt(indexOfFirst { it.nombre == nombre }) })
+
     @Test
-    fun cadaMisionEmpiezaConElErrorDeSuConcepto() {
-        data class Esperado(val tipo: TipoError, val ruta: List<Int>?, val concepto: String)
-        val esperados = mapOf(
-            "tortilla_1_secuencia" to Esperado(TipoError.OBJETO_NO_DISPONIBLE, listOf(4), "secuencia"), // bate sin huevos
-            "tortilla_2_programa" to Esperado(TipoError.LUGAR_EQUIVOCADO, listOf(4), "programa"), // aceite al suelo
-            "tortilla_3_bucles" to Esperado(TipoError.COMIDA_QUEMADA, listOf(5, 0), "bucle"), // remueve 6 veces
-            "tortilla_4_condiciones" to Esperado(TipoError.TORTILLA_ROTA, listOf(3), "condicion"), // vuelta sin comprobar
-            "tortilla_5_funciones" to Esperado(TipoError.LUGAR_EQUIVOCADO, listOf(9), "secuencia"), // fallo en la 2.ª ración
-        )
-        for ((id, esperado) in esperados) {
+    fun enLevelsSoloEstanLasTresMisionesDePinche() {
+        assertEquals(misiones, catalogoDePrueba().todos.map { it.id })
+        for (id in misiones) {
             val nivel = mision(id)
             assertEquals("tortilla", nivel.mundo)
-            val error = assertNotNull(nivel.simular(nivel.programaInicial).error, id)
-            assertEquals(esperado.tipo, error.tipo, "$id: ${error.mensaje}")
-            assertEquals(esperado.ruta, error.ruta, id)
-            assertEquals(esperado.concepto, conceptoDe(error, nivel.conceptos), id)
+            assertEquals(listOf("secuencia"), nivel.conceptos, id)
+            assertTrue(nivel.programaInicial.instrucciones.isEmpty(), "$id empieza con el programa vacío")
+            assertNull(nivel.tortilla!!.objetivo.estructurasObligatorias, id)
+        }
+    }
+
+    /** Los errores típicos de cada misión: el tipo, el bloque donde falla y su concepto. */
+    @Test
+    fun cadaMisionFallaDondeSeEquivocaUnAlumno() {
+        data class Caso(val nivel: cocina.server.recetas.Nivel, val mision: String, val programa: cocina.shared.Programa, val tipo: TipoError, val ruta: List<Int>?)
+        val patata = mision("pinche_1_patata")
+        val huevos = mision("pinche_2_huevos")
+        val cocinar = mision("pinche_3_cocinar")
+        val casos = listOf(
+            // corta con la patata en la mano (sin dejarla ni coger el cuchillo)
+            Caso(patata, "patata en la mano", jsonCocina.decodeFromString(PROGRAMA_CORTA_EN_LA_MANO), TipoError.PRECONDICION_NO_CUMPLIDA, listOf(3)),
+            Caso(patata, "sin cuchillo", jsonCocina.decodeFromString(PROGRAMA_CORTA_SIN_CUCHILLO), TipoError.OBJETO_NO_DISPONIBLE, listOf(4)),
+            Caso(patata, "con el cuchillo en la mano", cocina.shared.Programa(patata.solucion.instrucciones.dropLast(1)), TipoError.OBJETIVO_NO_CUMPLIDO, null),
+            Caso(huevos, "bate con los huevos en la mano", sinElPrimero(huevos, "dejar"), TipoError.PRECONDICION_NO_CUMPLIDA, listOf(5)),
+            Caso(huevos, "nevera cerrada", sinElPrimero(huevos, "abrir"), TipoError.OBJETO_NO_DISPONIBLE, listOf(1)),
+            Caso(cocinar, "huevo sin dorar las patatas", sinElPrimero(cocinar, "esperar"), TipoError.PRECONDICION_NO_CUMPLIDA, listOf(18)),
+            Caso(cocinar, "sin sal", cocina.shared.Programa(cocinar.solucion.instrucciones.drop(5)), TipoError.OBJETIVO_NO_CUMPLIDO, null),
+        )
+        for (caso in casos) {
+            val nivel = caso.nivel
+            val error = assertNotNull(nivel.simular(caso.programa).error, caso.mision)
+            assertEquals(caso.tipo, error.tipo, "${caso.mision}: ${error.mensaje}")
+            assertEquals(caso.ruta, error.ruta, caso.mision)
+            assertEquals("secuencia", conceptoDe(error, nivel.conceptos), caso.mision)
         }
     }
 
     @Test
-    fun lasMisionesSeResuelvenConPocosBloques() {
-        // bloques de primer nivel (la de funciones lleva además 6 dentro de «aprender»)
-        val bloques = misiones.associateWith { mision(it).solucion.instrucciones.size }
-        assertEquals(mapOf(
-            "tortilla_1_secuencia" to 10, "tortilla_2_programa" to 6, "tortilla_3_bucles" to 6,
-            "tortilla_4_condiciones" to 6, "tortilla_5_funciones" to 4,
-        ), bloques)
+    fun losObjetivosNuevosDicenQueFalta() {
+        val patata = mision("pinche_1_patata")
+        val conCuchillo = patata.simular(cocina.shared.Programa(patata.solucion.instrucciones.dropLast(1))).error!!
+        assertTrue("cuchillo" in conCuchillo.mensaje || "manos" in conCuchillo.mensaje, conCuchillo.mensaje)
+        val cocinar = mision("pinche_3_cocinar")
+        val sinSal = cocinar.simular(cocina.shared.Programa(cocinar.solucion.instrucciones.drop(5))).error!!
+        assertTrue("sal" in sinSal.mensaje, sinSal.mensaje)
     }
 
     @Test
-    fun cadaMisionExigeLaEstructuraQueEnsena() {
-        // bucles: repetir 3 veces dora las patatas, pero no es lo que se practica
-        val bucles = mision("tortilla_3_bucles")
+    fun lasMisionesSeResuelvenConLosBloquesDeLaComanda() {
+        val bloques = misiones.associateWith { mision(it).solucion.instrucciones.size }
+        assertEquals(mapOf("pinche_1_patata" to 7, "pinche_2_huevos" to 7, "pinche_3_cocinar" to 27), bloques)
+    }
+
+    @Test
+    fun unaMisionConEstructuraObligatoriaLaExige() {
+        // ya no hay misiones de bucles en levels/, pero el servidor sigue sabiendo qué concepto falta
+        val bucles = nivelBuclesDePrueba()
         val repetir3 = bucles.programaInicial.instrucciones.map { if (it.nombre == "repetir") it.copy(veces = 3) else it }
         val conRepetir3 = bucles.simular(cocina.shared.Programa(repetir3))
         assertFalse(conRepetir3.objetivoCumplido)
         assertEquals(TipoError.OBJETIVO_NO_CUMPLIDO, conRepetir3.error?.tipo)
-        assertEquals("La receta sale bien, pero esta misión es para practicar los bucles: usa «repetir hasta».", conRepetir3.error?.mensaje)
+        assertEquals(listOf("repetir_hasta"), conRepetir3.error?.estructurasQueFaltan)
         assertEquals("bucle", conceptoDe(conRepetir3.error!!, bucles.conceptos))
-
-        // condiciones: esperar a ojo funciona, pero hay que usar «si» o «repetir hasta»
-        val condiciones = mision("tortilla_4_condiciones")
-        val aOjo = condiciones.programaInicial.instrucciones.toMutableList()
-            .apply { add(3, cocina.shared.Instruccion("esperar", segundos = 1)) }
-        val conEspera = condiciones.simular(cocina.shared.Programa(aOjo)).error
-        assertEquals(listOf("si", "repetir_hasta"), conEspera?.estructurasQueFaltan)
-
-        // funciones: las dos raciones a mano, sin «aprender» ni «usar receta»
-        val funciones = mision("tortilla_5_funciones")
-        val aMano = funciones.programaInicial.instrucciones.toMutableList()
-            .apply { add(9, cocina.shared.Instruccion("ir_a", lugar = "fogon")) }
-        val sinFuncion = funciones.simular(cocina.shared.Programa(aMano)).error
-        assertEquals(listOf("aprender", "usar_receta"), sinFuncion?.estructurasQueFaltan)
-        assertEquals("funcion", conceptoDe(sinFuncion!!, funciones.conceptos))
-    }
-
-    /**
-     * Título y textos del chef, copiados de `prototipos/cocina-palabras/niveles.json`. Se emparejan por
-     * concepto, no por posición: el prototipo puede tener misiones que el servidor aún no tiene (variables).
-     */
-    @Test
-    fun lasMisionesTienenElTituloYLosTextosDeNivelesJson() {
-        val archivo = carpetaNiveles.resolve("../prototipos/cocina-palabras/niveles.json")
-        val niveles = cocina.shared.jsonCocina.parseToJsonElement(archivo.readText()).let {
-            (it as kotlinx.serialization.json.JsonObject)["niveles"] as kotlinx.serialization.json.JsonArray
-        }.map { it as kotlinx.serialization.json.JsonObject }
-        fun texto(o: kotlinx.serialization.json.JsonObject, campo: String) =
-            (o[campo] as kotlinx.serialization.json.JsonPrimitive).content
-        for (id in misiones) {
-            val receta = mision(id).recetaJson
-            val esperado = niveles.singleOrNull { texto(it, "concepto") == texto(receta, "concepto") }
-            assertNotNull(esperado, "$id: su concepto no está en niveles.json")
-            assertEquals(texto(esperado, "titulo"), texto(receta, "titulo"), id)
-            val chef = receta["chef"] as kotlinx.serialization.json.JsonObject
-            for (campo in listOf("explicacion", "analogia", "fin")) assertEquals(texto(esperado, campo), texto(chef, campo), "$id $campo")
-        }
     }
 
     // ── Carga del catálogo ───────────────────────────────────────────────

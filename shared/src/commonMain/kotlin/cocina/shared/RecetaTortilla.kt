@@ -30,6 +30,10 @@ data class ObjetivoTortilla(
     val tortillaLista: Boolean? = null,
     val racionesServidas: Int? = null,
     val sinCharcos: Boolean? = null,
+    /** El cocinero tiene que acabar con las manos vacías (p. ej. tras soltar el cuchillo). */
+    val manosVacias: Boolean? = null,
+    /** La tortilla (o el huevo del cuenco, si aún no se ha echado) tiene que llevar sal. */
+    val salEnTortilla: Boolean? = null,
     /**
      * Estructuras que el programa tiene que usar (ejecutar) para cumplir la misión. Cada elemento es un
      * grupo de alternativas: `["aprender", "usar_receta"]` pide las dos; `[["si", "repetir_hasta"]]`, una de

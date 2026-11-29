@@ -175,7 +175,7 @@ Respuesta **200** `{"status":"ok","db":"up"}` o **503** `{"status":"error","db":
 > con el mismo simulador y no se fía de lo que diga la web.
 
 ```ts
-const { receta, programaInicial } = await (await fetch(`${API}/api/recetas/verter_200ml`, { headers })).json();
+const { receta, programaInicial } = await (await fetch(`${API}/api/recetas/pinche_1_patata`, { headers })).json();
 // programa: lo que ha montado el alumno en Blockly (al empezar, programaInicial).
 // 1) Animar ya: la receta va tal cual a ejecutarJson.
 const traza = JSON.parse(cocina.shared.ejecutarJson(JSON.stringify(receta), JSON.stringify(programa)));
@@ -197,42 +197,38 @@ Las recetas se leen de `levels/*.json` al arrancar el servidor (carpeta configur
 Cualquier rol. Respuesta **200**, ordenada por `id`:
 ```json
 [
-  { "id": "medir_200ml", "titulo": "Mide justo 200 ml con un vaso de 300 ml", "conceptos": ["secuencia", "medir"], "mundo": "vaso" },
-  { "id": "tortilla_1_secuencia", "titulo": "Paso a paso", "conceptos": ["secuencia"], "mundo": "tortilla" },
-  { "id": "tortilla_3_bucles", "titulo": "Repetir sin repetirse", "conceptos": ["bucle", "secuencia"], "mundo": "tortilla" },
-  "…",
-  { "id": "verter_200ml", "titulo": "Echa 200 ml de agua en la cazuela", "conceptos": ["secuencia", "precondiciones"], "mundo": "vaso" }
+  { "id": "pinche_1_patata", "titulo": "Cortar una patata", "conceptos": ["secuencia"], "mundo": "tortilla" },
+  { "id": "pinche_2_huevos", "titulo": "Batir los huevos", "conceptos": ["secuencia"], "mundo": "tortilla" },
+  { "id": "pinche_3_cocinar", "titulo": "A cocinar", "conceptos": ["secuencia"], "mundo": "tortilla" }
 ]
 ```
-`mundo`: `"vaso"` (el robot del vaso) o `"tortilla"` (la cocina 3D del prototipo, con las 5 misiones
-`tortilla_1_secuencia` … `tortilla_5_funciones`). La web elige la escena según este campo.
+`mundo`: `"tortilla"` (la cocina 3D del prototipo; ahora las tres misiones de pinche `pinche_1_patata`,
+`pinche_2_huevos` y `pinche_3_cocinar`) o `"vaso"` (el robot del vaso: el servidor lo sigue sabiendo ejecutar,
+pero en `levels/` ya no hay recetas del vaso). La web elige la escena según este campo.
 
-Las recetas de la tortilla traen además, en `GET /api/recetas/{id}`, `nivel` (1–5), `concepto` (como lo ve el
-alumno: «Bucles») y `chef` con `explicacion`, `analogia` y `fin` (los textos del chef (Little JetMouse) de `niveles.json`).
+Las recetas de la tortilla traen además, en `GET /api/recetas/{id}`, `rango` («pinche»), `nivel`, `concepto` (como lo ve el
+alumno: «Secuencia») y `chef` con `explicacion`, `analogia` y `fin` (los textos del chef (Little JetMouse) de `niveles.json`).
 Su formato, los bloques con estructura y la ruta de la traza están en
 [`ARQUITECTURA.md`](ARQUITECTURA.md#mundo-de-la-tortilla).
 
 ### `GET /api/recetas/{id}` — una receta 🔒
 
 Cualquier rol. Respuesta **200**: la receta tal como está en el archivo (para pasarla a `ejecutarJson`)
-y el programa con el que empieza el alumno, que **tiene un error a propósito**. La solución nunca se envía.
+y el programa con el que empieza el alumno (en las misiones de pinche, vacío). La solución nunca se envía.
 ```json
 {
   "receta": {
-    "id": "verter_200ml",
-    "titulo": "Echa 200 ml de agua en la cazuela",
-    "mundoInicial": { "mano": { "posicion": "reposo", "…": "…" }, "vaso": { "posicion": "mesa", "ml": 250 }, "cazuela": { "ml": 0 } },
-    "objetivo": { "cazuelaMl": 200, "vasoPosicion": "mesa", "manoPosicion": "reposo" },
-    "instruccionesDisponibles": ["moverMano", "abrirMano", "…"],
-    "conceptos": ["secuencia", "precondiciones"]
+    "id": "pinche_1_patata",
+    "titulo": "Cortar una patata",
+    "mundo": "tortilla",
+    "rango": "pinche",
+    "chef": { "explicacion": "…", "analogia": "…", "fin": "…" },
+    "subobjetivos": [ "…" ],
+    "objetivo": { "patatasCortadas": true, "manosVacias": true },
+    "instruccionesDisponibles": ["ir_a", "coger", "dejar", "cortar"],
+    "conceptos": ["secuencia"]
   },
-  "programaInicial": { "instrucciones": [
-    { "nombre": "moverMano", "destino": "vaso" },
-    { "nombre": "cerrarMano" },
-    { "nombre": "levantarMano" },
-    { "nombre": "inclinarMano" },
-    "…"
-  ] }
+  "programaInicial": { "instrucciones": [] }
 }
 ```
 Errores: **404** `{"error":"Esa receta no existe"}`.
@@ -241,20 +237,20 @@ Errores: **404** `{"error":"Esa receta no existe"}`.
 
 Petición:
 ```json
-{ "recetaId": "verter_200ml", "programa": { "instrucciones": [ { "nombre": "moverMano", "destino": "vaso" }, "…" ] } }
+{ "recetaId": "pinche_1_patata", "programa": { "instrucciones": [ { "nombre": "ir_a", "lugar": "despensa" }, "…" ] } }
 ```
 
 El servidor ejecuta el programa con el simulador, guarda el intento en `intentos` y, si falla,
-el fallo en `fallos`. Respuesta **200** (también cuando el programa falla: un fallo del robot no es un error de la API):
+el fallo en `fallos`. Respuesta **200** (también cuando el programa falla: un fallo del cocinero no es un error de la API):
 ```json
 {
   "intentoId": "276c951b-93ed-4241-b19d-27cae797051c",
   "traza": {
-    "recetaId": "verter_200ml",
+    "recetaId": "pinche_1_patata",
     "pasos": [ "… uno por instrucción ejecutada; el último lleva el error …" ],
-    "mundoFinal": { "mano": { "…": "…" }, "vaso": { "posicion": "mano", "ml": 0 }, "cazuela": { "ml": 0 } },
+    "mundoFinal": { "cocinero": { "lugar": "encimera", "manos": "patatas" }, "…": "…" },
     "objetivoCumplido": false,
-    "error": { "tipo": "vaso_derramado", "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "paso": 3 }
+    "error": { "tipo": "precondicion_no_cumplida", "mensaje": "Tengo las patatas en la mano: así no puedo cortarlas. Primero déjalas en la tabla.", "paso": 3, "ruta": [3] }
   },
   "exito": false,
   "fallosEnEstaReceta": 1
@@ -275,7 +271,7 @@ Errores:
   o si tiene más de 200 bloques, contando los que van dentro de bucles, condiciones y recetas guardadas.
 
 Un programa de la tortilla que cumple la receta pero no usa la estructura de la misión (por ejemplo
-`repetir 3 { remover }` en `tortilla_3_bucles`, que pide `repetir_hasta`) es un intento fallido con
+`repetir 3 { remover }` en una misión de bucles que pide `repetir_hasta`; ahora no hay ninguna en `levels/`) es un intento fallido con
 `objetivo_no_cumplido`, `"estructurasQueFaltan": ["repetir_hasta"]` en el error y el mensaje
 «La receta sale bien, pero esta misión es para practicar los bucles: usa «repetir hasta».».
 - **401** sin token válido; **403** `{"error":"Solo para el rol alumno"}` con el token de un profesor.
@@ -305,13 +301,13 @@ La petición no se queda colgada nunca. Cada pista se guarda en la tabla `pistas
 
 Petición:
 ```json
-{ "recetaId": "verter_200ml" }
+{ "recetaId": "pinche_1_patata" }
 ```
 
 Respuesta **200**:
 ```json
 {
-  "pista": "¿Dónde tiene que estar el vaso justo en el momento en que cae el agua?",
+  "pista": "Cada acción necesita que antes se cumpla algo. ¿Qué tenía que estar preparado antes de ese bloque?",
   "nivel": 1,
   "concepto": "secuencia",
   "origen": "gemini"
@@ -338,7 +334,7 @@ Errores:
 const r = await fetch(`${API}/api/pistas`, {
   method: "POST",
   headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-  body: JSON.stringify({ recetaId: "verter_200ml" }),
+  body: JSON.stringify({ recetaId: "pinche_1_patata" }),
 });
 if (r.status === 409) { /* todavía no hay fallos: no hay nada que explicar */ }
 const { pista, nivel } = await r.json();
@@ -383,19 +379,19 @@ Respuesta **200**:
   "alumno": { "id": "f4405cfa-…", "usuario": "ana", "nombre": "Ana", "rol": "alumno" },
   "instruccion": { "texto": "…", "creadoEn": "…" },
   "intentos": [
-    { "id": "2545…", "recetaId": "verter_200ml", "exito": true, "creadoEn": "…",
+    { "id": "2545…", "recetaId": "pinche_1_patata", "exito": true, "creadoEn": "…",
       "programa": { "instrucciones": [ "…" ] }, "traza": { "pasos": [ "…" ], "objetivoCumplido": true, "…": "…" } }
   ],
   "fallos": [
-    { "intentoId": "276c…", "recetaId": "verter_200ml", "tipo": "vaso_derramado", "paso": 3,
-      "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "concepto": "secuencia", "creadoEn": "…" }
+    { "intentoId": "276c…", "recetaId": "pinche_1_patata", "tipo": "precondicion_no_cumplida", "paso": 3, "bloque": "4",
+      "mensaje": "Tengo las patatas en la mano: así no puedo cortarlas. Primero déjalas en la tabla.", "concepto": "secuencia", "creadoEn": "…" }
   ],
   "pistas": [
-    { "recetaId": "verter_200ml", "intentoId": "276c…", "nivel": 1, "pista": "¿Dónde tiene que estar el vaso…?",
+    { "recetaId": "pinche_1_patata", "intentoId": "276c…", "nivel": 1, "pista": "Cada acción necesita que antes se cumpla algo…",
       "concepto": "secuencia", "origen": "predefinida", "creadoEn": "…" }
   ],
   "estudios": [ { "…": "como en POST …/estudio" } ],
-  "resumen": { "intentos": 2, "fallos": 1, "porTipoDeError": [ { "clave": "vaso_derramado", "veces": 1 } ], "…": "…" }
+  "resumen": { "intentos": 2, "fallos": 1, "porTipoDeError": [ { "clave": "precondicion_no_cumplida", "veces": 1 } ], "…": "…" }
 }
 ```
 - `intentos`: los **50 más recientes**, del más nuevo al más antiguo, con `programa` y `traza` en el mismo
@@ -428,8 +424,8 @@ Respuesta **200** (ejemplo real de la prueba con `gemini-3.1-flash-lite`):
 {
   "id": "7c531074-450e-44c6-9c65-9409b7b93c01",
   "origen": "gemini",
-  "resumen": "El alumno ha completado con éxito la receta de verter agua tras dos intentos. …",
-  "dificultades": ["Se produjo un error de vaso derramado durante el cuarto paso de la secuencia.", "…"],
+  "resumen": "El alumno ha completado con éxito la misión de cortar la patata tras dos intentos. …",
+  "dificultades": ["Intenta cortar con la patata aún en la mano (bloque 4).", "…"],
   "fortalezas": ["Logró resolver la receta en su segundo intento.", "…"],
   "recomendaciones": ["Una opción es repasar el concepto de secuencia lógica mediante ejemplos cotidianos…", "…"],
   "creadoEn": "2026-11-28T17:07:19.249872Z"
@@ -453,14 +449,15 @@ Respuesta **200**:
   "alumnos": 3,
   "recetas": [
     {
-      "recetaId": "verter_200ml",
-      "titulo": "Echa 200 ml de agua en la cazuela",
+      "recetaId": "pinche_1_patata",
+      "titulo": "Cortar una patata",
       "alumnosQueLaIntentan": 3,
-      "alumnosQueLaResuelven": 1,
+      "alumnosQueLaResuelven": 3,
       "fallosMasRepetidos": [
-        { "tipo": "vaso_derramado", "paso": 3,
-          "mensaje": "Has inclinado el vaso fuera de la cazuela y el agua se ha derramado.", "alumnos": 3, "veces": 4 },
-        { "tipo": "vaso_roto", "paso": 3, "mensaje": "Has abierto la mano con el vaso levantado: …", "alumnos": 1, "veces": 1 }
+        { "tipo": "precondicion_no_cumplida", "paso": 3, "bloque": "4",
+          "mensaje": "Tengo las patatas en la mano: así no puedo cortarlas. Primero déjalas en la tabla.", "alumnos": 3, "veces": 3 },
+        { "tipo": "objeto_no_disponible", "paso": 4, "bloque": "5",
+          "mensaje": "¿Con qué? Para cortar necesito el cuchillo en la mano.", "alumnos": 1, "veces": 1 }
       ]
     }
   ]
@@ -470,10 +467,10 @@ Respuesta **200**:
 
 En la tortilla los fallos se agrupan por **bloque** en vez de por paso (con bucles, el número de paso cambia según
 las vueltas que dé cada alumno; el bloque no). Entonces el fallo lleva `bloque` y `paso` es el más frecuente.
-Con los datos de demo:
+Con los datos de demo, en `pinche_2_huevos`:
 ```json
-{ "recetaId": "tortilla_3_bucles", "titulo": "Repetir sin repetirse", "alumnosQueLaIntentan": 3, "alumnosQueLaResuelven": 2,
+{ "recetaId": "pinche_2_huevos", "titulo": "Batir los huevos", "alumnosQueLaIntentan": 3, "alumnosQueLaResuelven": 2,
   "fallosMasRepetidos": [
-    { "tipo": "comida_quemada", "paso": 10, "bloque": "6.1",
-      "mensaje": "Las patatas han estado demasiado tiempo al fuego y se han quemado.", "alumnos": 3, "veces": 5 } ] }
+    { "tipo": "precondicion_no_cumplida", "paso": 5, "bloque": "6",
+      "mensaje": "Tengo los huevos en la mano: así no puedo batirlos. Primero déjalos junto al cuenco.", "alumnos": 2, "veces": 4 }, "…" ] }
 ```

@@ -24,7 +24,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** El tutor sin servidor: niveles, prompt, filtro anti-solución y pistas predefinidas. */
 class TutorTest {
-    private val nivel = catalogoDePrueba().buscar("verter_200ml")!!
+    private val nivel = nivelVasoDePrueba()
     private val intento = IntentoFallido(
         intentoId = UUID.randomUUID(),
         programaJson = jsonCocina.encodeToString(nivel.programaInicial),
@@ -212,7 +212,7 @@ class TutorTest {
 
     @Test
     fun elPromptDeLaTortillaNumeraLosBloquesYDiceDondeFalla() {
-        val bucles = catalogoDePrueba().buscar("tortilla_3_bucles")!!
+        val bucles = nivelBuclesDePrueba()
         val fallo = IntentoFallido(
             intentoId = UUID.randomUUID(),
             programaJson = jsonCocina.encodeToString(bucles.programaInicial),
@@ -235,8 +235,22 @@ class TutorTest {
     }
 
     @Test
+    fun elPromptDeLaPatataDiceQueHayQueAcabarConLasManosVacias() {
+        val patata = catalogoDePrueba().buscar(PATATA)!!
+        val fallo = IntentoFallido(
+            UUID.randomUUID(), PROGRAMA_CORTA_EN_LA_MANO, TipoError.PRECONDICION_NO_CUMPLIDA, 3,
+            "Tengo las patatas en la mano: así no puedo cortarlas. Primero déjalas en la tabla.",
+        )
+        val gemini = GeminiFalso()
+        runBlocking { Tutor(gemini).pista(patata, fallo, 1, null) }
+        val prompt = gemini.prompts.single()
+        assertTrue("acabar con las patatas cortadas, las manos vacías" in prompt, prompt)
+        assertTrue("4. cortar" in prompt, prompt)
+    }
+
+    @Test
     fun siFaltaLaEstructuraElPromptLoDiceYLaPredefinidaExplicaElConcepto() {
-        val bucles = catalogoDePrueba().buscar("tortilla_3_bucles")!!
+        val bucles = nivelBuclesDePrueba()
         val repetir3 = bucles.programaInicial.instrucciones.map { if (it.nombre == "repetir") it.copy(veces = 3) else it }
         val fallo = IntentoFallido(
             UUID.randomUUID(), jsonCocina.encodeToString(cocina.shared.Programa(repetir3)), TipoError.OBJETIVO_NO_CUMPLIDO, null,

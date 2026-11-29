@@ -26,7 +26,7 @@ Detalle completo en [docs/STACK.md](docs/STACK.md).
 web/          Frontend Vite + TypeScript + Three.js: cocina 3D, robot, Blockly, panel del profesor
 server/       Ktor: API, Gemini, Tiger Data
 shared/       Kotlin Multiplatform: tipos, simulador y recetas (lo usan frontend y servidor)
-levels/       Recetas en JSON (misiones de la tortilla y del vaso)
+levels/       Recetas en JSON (las tres misiones de pinche de la tortilla)
 prototipos/   Prototipos del frontend sin compilar (hoy: prototipos/cocina-palabras, «Cooking Code»)
 docs/         Documentación del proyecto
 scripts/      Automatizaciones (subir a GitHub, etc.)
@@ -36,7 +36,7 @@ scripts/      Automatizaciones (subir a GitHub, etc.)
 
 | Parte | Estado |
 |---|---|
-| Simulador (vaso y tortilla), 5 misiones, intentos, pistas con Gemini, panel básico del profesor | ✅ `shared/`, `server/`, `levels/` |
+| Simulador (vaso y tortilla), 3 misiones de pinche, intentos, pistas con Gemini, panel básico del profesor | ✅ `shared/`, `server/`, `levels/` |
 | Prototipo del frontend: intro, login temporal, zona de alumnos, sala del profesorado y juego | ✅ `prototipos/cocina-palabras/` (sin servidor: guarda en el navegador) |
 | `web/` (Vite + TypeScript + Three.js + Blockly) | ❌ Por crear |
 | Auth0 y conexión del frontend con el servidor | ❌ Pendiente |
