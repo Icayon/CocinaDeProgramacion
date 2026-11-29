@@ -224,3 +224,14 @@ export interface MisionPersonal {
   receta: Receta & { subobjetivos?: SubobjetivoMision[] };
   solucion: Programa;
 }
+
+/** Repaso del alumno («Revisar mis tareas»): Gemini revisa todas sus misiones. No se guarda. */
+export interface RepasoAlumno {
+  /** gemini, o datos si se calculó sin IA. */
+  origen: 'gemini' | 'datos';
+  resumen: string;
+  loQueHacesBien: string[];
+  loQueTeCuesta: string[];
+  consejo: string;
+  creadoEn: string;
+}
