@@ -3,6 +3,16 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Ivan + Claude Code — rama `docs/readme-bonito`
+
+### Añadido
+- **README nuevo en inglés** (`README.md`) y su versión en español (`README.es.md`): banner con Little JetMouse,
+  insignias, enlace a Devpost, qué hace para alumno y profesor, diagrama de arquitectura (Mermaid), tecnología, cómo
+  ejecutarlo en local, cómo contribuir y el equipo (Ivan, Eidur Prévost y Whattss). Serio en el contenido y con los
+  comentarios de Little JetMouse para el humor. La tabla de documentos del equipo pasa a `README.es.md`.
+- **Licencia MIT** (`LICENSE`) para que cualquiera pueda seguir desarrollándolo.
+- `docs/img/`: banner de 1280×640 (sirve también de vista previa al compartir el enlace) y Little JetMouse en SVG.
+
 ## 2026-11-29 · Eidur + Claude Code — rama `fix/web-sin-decoracion` (`web/`)
 
 ### Quitado
