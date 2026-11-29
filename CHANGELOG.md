@@ -3,6 +3,13 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Ivan + Claude Code — rama `feat/api-subdominio`
+
+### Cambiado
+- **Docker: la API pasa a su propio dominio**, `https://api.cookingcode.icayon.dev`, y la web se queda en
+  `https://cookingcode.icayon.dev`. Así Traefik no tiene que repartir por ruta (quitaba el prefijo `/api`). Variable
+  nueva `API_URL` (la web la graba al compilar); `PUBLIC_URL` queda solo para CORS. Guía actualizada en `docs/DOCKER.md`.
+
 ## 2026-11-29 · Ivan + Claude Code — rama `fix/web-raiz`
 
 ### Arreglado

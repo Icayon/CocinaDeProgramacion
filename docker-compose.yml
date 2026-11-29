@@ -1,8 +1,8 @@
 # Cooking Code en Coolify. Guía: docs/DOCKER.md
 #
-# Dos contenedores; el proxy (Traefik) reparte por ruta:
-#   https://cookingcode.icayon.dev/api/...  → server:8081  (API Ktor; SIN quitar el prefijo /api)
-#   https://cookingcode.icayon.dev/...      → web:3000     (Node sirviendo la web compilada)
+# Dos contenedores, cada uno con su dominio en Coolify:
+#   https://api.cookingcode.icayon.dev  → server:8081  (API Ktor)
+#   https://cookingcode.icayon.dev      → web:3000     (Node sirviendo la web compilada)
 # La base de datos es la de Tiger Data (cloud), en DATABASE_URL.
 #
 # Las variables ${...} aparecen en la pestaña "Environment Variables" de Coolify.
@@ -23,7 +23,7 @@ services:
       REGISTRO_PROFESOR_ACTIVO: ${REGISTRO_PROFESOR_ACTIVO:-true}
       REGISTRO_LIMITE_POR_IP: ${REGISTRO_LIMITE_POR_IP:-10}
       DATOS_DEMO: ${DATOS_DEMO:-false}
-      # Web y API en el mismo dominio: CORS solo necesita ese origen.
+      # Origen de la web: es el único al que CORS deja llamar a la API desde el navegador.
       CLIENT_URL: ${PUBLIC_URL:-https://cookingcode.icayon.dev}
       APP_ENV: production
       PORT: "8081"
@@ -46,8 +46,8 @@ services:
       context: .
       target: web
       args:
-        # Se graba en la web al compilar: la web llama a ${PUBLIC_URL}/api/...
-        PUBLIC_URL: ${PUBLIC_URL:-https://cookingcode.icayon.dev}
+        # Se graba en la web al compilar: la web llama a ${API_URL}/api/...
+        API_URL: ${API_URL:-https://api.cookingcode.icayon.dev}
         MOSTRAR_USUARIOS_DEMO: ${VITE_MOSTRAR_USUARIOS_DEMO:-true}
     expose:
       - "3000"
