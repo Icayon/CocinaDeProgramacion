@@ -65,17 +65,9 @@ Una botella de aceite derramada, una tortilla quemada o la nevera abierta se rec
 
 La regla de oro: **el simulador decide, la IA solo explica.**
 
-```mermaid
-flowchart TB
-    S["👩‍🎓 Alumno<br/>escribe una orden"] --> I["Intérprete<br/>texto → bloques"]
-    I --> SimW["🧩 Simulador<br/>(Kotlin → JavaScript)"]
-    SimW --> K["🍳 Cocina 3D<br/>Three.js"]
-    I -- "intento" --> API["Servidor Ktor"]
-    API --> SimS["🧩 El mismo simulador<br/>(Kotlin → JVM)"]
-    API <--> DB[("🐯 Tiger Data<br/>Postgres + TimescaleDB")]
-    API <--> G["✨ API de Gemini<br/>pistas · estudios · misiones"]
-    T["🧑‍🏫 Profesor"] --> API
-```
+<p align="center">
+  <img src="docs/img/arquitectura.png" alt="Arquitectura: el navegador interpreta y anima con el simulador; el servidor Ktor valida con el mismo simulador, guarda en Tiger Data y pide textos a Gemini" width="100%">
+</p>
 
 - **Un simulador, dos sitios.** Las reglas de la cocina se escriben una sola vez en **Kotlin Multiplatform** (`shared/`)
   y se compilan a **JavaScript** para el navegador (para animar) y a la **JVM** para el servidor (para validar). El

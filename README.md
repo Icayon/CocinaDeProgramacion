@@ -66,17 +66,9 @@ A spilled bottle of oil, a burnt omelette or a fridge left open are remembered f
 
 The golden rule: **the simulator decides, the AI only explains.**
 
-```mermaid
-flowchart TB
-    S["👩‍🎓 Student<br/>types an order"] --> I["Interpreter<br/>text → blocks"]
-    I --> SimW["🧩 Simulator<br/>(Kotlin → JavaScript)"]
-    SimW --> K["🍳 3D kitchen<br/>Three.js"]
-    I -- "attempt" --> API["Ktor server"]
-    API --> SimS["🧩 Same simulator<br/>(Kotlin → JVM)"]
-    API <--> DB[("🐯 Tiger Data<br/>Postgres + TimescaleDB")]
-    API <--> G["✨ Gemini API<br/>hints · studies · missions"]
-    T["🧑‍🏫 Teacher"] --> API
-```
+<p align="center">
+  <img src="docs/img/architecture.png" alt="Architecture: the browser interprets and animates with the simulator; the Ktor server validates with the same simulator, stores in Tiger Data and asks Gemini for texts" width="100%">
+</p>
 
 - **One simulator, two places.** The rules of the kitchen are written once in **Kotlin Multiplatform** (`shared/`) and
   compiled to **JavaScript** for the browser (to animate) and to the **JVM** for the server (to validate). The browser
