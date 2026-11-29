@@ -1,0 +1,24 @@
+# Secretos: nunca dentro de una imagen (el servidor los recibe al arrancar, con env_file)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Lo que se genera dentro de Docker
+**/build/
+**/.gradle/
+.kotlin/
+**/node_modules/
+web/dist/
+kotlin-js-store/.cache/
+
+# Nada de esto hace falta para compilar
+.git/
+.idea/
+.entire/
+.claude/
+.agents/
+docs/
+scripts/
+*.md

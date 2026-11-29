@@ -60,11 +60,14 @@ data class RespuestaErrorCampo(val error: String, val campo: String? = null)
  * @param activo si es false, POST /api/auth/registro no existe (404).
  * @param profesorActivo si es false, solo se pueden registrar alumnos (403 al pedir el rol profesor).
  * @param limitePorIp registros permitidos por dirección IP cada 15 minutos; 0 lo desactiva.
+ * @param confiarEnProxy si es true, la IP se lee de la cabecera `X-Real-IP`. Solo cuando el servidor está
+ *   detrás de un proxy propio que la sobrescribe siempre (el nginx de Docker) y no se puede llegar a él directamente.
  */
 data class ConfigRegistro(
     val activo: Boolean = true,
     val profesorActivo: Boolean = true,
     val limitePorIp: Int = 10,
+    val confiarEnProxy: Boolean = false,
 )
 
 /** Todo lo que necesitan las rutas de autenticación. */
@@ -157,8 +160,11 @@ fun Route.rutasDeAuth(auth: DependenciasAuth) {
  */
 private fun Route.rutaDeRegistro(auth: DependenciasAuth) {
     post("/registro") {
-        // La IP de la conexión, sin mirar X-Forwarded-For (lo podría falsear cualquiera).
-        val espera = auth.limiteRegistro.intentar(call.request.origin.remoteHost)
+        // La IP de la conexión, sin mirar X-Forwarded-For (lo podría falsear cualquiera). Detrás del nginx
+        // de Docker la conexión siempre viene de nginx, que pone la IP real en X-Real-IP (y pisa la del cliente).
+        val ipConexion = call.request.origin.remoteHost
+        val ip = if (auth.registro.confiarEnProxy) call.request.headers["X-Real-IP"]?.trim()?.takeIf { it.isNotEmpty() } ?: ipConexion else ipConexion
+        val espera = auth.limiteRegistro.intentar(ip)
         if (espera != null) {
             call.response.header(HttpHeaders.RetryAfter, espera.toSeconds().coerceAtLeast(1).toString())
             call.respond(HttpStatusCode.TooManyRequests, RespuestaError(MENSAJE_DEMASIADOS_REGISTROS))

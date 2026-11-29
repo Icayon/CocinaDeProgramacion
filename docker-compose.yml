@@ -1,0 +1,57 @@
+# Cooking Code en un servidor propio.
+#   1. Copia la plantilla y rellena las claves:   cp .env.example .env
+#   2. Pon en PUBLIC_URL la dirección con la que se entra a la web (dominio o IP y puerto).
+#   3. Arranca:                                    docker compose up -d --build
+# Más detalle: docs/DOCKER.md
+#
+# Docker Compose lee el .env de esta carpeta: sirve tanto para las variables de abajo (${...})
+# como para las del servidor (env_file).
+
+services:
+  server:
+    build:
+      context: .
+      target: server
+    image: cooking-code-server
+    env_file: .env
+    environment:
+      # La web y la API van en el mismo dominio (nginx reenvía /api/), así que CORS solo necesita ese origen.
+      CLIENT_URL: ${PUBLIC_URL:-http://localhost:8080}
+      APP_ENV: production
+      PORT: "8081"
+      NIVELES_DIR: levels
+      # Al servidor solo se llega por nginx, que pone la IP real del visitante en X-Real-IP.
+      CONFIAR_EN_PROXY: "true"
+    # Sin "ports": el servidor no se publica fuera, solo lo ve nginx.
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+        MOSTRAR_USUARIOS_DEMO: ${VITE_MOSTRAR_USUARIOS_DEMO:-true}
+    image: cooking-code-web
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  # Base de datos propia (opcional). Por defecto se usa la de Tiger Data del .env.
+  # Para usar esta:  docker compose --profile db up -d --build
+  # y en el .env:    DATABASE_URL=postgres://cocina:${DB_PASSWORD}@db:5432/cocina
+  db:
+    profiles: ["db"]
+    image: timescale/timescaledb:latest-pg17
+    environment:
+      POSTGRES_USER: cocina
+      POSTGRES_DB: cocina
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Pon DB_PASSWORD en el .env para usar la base de datos propia}
+    volumes:
+      - datos-db:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  datos-db:

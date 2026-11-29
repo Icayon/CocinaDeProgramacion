@@ -3,6 +3,17 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Ivan + Claude Code — rama `feat/docker`
+
+### Añadido
+- **Docker** para montarlo en un servidor propio: `Dockerfile` con dos imágenes (`server`: API Ktor en Java 21;
+  `web`: la web compilada en nginx, que reenvía `/api/` al servidor para que todo vaya en el mismo dominio),
+  `docker-compose.yml` (con una base de datos TimescaleDB propia opcional, perfil `db`), `docker/nginx.conf`,
+  `.dockerignore` (el `.env` nunca entra en una imagen) y la guía `docs/DOCKER.md`. Variables nuevas en
+  `.env.example`: `PUBLIC_URL`, `WEB_PORT` y `DB_PASSWORD`.
+- **`CONFIAR_EN_PROXY`** (servidor, `false` por defecto): detrás del nginx de Docker, el límite de registros por IP
+  usa la IP real de `X-Real-IP` en vez de la de nginx (si no, todos compartirían el mismo límite). Con tests.
+
 ## 2026-11-29 · Ivan + Claude Code — rama `docs/readme-bonito`
 
 ### Añadido
