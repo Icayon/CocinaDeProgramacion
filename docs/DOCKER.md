@@ -1,25 +1,30 @@
 # Cooking Code en Coolify
 
-| Dirección | Qué es |
-|---|---|
-| `https://cookingcode.icayon.dev` | La web (contenedor `web`: nginx con la web compilada) |
-| `https://cookingcode.icayon.dev/api/` | La API (nginx la reenvía al contenedor `server`, Ktor en Java 21) |
+Dos contenedores; el proxy (Traefik, en Coolify) reparte por ruta en el mismo dominio:
+
+| Dirección | Contenedor | Puerto |
+|---|---|---|
+| `https://cookingcode.icayon.dev/api/…` | `server`: API Ktor (Java 21) | 8081 |
+| `https://cookingcode.icayon.dev/…` | `web`: Node (`serve`) con la web compilada | 3000 |
 
 La base de datos es la de **Tiger Data** (cloud): no se despliega ningún Postgres.
-
-```
-Navegador ──HTTPS──▶ Traefik (Coolify) ──▶ web (nginx :80) ──/api/──▶ server (Ktor :8081) ──▶ Tiger Data
-```
-
-Solo `web` lleva dominio. `server` no se publica: solo lo ve nginx por la red interna del compose.
 Las claves **nunca** entran en las imágenes (`.dockerignore` deja fuera el `.env`): Coolify se las pasa al arrancar.
+
+## El proxy
+
+- `/api` va a `server:8081` **sin quitar el prefijo**: el servidor espera las rutas completas (`/api/auth/login`…).
+  Si en Coolify pones al servicio `server` el dominio `https://cookingcode.icayon.dev/api`, comprueba que no
+  añade un *strip prefix*.
+- Todo lo demás va a `web:3000`.
+- `CONFIAR_EN_PROXY=true` (por defecto en el compose): el servidor lee la IP del visitante de `X-Real-IP`, que
+  Traefik sobrescribe siempre. Así el límite de registros cuenta por visitante. Si al servidor se pudiera llegar
+  sin pasar por el proxy (un puerto publicado), ponlo a `false`.
 
 ## Crear el recurso en Coolify
 
-1. **+ New → Resource → Docker Compose** (repositorio de GitHub `Icayon/CocinaDeProgramacion`, rama `main`).
-   - Build Pack: **Docker Compose**. Docker Compose Location: `/docker-compose.yml`.
-2. En el servicio **web**: Domains → `https://cookingcode.icayon.dev` (puerto 80; Coolify configura Traefik y el
-   certificado). El servicio **server** se deja **sin dominio**.
+1. **+ New → Resource → Docker Compose**: repositorio `Icayon/CocinaDeProgramacion`, rama `main`,
+   Docker Compose Location `/docker-compose.yml`.
+2. Dominios: `web` → `https://cookingcode.icayon.dev` (puerto 3000); `server` → `/api` del mismo dominio (puerto 8081).
 3. **Environment Variables** (Coolify las saca del `docker-compose.yml`):
 
    | Variable | Valor |
@@ -28,7 +33,7 @@ Las claves **nunca** entran en las imágenes (`.dockerignore` deja fuera el `.en
    | `DATABASE_URL` | Obligatoria: la de Tiger Data (`postgres://tsdbadmin:…@…:…/tsdb?sslmode=require`) |
    | `JWT_SECRET` | Obligatoria, 32 caracteres o más (`openssl rand -base64 48`) |
    | `PUBLIC_URL` | `https://cookingcode.icayon.dev` (por defecto) |
-   | `LOGIN_PRUEBA_ACTIVO`, `REGISTRO_ACTIVO`, `REGISTRO_PROFESOR_ACTIVO`, `VITE_MOSTRAR_USUARIOS_DEMO`, `DATOS_DEMO` | Opcionales (ver abajo) |
+   | `LOGIN_PRUEBA_ACTIVO`, `REGISTRO_ACTIVO`, `REGISTRO_PROFESOR_ACTIVO`, `VITE_MOSTRAR_USUARIOS_DEMO`, `DATOS_DEMO`, `CONFIAR_EN_PROXY` | Opcionales |
 
    `PUBLIC_URL` y `VITE_MOSTRAR_USUARIOS_DEMO` se graban en la web al compilar: si las cambias, vuelve a desplegar.
 4. **Deploy**. La primera vez tarda unos minutos (Gradle y npm descargan todo) y Gradle usa hasta 2 GB de RAM.
@@ -38,6 +43,7 @@ Las claves **nunca** entran en las imágenes (`.dockerignore` deja fuera el `.en
 
 - `https://cookingcode.icayon.dev` abre la intro.
 - `https://cookingcode.icayon.dev/api/recetas` responde **401** (pide iniciar sesión): la API está viva.
+  Si da 404, el proxy está quitando el prefijo `/api`.
 - En los logs de `server` sale `Servidor en http://localhost:8081`.
 
 ## Demo abierta a cualquiera
@@ -46,19 +52,8 @@ Los usuarios de prueba tienen contraseñas públicas. Para una demo abierta a in
 `LOGIN_PRUEBA_ACTIVO=false`, `REGISTRO_PROFESOR_ACTIVO=false` y `VITE_MOSTRAR_USUARIOS_DEMO=false`
 (ver `docs/DECISIONES.md`, D14 y D15).
 
-## IP real y límite de registros
+## La imagen web
 
-Traefik pone la IP del visitante en `X-Real-IP`; nginx solo la acepta si viene de una red interna (`set_real_ip_from`)
-y se la pasa al servidor. `docker-compose.yml` pone `CONFIAR_EN_PROXY=true`, así que el límite de registros por IP
-cuenta por visitante y no por la IP de nginx. Fuera de Docker se queda en `false`.
-
-## Probarlo en local (sin Coolify)
-
-```bash
-cp .env.example .env    # rellena las claves; Compose lee ese .env para las variables ${...}
-PUBLIC_URL=http://localhost:8080 docker compose -f docker-compose.yml -f - up --build <<'EOF'
-services:
-  web:
-    ports: ["8080:80"]
-EOF
-```
+`node:22-alpine` con [`serve`](https://www.npmjs.com/package/serve) sirviendo `dist/` en el puerto 3000, como
+usuario `node`. `docker/serve.json` desactiva `cleanUrls` (la app enlaza a `index.html?receta=…` y la redirección a
+`/index` perdería el parámetro) y da caché larga a `assets/` (archivos con hash de Vite).

@@ -1,10 +1,8 @@
-# Cooking Code en Coolify (Traefik delante). Guía: docs/DOCKER.md
+# Cooking Code en Coolify. Guía: docs/DOCKER.md
 #
-#   https://cookingcode.icayon.dev       → web (nginx con la web compilada)
-#   https://cookingcode.icayon.dev/api/  → nginx lo reenvía al servidor Ktor
-#
-# En Coolify solo el servicio "web" lleva dominio (https://cookingcode.icayon.dev, puerto 80).
-# El servidor no se publica: solo lo ve nginx por la red interna.
+# Dos contenedores; el proxy (Traefik) reparte por ruta:
+#   https://cookingcode.icayon.dev/api/...  → server:8081  (API Ktor; SIN quitar el prefijo /api)
+#   https://cookingcode.icayon.dev/...      → web:3000     (Node sirviendo la web compilada)
 # La base de datos es la de Tiger Data (cloud), en DATABASE_URL.
 #
 # Las variables ${...} aparecen en la pestaña "Environment Variables" de Coolify.
@@ -30,8 +28,9 @@ services:
       APP_ENV: production
       PORT: "8081"
       NIVELES_DIR: levels
-      # Al servidor solo se llega por nginx, que le pasa la IP real del visitante en X-Real-IP.
-      CONFIAR_EN_PROXY: "true"
+      # La IP del visitante llega en X-Real-IP, que pone el proxy (Traefik la sobrescribe siempre).
+      # Ponlo a false si al servidor se puede llegar sin pasar por el proxy.
+      CONFIAR_EN_PROXY: ${CONFIAR_EN_PROXY:-true}
     expose:
       - "8081"
     healthcheck:
@@ -47,16 +46,13 @@ services:
       context: .
       target: web
       args:
-        # Se graba en la web al compilar: la API queda en ${PUBLIC_URL}/api/.
+        # Se graba en la web al compilar: la web llama a ${PUBLIC_URL}/api/...
         PUBLIC_URL: ${PUBLIC_URL:-https://cookingcode.icayon.dev}
         MOSTRAR_USUARIOS_DEMO: ${VITE_MOSTRAR_USUARIOS_DEMO:-true}
     expose:
-      - "80"
-    depends_on:
-      server:
-        condition: service_healthy
+      - "3000"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
       interval: 15s
       timeout: 5s
       retries: 3
