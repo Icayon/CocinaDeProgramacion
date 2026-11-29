@@ -1,28 +1,45 @@
-# Cooking Code en un servidor propio.
-#   1. Copia la plantilla y rellena las claves:   cp .env.example .env
-#   2. Pon en PUBLIC_URL la dirección con la que se entra a la web (dominio o IP y puerto).
-#   3. Arranca:                                    docker compose up -d --build
-# Más detalle: docs/DOCKER.md
+# Cooking Code en Coolify (Traefik delante). Guía: docs/DOCKER.md
 #
-# Docker Compose lee el .env de esta carpeta: sirve tanto para las variables de abajo (${...})
-# como para las del servidor (env_file).
+#   https://cookingcode.icayon.dev       → web (nginx con la web compilada)
+#   https://cookingcode.icayon.dev/api/  → nginx lo reenvía al servidor Ktor
+#
+# En Coolify solo el servicio "web" lleva dominio (https://cookingcode.icayon.dev, puerto 80).
+# El servidor no se publica: solo lo ve nginx por la red interna.
+# La base de datos es la de Tiger Data (cloud), en DATABASE_URL.
+#
+# Las variables ${...} aparecen en la pestaña "Environment Variables" de Coolify.
+# Las de ":?" son obligatorias; el resto tiene valor por defecto.
 
 services:
   server:
     build:
       context: .
       target: server
-    image: cooking-code-server
-    env_file: .env
     environment:
-      # La web y la API van en el mismo dominio (nginx reenvía /api/), así que CORS solo necesita ese origen.
-      CLIENT_URL: ${PUBLIC_URL:-http://localhost:8080}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Falta GEMINI_API_KEY}
+      DATABASE_URL: ${DATABASE_URL:?Falta DATABASE_URL (la de Tiger Data)}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET (32 caracteres o más)}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      LOGIN_PRUEBA_ACTIVO: ${LOGIN_PRUEBA_ACTIVO:-true}
+      REGISTRO_ACTIVO: ${REGISTRO_ACTIVO:-true}
+      REGISTRO_PROFESOR_ACTIVO: ${REGISTRO_PROFESOR_ACTIVO:-true}
+      REGISTRO_LIMITE_POR_IP: ${REGISTRO_LIMITE_POR_IP:-10}
+      DATOS_DEMO: ${DATOS_DEMO:-false}
+      # Web y API en el mismo dominio: CORS solo necesita ese origen.
+      CLIENT_URL: ${PUBLIC_URL:-https://cookingcode.icayon.dev}
       APP_ENV: production
       PORT: "8081"
       NIVELES_DIR: levels
-      # Al servidor solo se llega por nginx, que pone la IP real del visitante en X-Real-IP.
+      # Al servidor solo se llega por nginx, que le pasa la IP real del visitante en X-Real-IP.
       CONFIAR_EN_PROXY: "true"
-    # Sin "ports": el servidor no se publica fuera, solo lo ve nginx.
+    expose:
+      - "8081"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
     restart: unless-stopped
 
   web:
@@ -30,28 +47,17 @@ services:
       context: .
       target: web
       args:
-        PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+        # Se graba en la web al compilar: la API queda en ${PUBLIC_URL}/api/.
+        PUBLIC_URL: ${PUBLIC_URL:-https://cookingcode.icayon.dev}
         MOSTRAR_USUARIOS_DEMO: ${VITE_MOSTRAR_USUARIOS_DEMO:-true}
-    image: cooking-code-web
-    ports:
-      - "${WEB_PORT:-8080}:80"
+    expose:
+      - "80"
     depends_on:
-      - server
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
-
-  # Base de datos propia (opcional). Por defecto se usa la de Tiger Data del .env.
-  # Para usar esta:  docker compose --profile db up -d --build
-  # y en el .env:    DATABASE_URL=postgres://cocina:${DB_PASSWORD}@db:5432/cocina
-  db:
-    profiles: ["db"]
-    image: timescale/timescaledb:latest-pg17
-    environment:
-      POSTGRES_USER: cocina
-      POSTGRES_DB: cocina
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Pon DB_PASSWORD en el .env para usar la base de datos propia}
-    volumes:
-      - datos-db:/var/lib/postgresql/data
-    restart: unless-stopped
-
-volumes:
-  datos-db:
