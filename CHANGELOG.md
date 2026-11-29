@@ -3,6 +3,12 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Eidur + Claude Code — rama `feat/web-repaso-alumno` (`web/`)
+
+### Cambiado
+- **Zona de alumnos: «Revisar mis tareas»** en lugar de «Cosas a mejorar · Datos de ejemplo». El botón llama a `POST /api/alumno/repaso` (estado «Revisando tus misiones…») y enseña «Cómo vas», «Lo que haces bien», «Lo que te cuesta» y «Un consejo». Los errores del servidor (409 si aún no ha jugado, 429 si repite antes de 30 s) se enseñan tal cual. Después aparece «Descargar en PDF» (`GET /api/alumno/repaso/pdf`, con `fetch` y un enlace temporal). En es/ca/en. El repaso no se guarda: al recargar hay que pedirlo otra vez.
+- `web/src/api/alumno.ts` nuevo (`pedirRepaso`, `descargarRepasoPdf`) y tipo `RepasoAlumno`.
+
 ## 2026-11-29 · Eidur + Claude Code — rama `feat/web-misiones-personales` (`web/`)
 
 ### Añadido

@@ -1,7 +1,8 @@
+import { descargarRepasoPdf, pedirRepaso } from '../api/alumno';
 import { quienSoy } from '../api/auth';
 import { cerrarSesion, HttpError, obtenerToken, registrarManejador401 } from '../api/cliente';
 import { listarRecetas } from '../api/recetas';
-import type { RecetaResumen, Usuario } from '../tipos/api';
+import type { RecetaResumen, RepasoAlumno, Usuario } from '../tipos/api';
 import { escaparHtml } from '../utils/html';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -50,8 +51,10 @@ const TXT: Record<Idioma, Record<string, string>> = {
     ejerciciosTortilla: 'Ejercicios · Pinche', ejerciciosVaso: 'Ejercicios · Laboratorio del vaso', misionesParaTi: 'Misiones para ti',
     notas: 'Notas del profesor', ejemplo: 'Datos de ejemplo',
     notasPie: 'Las notas reales llegarán cuando exista el endpoint de notas del profesor en el servidor.',
-    mejorar: 'Cosas a mejorar', geminiSin: 'Datos de ejemplo',
-    mejorasPie: 'Esta sección es de ejemplo hasta que el servidor exponga /api/alumno/mejoras.',
+    repasoTitulo: 'Repaso de tus misiones', revisar: 'Revisar mis tareas', descargarPdf: 'Descargar en PDF',
+    repasoIntro: 'Little JetMouse revisa todas tus misiones: qué haces bien, qué te cuesta y un consejo. Nunca te da la solución.',
+    revisando: 'Revisando tus misiones…', comoVas: 'Cómo vas', haceBien: 'Lo que haces bien', teCuesta: 'Lo que te cuesta', unConsejo: 'Un consejo',
+    descargando: 'Preparando el PDF…', nada: 'Nada que destacar todavía.',
     miCuenta: 'Mi cuenta', infoPersonal: 'Información personal', configuracion: 'Configuración',
     nombre: 'Nombre', usuario: 'Usuario', clase: 'Clase', profesor: 'Profesor/a',
     progreso: 'Progreso',
@@ -78,8 +81,10 @@ const TXT: Record<Idioma, Record<string, string>> = {
     ejerciciosTortilla: 'Exercicis · Marmitó', ejerciciosVaso: 'Exercicis · Laboratori del got', misionesParaTi: 'Missions per a tu',
     notas: 'Notes del professor', ejemplo: 'Dades d’exemple',
     notasPie: 'Les notes reals arribaran quan existeixi l’endpoint de notes del professor al servidor.',
-    mejorar: 'Coses a millorar', geminiSin: 'Dades d’exemple',
-    mejorasPie: 'Aquesta secció és d’exemple fins que el servidor exposi /api/alumno/mejoras.',
+    repasoTitulo: 'Repàs de les teves missions', revisar: 'Revisar les meves tasques', descargarPdf: 'Descarregar en PDF',
+    repasoIntro: 'Little JetMouse revisa totes les teves missions: què fas bé, què et costa i un consell. Mai et dona la solució.',
+    revisando: 'Revisant les teves missions…', comoVas: 'Com vas', haceBien: 'El que fas bé', teCuesta: 'El que et costa', unConsejo: 'Un consell',
+    descargando: 'Preparant el PDF…', nada: 'Res a destacar encara.',
     miCuenta: 'El meu compte', infoPersonal: 'Informació personal', configuracion: 'Configuració',
     nombre: 'Nom', usuario: 'Usuari', clase: 'Classe', profesor: 'Professor/a',
     progreso: 'Progrés',
@@ -106,8 +111,10 @@ const TXT: Record<Idioma, Record<string, string>> = {
     ejerciciosTortilla: 'Exercises · Kitchen hand', ejerciciosVaso: 'Exercises · Glass lab', misionesParaTi: 'Missions for you',
     notas: 'Teacher’s notes', ejemplo: 'Sample data',
     notasPie: 'Real notes will arrive once the server exposes the teacher notes endpoint.',
-    mejorar: 'Things to improve', geminiSin: 'Sample data',
-    mejorasPie: 'This section shows sample data until /api/alumno/mejoras is implemented.',
+    repasoTitulo: 'Review of your missions', revisar: 'Review my tasks', descargarPdf: 'Download as PDF',
+    repasoIntro: 'Little JetMouse reviews all your missions: what you do well, what you find hard and one tip. It never gives you the solution.',
+    revisando: 'Reviewing your missions…', comoVas: 'How you are doing', haceBien: 'What you do well', teCuesta: 'What you find hard', unConsejo: 'One tip',
+    descargando: 'Preparing the PDF…', nada: 'Nothing to highlight yet.',
     miCuenta: 'My account', infoPersonal: 'Personal info', configuracion: 'Settings',
     nombre: 'Name', usuario: 'Username', clase: 'Class', profesor: 'Teacher',
     progreso: 'Progress',
@@ -271,19 +278,6 @@ async function iniciar(): Promise<void> {
       ulN.appendChild(li);
     });
 
-    const mejoras = [
-      { tit: 'Muévete antes de actuar', txt: 'Muchas órdenes fallan porque el cocinero no está en el sitio. Empieza con «ve a…».' },
-      { tit: 'Di siempre dónde', txt: 'Si echas o dejas algo sin decir dónde, acaba en el suelo. Añade «en la sartén», «en la mesa»…' },
-    ];
-    const ulM = $('#mejoras');
-    ulM.innerHTML = '';
-    mejoras.forEach((m) => {
-      const li = document.createElement('li');
-      li.innerHTML = '<b></b><span></span>';
-      li.querySelector('b')!.textContent = m.tit;
-      li.querySelector('span')!.textContent = m.txt;
-      ulM.appendChild(li);
-    });
   };
 
   const pintar = () => {
@@ -343,6 +337,57 @@ async function iniciar(): Promise<void> {
   });
   $('#tab-info').addEventListener('click', () => cambiarPestana('info'));
   $('#tab-config').addEventListener('click', () => cambiarPestana('config'));
+
+  // ---- Repaso de las misiones («Revisar mis tareas»). No se guarda: al recargar hay que pedirlo otra vez. ----
+  const btnRepaso = $<HTMLButtonElement>('#btn-repaso');
+  const btnPdf = $<HTMLButtonElement>('#btn-repaso-pdf');
+  const estadoRepaso = $('#repaso-estado');
+  const avisar = (msg: string, error = false) => {
+    estadoRepaso.textContent = msg;
+    estadoRepaso.classList.toggle('err', error);
+    estadoRepaso.hidden = !msg;
+  };
+  const lista = (el: HTMLElement, frases: string[]) => {
+    el.innerHTML = '';
+    (frases.length ? frases : [t('nada')]).forEach((f) => {
+      const li = document.createElement('li');
+      li.textContent = f;
+      el.appendChild(li);
+    });
+  };
+  const pintarRepaso = (r: RepasoAlumno) => {
+    $('#repaso-resumen').textContent = r.resumen;
+    lista($('#repaso-bien'), r.loQueHacesBien);
+    lista($('#repaso-cuesta'), r.loQueTeCuesta);
+    $('#repaso-consejo').textContent = r.consejo;
+    $('#repaso').hidden = false;
+    btnPdf.hidden = false;
+  };
+  btnRepaso.addEventListener('click', async () => {
+    btnRepaso.disabled = true;
+    avisar(t('revisando'));
+    try {
+      pintarRepaso(await pedirRepaso());
+      avisar('');
+    } catch (e) {
+      // 409 (aún no ha jugado) y 429 (antes de 30 s) traen su mensaje en español: se enseña tal cual
+      avisar(e instanceof HttpError ? e.message : 'No se pudo revisar tus misiones.', true);
+    } finally {
+      btnRepaso.disabled = false;
+    }
+  });
+  btnPdf.addEventListener('click', async () => {
+    btnPdf.disabled = true;
+    avisar(t('descargando'));
+    try {
+      await descargarRepasoPdf();
+      avisar('');
+    } catch (e) {
+      avisar(e instanceof HttpError ? e.message : 'No se pudo descargar el PDF.', true);
+    } finally {
+      btnPdf.disabled = false;
+    }
+  });
 
   const ajustar = <K extends keyof Ajustes>(k: K, v: Ajustes[K]) => {
     ajustes[k] = v;

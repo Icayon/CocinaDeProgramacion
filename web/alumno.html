@@ -43,11 +43,17 @@
 .lecciones li.actual .num{border-color:var(--acento);color:var(--acento)}
 .lecciones .tit{display:flex;flex-direction:column;min-width:0}
 .lecciones .tit small{color:var(--suave);font-size:.82rem}
-.notas,.mejoras{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
+.notas{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
+/* repaso de las misiones */
+.fila-repaso{display:flex;gap:8px;flex-wrap:wrap}
+.repaso-estado{font-size:.9rem;color:var(--acento)}
+.repaso-estado.err{color:var(--error)}
+.repaso{display:flex;flex-direction:column;gap:6px}
+.repaso h3{font-size:.85rem;font-weight:600;color:var(--suave);margin-top:6px}
+.repaso ul{padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.repaso li:empty{display:none}
 .notas li{display:flex;flex-direction:column;gap:2px;padding-left:12px;border-left:2px solid var(--borde)}
 .notas li small{color:var(--suave);font-size:.8rem}
-.mejoras li{display:flex;flex-direction:column;gap:2px}
-.mejoras span{color:var(--suave);font-size:.9rem}
 
 /* cuenta */
 .capa{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;justify-content:flex-end}
@@ -142,10 +148,25 @@
         <ul class="notas" id="notas"></ul>
         <p class="nota-pie" data-t="notasPie">Las notas reales llegarán cuando exista el endpoint de notas del profesor en el servidor.</p>
       </section>
-      <section class="tarjeta" aria-labelledby="t-mejoras">
-        <h2 id="t-mejoras"><span data-t="mejorar">Cosas a mejorar</span> <span class="etiqueta" data-t="geminiSin">Datos de ejemplo</span></h2>
-        <ul class="mejoras" id="mejoras"></ul>
-        <p class="nota-pie" data-t="mejorasPie">Esta sección es de ejemplo hasta que el servidor exponga /api/alumno/mejoras.</p>
+      <!-- Repaso con Gemini (POST /api/alumno/repaso). No se guarda: al recargar hay que pedirlo otra vez. -->
+      <section class="tarjeta" aria-labelledby="t-repaso">
+        <h2 id="t-repaso"><span data-t="repasoTitulo">Repaso de tus misiones</span> <span class="etiqueta">Gemini</span></h2>
+        <p class="nota-pie" data-t="repasoIntro">Little JetMouse revisa todas tus misiones: qué haces bien, qué te cuesta y un consejo. Nunca te da la solución.</p>
+        <div class="fila-repaso">
+          <button type="button" class="boton principal" id="btn-repaso" data-t="revisar">Revisar mis tareas</button>
+          <button type="button" class="boton" id="btn-repaso-pdf" data-t="descargarPdf" hidden>Descargar en PDF</button>
+        </div>
+        <p class="repaso-estado" id="repaso-estado" role="status" hidden></p>
+        <div class="repaso" id="repaso" hidden>
+          <h3 data-t="comoVas">Cómo vas</h3>
+          <p id="repaso-resumen"></p>
+          <h3 data-t="haceBien">Lo que haces bien</h3>
+          <ul id="repaso-bien"></ul>
+          <h3 data-t="teCuesta">Lo que te cuesta</h3>
+          <ul id="repaso-cuesta"></ul>
+          <h3 data-t="unConsejo">Un consejo</h3>
+          <p id="repaso-consejo"></p>
+        </div>
       </section>
     </div>
   </div>
