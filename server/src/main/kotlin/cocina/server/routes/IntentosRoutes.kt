@@ -5,7 +5,7 @@ import cocina.server.auth.UsuarioAutenticado
 import cocina.server.auth.soloAlumno
 import cocina.server.intentos.RepositorioIntentos
 import cocina.server.intentos.validarIntento
-import cocina.server.recetas.CatalogoRecetas
+import cocina.server.recetas.BuscadorRecetas
 import cocina.shared.Programa
 import cocina.shared.contarBloques
 import cocina.shared.jsonCocina
@@ -45,7 +45,7 @@ const val MAX_INSTRUCCIONES = 200
  * POST /api/intentos (solo alumnos) → el servidor vuelve a ejecutar el programa con el simulador
  * (la web no decide si está bien), guarda el intento y, si falla, el fallo.
  */
-fun Route.rutasDeIntentos(recetas: CatalogoRecetas, intentos: RepositorioIntentos) {
+fun Route.rutasDeIntentos(recetas: BuscadorRecetas, intentos: RepositorioIntentos) {
     soloAlumno {
         post("/api/intentos") {
             val peticion = try {
@@ -59,7 +59,8 @@ fun Route.rutasDeIntentos(recetas: CatalogoRecetas, intentos: RepositorioIntento
                 call.respond(HttpStatusCode.BadRequest, RespuestaError("Envía un JSON con \"recetaId\" y \"programa\""))
                 return@post
             }
-            val nivel = recetas.buscar(peticion.recetaId)
+            val alumno = call.principal<UsuarioAutenticado>()!!
+            val nivel = consultar { recetas.paraUsuario(peticion.recetaId, alumno) }
             if (nivel == null) {
                 call.respond(HttpStatusCode.NotFound, RespuestaError(MENSAJE_RECETA_NO_EXISTE))
                 return@post
@@ -84,7 +85,6 @@ fun Route.rutasDeIntentos(recetas: CatalogoRecetas, intentos: RepositorioIntento
                 return@post
             }
 
-            val alumno = call.principal<UsuarioAutenticado>()!!
             val (intento, simulacion) = validarIntento(UUID.randomUUID(), alumno.id, nivel, programa)
             val fallos = consultar {
                 intentos.guardar(intento)

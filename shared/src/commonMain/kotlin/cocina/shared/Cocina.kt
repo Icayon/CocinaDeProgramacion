@@ -3,7 +3,7 @@ package cocina.shared
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// Mundo "tortilla": la cocina del prototipo `prototipos/cocina-palabras/`, con los mismos nombres
+// Mundo "tortilla": la cocina del prototipo `cocina-palabras` (hoy integrado en `web/`), con los mismos nombres
 // que su `acciones.json` para que la web anime sin traducir nada.
 
 /** Los seis sitios de la cocina. El cocinero solo actúa donde está (es literal). */

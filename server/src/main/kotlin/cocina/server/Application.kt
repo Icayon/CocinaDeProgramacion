@@ -10,12 +10,16 @@ import cocina.server.intentos.RepositorioIntentos
 import cocina.server.intentos.RepositorioIntentosExposed
 import cocina.server.plugins.configurarCors
 import cocina.server.plugins.configurarSerializacion
+import cocina.server.misiones.GeneradorMisiones
+import cocina.server.misiones.RepositorioMisionesExposed
+import cocina.server.recetas.BuscadorRecetas
 import cocina.server.recetas.CatalogoRecetas
 import cocina.server.recetas.ErrorDeReceta
 import cocina.server.profesor.GeneradorEstudios
 import cocina.server.profesor.RepositorioProfesorExposed
 import cocina.server.routes.ConfigRegistro
 import cocina.server.routes.DependenciasAuth
+import cocina.server.routes.DependenciasMisiones
 import cocina.server.routes.DependenciasProfesor
 import cocina.server.routes.DependenciasTutor
 import cocina.server.routes.rutasDeAuth
@@ -99,6 +103,11 @@ fun main() {
         RepositorioProfesorExposed(baseDeDatos.database),
         GeneradorEstudios(gemini, tiempoMaximo = 25.seconds),
     )
+    // Misiones personales: Gemini escribe un borrador que el servidor valida simulando la solución.
+    val misiones = DependenciasMisiones(
+        RepositorioMisionesExposed(baseDeDatos.database),
+        GeneradorMisiones(gemini, recetas, tiempoMaximo = 25.seconds),
+    )
 
     val servidor = embeddedServer(Netty, port = config.puerto, host = "0.0.0.0") {
         modulo(
@@ -108,6 +117,7 @@ fun main() {
             RepositorioIntentosExposed(baseDeDatos.database),
             tutor,
             profesor,
+            misiones,
             comprobarBaseDeDatos = baseDeDatos::comprobar,
         )
     }
@@ -194,6 +204,7 @@ fun Application.modulo(
     intentos: RepositorioIntentos,
     tutor: DependenciasTutor,
     profesor: DependenciasProfesor,
+    misiones: DependenciasMisiones,
     comprobarBaseDeDatos: () -> Unit,
 ) {
     configurarSerializacion()
@@ -213,12 +224,13 @@ fun Application.modulo(
         }
     }
     configurarAutenticacion(auth.tokens)
+    val buscador = BuscadorRecetas(recetas, misiones.repositorio)
     routing {
         rutasDeSalud(comprobarBaseDeDatos)
         rutasDeAuth(auth)
-        rutasDeRecetas(recetas)
-        rutasDeIntentos(recetas, intentos)
-        rutasDePistas(recetas, intentos, tutor)
-        rutasDeProfesor(recetas, profesor)
+        rutasDeRecetas(buscador)
+        rutasDeIntentos(buscador, intentos)
+        rutasDePistas(buscador, intentos, tutor)
+        rutasDeProfesor(buscador, profesor, misiones)
     }
 }

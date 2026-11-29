@@ -92,7 +92,7 @@ Hay **dos mundos**. La receta dice cuál con el campo `mundo`: `"tortilla"` o, s
 
 ### Mundo de la tortilla
 
-La cocina del prototipo `prototipos/cocina-palabras/`. En `levels/` están las tres misiones de pinche (secuencia). Los nombres son
+La cocina del prototipo `cocina-palabras` (ya integrado en `web/`; el original sigue en el historial de git). En `levels/` están las tres misiones de pinche (secuencia). Los nombres son
 **los mismos que en su `acciones.json`**, para que la web anime la cocina 3D sin traducir nada.
 
 - **Estado** (`Cocina`, todos los campos con valor por defecto, como en el prototipo al empezar):

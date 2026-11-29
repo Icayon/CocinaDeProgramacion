@@ -11,8 +11,10 @@ import cocina.server.profesor.OrigenEstudio
 import cocina.server.profesor.RepositorioProfesor
 import cocina.server.profesor.ResumenClase
 import cocina.server.profesor.agregarAlumno
+import cocina.server.profesor.conNombre
+import cocina.server.profesor.ejemplosDeFallo
 import cocina.server.profesor.resumirClase
-import cocina.server.recetas.CatalogoRecetas
+import cocina.server.recetas.BuscadorRecetas
 import cocina.server.tutor.OrigenPista
 import cocina.server.usuarios.RepositorioUsuarios
 import cocina.server.usuarios.Rol
@@ -129,9 +131,11 @@ class DependenciasProfesor(
  * Panel del profesor (solo rol profesor). La IA ayuda al profesor a decidir, no decide por él.
  * De momento cualquier profesor ve a todos los alumnos: la relación profesor–alumno llegará más adelante.
  */
-fun Route.rutasDeProfesor(recetas: CatalogoRecetas, d: DependenciasProfesor) {
+fun Route.rutasDeProfesor(recetas: BuscadorRecetas, d: DependenciasProfesor, m: DependenciasMisiones) {
     soloProfesor {
         route("/api/profesor") {
+            rutasDeMisionesPersonales(recetas, d, m)
+
             get("/alumnos") {
                 val (alumnos, intentos, fallos, instrucciones) = consultar {
                     Cuatro(d.usuarios.listarAlumnos(), d.repositorio.intentos(), d.repositorio.fallos(),
@@ -185,7 +189,7 @@ fun Route.rutasDeProfesor(recetas: CatalogoRecetas, d: DependenciasProfesor) {
                             )
                         },
                         estudios = d.repositorio.estudios(alumno.id).map { it.aDatos() },
-                        resumen = agregarAlumno(intentos, fallos, pistas, instruccion?.texto, recetas),
+                        resumen = agregarAlumno(intentos, fallos, pistas, instruccion?.texto, recetas.titulosPara(alumno.id)),
                     )
                 }
                 call.respond(detalle)
@@ -216,19 +220,21 @@ fun Route.rutasDeProfesor(recetas: CatalogoRecetas, d: DependenciasProfesor) {
             post("/alumnos/{id}/estudio") {
                 val alumno = alumnoDeLaRuta(d) ?: return@post
                 val datos = consultar {
-                    agregarAlumno(
+                    val agregados = agregarAlumno(
                         d.repositorio.intentos(alumno.id),
                         d.repositorio.fallos(alumno.id),
                         d.repositorio.pistas(alumno.id),
                         d.repositorio.instruccionesActuales()[alumno.id]?.texto,
-                        recetas,
+                        recetas.titulosPara(alumno.id),
                     )
+                    // las órdenes que dio hasta cada fallo repetido: de ahí sale el patrón («siempre coge el cuchillo antes…»)
+                    agregados.copy(ejemplosDeFallo = ejemplosDeFallo(agregados.porPaso, d.repositorio.intentosCompletos(alumno.id, 60)))
                 }
                 if (datos.intentos == 0) {
                     call.respond(HttpStatusCode.Conflict, RespuestaError(MENSAJE_SIN_INTENTOS))
                     return@post
                 }
-                val generado = d.estudios.estudiar(datos)
+                val generado = d.estudios.estudiar(datos).let { it.copy(contenido = it.contenido.conNombre(alumno.nombreVisible)) }
                 val profesor = call.principal<UsuarioAutenticado>()!!
                 val estudio = Estudio(
                     id = UUID.randomUUID(),
@@ -251,7 +257,7 @@ fun Route.rutasDeProfesor(recetas: CatalogoRecetas, d: DependenciasProfesor) {
                         d.usuarios.listarAlumnos().map { it.id }.toSet(),
                         d.repositorio.intentos(),
                         d.repositorio.fallos(),
-                        recetas,
+                        recetas.catalogo,
                     )
                 }
                 call.respond(resumen)
@@ -261,7 +267,7 @@ fun Route.rutasDeProfesor(recetas: CatalogoRecetas, d: DependenciasProfesor) {
 }
 
 /** El alumno del `{id}` de la ruta; si no es un UUID o no es un alumno, responde 404 y devuelve null. */
-private suspend fun RoutingContext.alumnoDeLaRuta(d: DependenciasProfesor): Usuario? {
+internal suspend fun RoutingContext.alumnoDeLaRuta(d: DependenciasProfesor): Usuario? {
     val id = call.parameters["id"]?.let { runCatching { UUID.fromString(it) }.getOrNull() }
     val alumno = id?.let { consultar { d.usuarios.buscarPorId(it) } }?.takeIf { it.rol == Rol.ALUMNO }
     if (alumno == null) call.respond(HttpStatusCode.NotFound, RespuestaError(MENSAJE_ALUMNO_NO_EXISTE))
