@@ -3,6 +3,12 @@
 Registro de todos los cambios del proyecto, del más reciente al más antiguo.
 Formato: fecha · autor · qué cambió y por qué.
 
+## 2026-11-29 · Ivan + Claude Code — rama `fix/web-raiz`
+
+### Arreglado
+- **Docker: la raíz de la web enseñaba la lista de archivos** en vez de la página. Sin `cleanUrls`, `serve` no busca
+  `index.html` en `/`: `docker/serve.json` reescribe `/` a `/index.html` y desactiva el listado de carpetas.
+
 ## 2026-11-29 · Ivan + Claude Code — rama `feat/web-node`
 
 ### Cambiado
