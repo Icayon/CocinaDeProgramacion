@@ -21,7 +21,7 @@
 > **Little JetMouse says:** *"Legend has it someone once told the robot to 'boil some water'. It boiled the pan.
 > Empty. Perfectly. Welcome to programming."* 🐭
 
-**Cooking Code** is a simple way to learn to program: you teach a **very literal robot cook** to make a Spanish omelette.
+**Cooking Code** is a simple way to learn to program: you teach a **very literal robot cook** to make an omelette.
 It does **exactly** what you say, not what you mean, and that is the first and most important lesson about computers.
 Once that idea clicks, real programming becomes a lot less scary.
 
